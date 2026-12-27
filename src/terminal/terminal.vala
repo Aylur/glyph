@@ -1,6 +1,3 @@
-[CCode (cname="TIOCGWINSZ", cheader_filename="sys/ioctl.h")]
-private extern const ulong TIOCGWINSZ;
-
 public errordomain Glyph.TerminalError {
     NOT_A_TTY,
     FAILED,
@@ -10,13 +7,7 @@ public errordomain Glyph.TerminalError {
  * Owns the controlling terminal: raw mode, alternate screen, size and input.
  */
 public class Glyph.Terminal : Object {
-    private const int IN = Posix.STDIN_FILENO;
-    private const int OUT = Posix.STDOUT_FILENO;
-
-    private Posix.termios original;
-    private uint input_source = 0;
-    private uint resize_source = 0;
-    private uint[] signal_sources = {};
+    private Device device;
     private uint flush_source = 0;
     private InputParser parser = new InputParser();
 
@@ -75,57 +66,24 @@ public class Glyph.Terminal : Object {
      */
     public signal void pasted(string text);
 
+    construct {
+        device = new TtyDevice(this);
+    }
+
+    // called by subclasses from their `construct` block
+    internal void set_device(Device device) {
+        this.device = device;
+    }
+
     /**
      * Switches to raw mode and the alternate screen and starts listening for input.
      */
     public void enter() throws TerminalError {
         if (active) return;
 
-        if (!Posix.isatty(IN) || !Posix.isatty(OUT)) {
-            throw new TerminalError.NOT_A_TTY("stdin and stdout must be a terminal");
-        }
-
-        if (Posix.tcgetattr(IN, out original) != 0) {
-            throw new TerminalError.FAILED("tcgetattr: %s", Posix.strerror(Posix.errno));
-        }
-
-        var raw = original;
-        Posix.cfmakeraw(ref raw);
-        if (Posix.tcsetattr(IN, Posix.TCSAFLUSH, raw) != 0) {
-            throw new TerminalError.FAILED("tcsetattr: %s", Posix.strerror(Posix.errno));
-        }
-
+        device.open();
         active = true;
         write("\x1b[?1049h\x1b[?25l\x1b[2J" + ENABLE_INPUT);
-        update_size();
-
-        input_source = new IOChannel.unix_new(IN).add_watch(IOCondition.IN, on_input);
-        resize_source = Unix.signal_add(Posix.Signal.WINCH, () => {
-            update_size();
-            resized();
-            return Source.CONTINUE;
-        });
-
-        signal_sources = {
-            watch_signal(Posix.Signal.INT, "interrupted"),
-            watch_signal(Posix.Signal.TERM, "terminated"),
-            watch_signal(Posix.Signal.HUP, "hung-up"),
-        };
-    }
-
-    private uint watch_signal(int signum, string name) {
-        return Unix.signal_add(signum, () => {
-            var id = Signal.lookup(name, typeof(Terminal));
-            if (Signal.has_handler_pending(this, id, 0, true)) {
-                Signal.emit(this, id, 0);
-                return Source.CONTINUE;
-            }
-
-            leave();
-            Posix.signal(signum, Posix.SIG_DFL);
-            Posix.raise(signum);
-            return Source.REMOVE;
-        });
     }
 
     /**
@@ -134,61 +92,50 @@ public class Glyph.Terminal : Object {
     public void leave() {
         if (!active) return;
 
-        Source.remove(input_source);
-        Source.remove(resize_source);
-        input_source = resize_source = 0;
-        foreach (var id in signal_sources) Source.remove(id);
-        signal_sources = {};
         if (flush_source > 0) Source.remove(flush_source);
         flush_source = 0;
         parser.reset();
 
         write(DISABLE_INPUT + "\x1b[0m\x1b[?25h\x1b[?1049l");
-        Posix.tcsetattr(IN, Posix.TCSAFLUSH, original);
+        device.close();
         active = false;
     }
 
     public void write(string data) {
-        size_t written = 0;
-        while (written < data.length) {
-            var n = Posix.write(OUT, (uint8*)data + written, data.length - written);
-            if (n < 0) {
-                if (Posix.errno == Posix.EINTR || Posix.errno == Posix.EAGAIN) continue;
-                return;
-            }
-            written += n;
-        }
+        device.write(data);
     }
 
-    private void update_size() {
-        // struct winsize is four ushorts: rows, columns, xpixel, ypixel
-        ushort ws[4] = {};
-        if (Posix.ioctl(OUT, (int)TIOCGWINSZ, ws) == 0 && ws[1] > 0) {
-            columns = ws[1];
-            rows = ws[0];
-        }
+    internal void set_size(int columns, int rows) {
+        if (columns == this.columns && rows == this.rows) return;
+
+        this.columns = columns;
+        this.rows = rows;
+        resized();
     }
 
-    private bool on_input(IOChannel channel, IOCondition condition) {
-        var buf = new uint8[4096];
-        var n = Posix.read(channel.unix_get_fd(), buf, buf.length);
-        if (n <= 0) return Source.REMOVE;
-
+    /**
+     * Parses `data` as input. With `complete` false, a trailing incomplete escape
+     * sequence waits for more input until the escape timeout.
+     */
+    internal void receive(uint8[] data, bool complete) {
         if (flush_source > 0) {
             Source.remove(flush_source);
             flush_source = 0;
         }
 
-        dispatch(parser.feed(buf[0:n]));
+        dispatch(parser.feed(data));
+        if (!parser.needs_flush) return;
 
-        if (parser.needs_flush) {
-            flush_source = Timeout.add(ESCAPE_TIMEOUT_MS, () => {
-                flush_source = 0;
-                dispatch(parser.flush());
-                return Source.REMOVE;
-            });
+        if (complete) {
+            dispatch(parser.flush());
+            return;
         }
-        return Source.CONTINUE;
+
+        flush_source = Timeout.add(ESCAPE_TIMEOUT_MS, () => {
+            flush_source = 0;
+            dispatch(parser.flush());
+            return Source.REMOVE;
+        });
     }
 
     private void dispatch(GenericArray<Object> events) {
@@ -214,4 +161,20 @@ public class Glyph.Terminal : Object {
         leave();
         base.dispose();
     }
+}
+
+/**
+ * Where a [class@Terminal] reads input from and writes output to. Kept out of
+ * the class hierarchy so these hooks do not become part of the public API.
+ */
+internal abstract class Glyph.Device {
+    protected unowned Terminal terminal;
+
+    protected Device(Terminal terminal) {
+        this.terminal = terminal;
+    }
+
+    public abstract void open() throws TerminalError;
+    public abstract void close();
+    public abstract void write(string data);
 }

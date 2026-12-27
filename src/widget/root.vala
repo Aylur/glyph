@@ -1,3 +1,25 @@
+internal abstract class Glyph.Surface {
+    public Terminal terminal { get; private set; }
+
+    protected Surface(Terminal terminal) {
+        this.terminal = terminal;
+    }
+
+    public abstract void enter() throws TerminalError;
+    public abstract void leave();
+    public abstract void frame_size(out int width, out int height);
+
+    /**
+     * Appends what is needed before drawing every cell of a frame from scratch.
+     */
+    public abstract void clear_frame(StringBuilder sb);
+
+    /**
+     * Appends the sequence moving the cursor to a cell of the frame.
+     */
+    public abstract void move_cursor(StringBuilder sb, int x, int y);
+}
+
 public abstract class Glyph.Root : Widget, Container {
     private Buffer? front;
     private uint frame_source = 0;
@@ -12,10 +34,13 @@ public abstract class Glyph.Root : Widget, Container {
         set {
             if (_child == value) return;
 
-            if (value != null && value.parent != null) value.parent.remove_child(value);
+            // the old parent may hold the only reference
+            var keep_alive = value;
+            if (keep_alive != null && keep_alive.parent != null)
+                keep_alive.parent.remove_child(keep_alive);
             if (_child != null) _child.parent = null;
-            _child = value;
-            if (value != null) value.parent = this;
+            _child = keep_alive;
+            if (keep_alive != null) keep_alive.parent = this;
         }
     }
 

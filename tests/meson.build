@@ -1,0 +1,12 @@
+# compiled from the library sources so internal classes can be tested too
+tests = executable(
+  'glyph-tests',
+  sources + files(
+    'main.vala',
+    'test-headless.vala',
+    'test-input.vala',
+  ),
+  dependencies: deps,
+)
+
+test('glyph', tests, protocol: 'tap', args: ['--tap'])

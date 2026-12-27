@@ -27,6 +27,11 @@ deps = pkgconfig_deps + [
 ]
 
 sources = [config] + files(
+  'terminal/event.vala',
+  'terminal/headless.vala',
+  'terminal/input.vala',
+  'terminal/terminal.vala',
+  'terminal/tty.vala',
   'widget/box.vala',
   'widget/container.vala',
   'widget/root.vala',
@@ -38,11 +43,7 @@ sources = [config] + files(
   'canvas.vala',
   'color.vala',
   'edges.vala',
-  'event.vala',
-  'input.vala',
   'style.vala',
-  'surface.vala',
-  'terminal.vala',
 )
 
 lib = library(

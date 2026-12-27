@@ -35,6 +35,8 @@ public class Glyph.Box : Widget, Container {
             return;
         }
 
+        // the old parent may hold the only reference
+        var keep_alive = child;
         if (child.parent == this) {
             children.remove(child);
         } else {
@@ -43,13 +45,17 @@ public class Glyph.Box : Widget, Container {
 
         uint index = 0;
         if (after != null) children.find(after, out index);
-        children.insert(after == null ? 0 : (int)index + 1, child);
-        child.parent = this;
+        children.insert(after == null ? 0 : (int)index + 1, keep_alive);
+        keep_alive.parent = this;
         queue_resize();
     }
 
     public void remove_child(Widget child) {
-        if (children.remove(child)) child.parent = null;
+        if (child.parent != this) return;
+
+        // the array may hold the only reference, so the parent is cleared first
+        child.parent = null;
+        children.remove(child);
     }
 
     public Widget? get_first_child() {

@@ -1,0 +1,229 @@
+/**
+ * A terminal without a TTY for tests. Output is interpreted into an in-memory
+ * screen that can be inspected, and input is fed in with [method@HeadlessTerminal.send].
+ *
+ * Frames are drawn from an idle callback, so iterate the main context after
+ * changing widgets before inspecting the screen.
+ */
+public class Glyph.HeadlessTerminal : Terminal {
+    private HeadlessDevice device;
+
+    public HeadlessTerminal(int columns = 80, int rows = 24) {
+        Object();
+        resize(columns, rows);
+    }
+
+    construct {
+        device = new HeadlessDevice(this);
+        set_device(device);
+        device.screen.resize(columns, rows);
+    }
+
+    /**
+     * Changes the size as if the terminal window was resized.
+     */
+    public void resize(int columns, int rows) {
+        device.screen.resize(columns, rows);
+        set_size(columns, rows);
+    }
+
+    /**
+     * Feeds `input` as if it was typed. Escape sequences are expected to be
+     * complete, so a lone ESC is the Escape key right away.
+     */
+    public void send(string input) {
+        receive(input.data, true);
+    }
+
+    /**
+     * The screen as text, one line per row with trailing spaces removed.
+     */
+    public string get_text() {
+        var sb = new StringBuilder();
+        for (int y = 0; y < device.screen.height; y++) {
+            if (y > 0) sb.append_c('\n');
+            sb.append(get_line(y));
+        }
+        return sb.str;
+    }
+
+    /**
+     * Row `y` of the screen as text with trailing spaces removed.
+     */
+    public string get_line(int y) {
+        var screen = device.screen;
+        if (y < 0 || y >= screen.height) return "";
+
+        var sb = new StringBuilder();
+        for (int x = 0; x < screen.width; x++) {
+            unowned var grapheme = screen.cells[y * screen.width + x].grapheme;
+            if (grapheme != null) sb.append(grapheme);
+        }
+        return sb.str.chomp();
+    }
+
+    /**
+     * The style of the cell at `x`, `y`, null for the terminal's default style.
+     */
+    public Style? get_style(int x, int y) {
+        var screen = device.screen;
+        if (x < 0 || y < 0 || x >= screen.width || y >= screen.height) return null;
+        return screen.cells[y * screen.width + x].style;
+    }
+
+    /**
+     * Everything written since the last call, for asserting on the escape sequences themselves.
+     */
+    public string take_output() {
+        var output = device.output.str;
+        device.output.truncate();
+        return output;
+    }
+}
+
+internal class Glyph.HeadlessDevice : Device {
+    public Buffer screen = new Buffer(0, 0);
+    public StringBuilder output = new StringBuilder();
+
+    private int cursor_x = 0;
+    private int cursor_y = 0;
+    private Style? style = null;
+
+    public HeadlessDevice(Terminal terminal) {
+        base(terminal);
+    }
+
+    public override void open() throws TerminalError {}
+    public override void close() {}
+
+    // Understands the subset of escape sequences Glyph writes: cursor
+    // positioning, clearing the screen and SGR. Everything else is ignored.
+    public override void write(string data) {
+        output.append(data);
+
+        int i = 0;
+        while (i < data.length) {
+            if (data[i] == 0x1b && i + 1 < data.length && data[i + 1] == '[') {
+                var start = i + 2;
+                var end = start;
+                while (end < data.length && (data[end] < 0x40 || data[end] > 0x7e)) end++;
+                if (end >= data.length) return;
+                csi(data.substring(start, end - start), data[end]);
+                i = end + 1;
+                continue;
+            }
+
+            unichar c;
+            var next = i;
+            if (!data.get_next_char(ref next, out c)) break;
+            print_char(c);
+            i = next;
+        }
+    }
+
+    private void print_char(unichar c) {
+        var width = char_width(c);
+        if (width == 0) {
+            // combining characters join the previous cell
+            if (cursor_x > 0 && cursor_y < screen.height) {
+                var index = cursor_y * screen.width + cursor_x - 1;
+                screen.cells[index].grapheme = (screen.cells[index].grapheme ?? "") + c.to_string();
+            }
+            return;
+        }
+
+        screen.set(cursor_x, cursor_y, c.to_string(), width, style);
+        cursor_x += width;
+    }
+
+    private void csi(string params, char final) {
+        if (params.has_prefix("?") || params.has_prefix(">") || params.has_prefix("<")) return;
+
+        var fields = params.split(";");
+        switch (final) {
+            case 'H':
+                cursor_y = int.max(1, number(fields, 0)) - 1;
+                cursor_x = int.max(1, number(fields, 1)) - 1;
+                break;
+            case 'J':
+                if (number(fields, 0) == 2) {
+                    for (int i = 0; i < screen.cells.length; i++) screen.cells[i] = { " ", style };
+                }
+                break;
+            case 'm':
+                sgr(fields);
+                break;
+        }
+    }
+
+    private static int number(string[] fields, int index) {
+        return index < fields.length ? int.parse(fields[index]) : 0;
+    }
+
+    private void sgr(string[] fields) {
+        var fg = style?.fg;
+        var bg = style?.bg;
+        var attributes = style?.attributes ?? Attributes.NONE;
+
+        for (int i = 0; i < fields.length; i++) {
+            var code = int.parse(fields[i]);
+            switch (code) {
+                case 0:
+                    fg = bg = null;
+                    attributes = Attributes.NONE;
+                    break;
+                case 1:
+                    attributes |= Attributes.BOLD;
+                    break;
+                case 2:
+                    attributes |= Attributes.DIM;
+                    break;
+                case 3:
+                    attributes |= Attributes.ITALIC;
+                    break;
+                case 4:
+                    attributes |= Attributes.UNDERLINE;
+                    break;
+                case 5:
+                    attributes |= Attributes.BLINK;
+                    break;
+                case 7:
+                    attributes |= Attributes.REVERSE;
+                    break;
+                case 9:
+                    attributes |= Attributes.STRIKETHROUGH;
+                    break;
+                case 39:
+                    fg = null;
+                    break;
+                case 49:
+                    bg = null;
+                    break;
+                case 38:
+                case 48:
+                    Color? color = null;
+                    if (i + 2 < fields.length && fields[i + 1] == "5") {
+                        color = new PaletteColor((uint8)int.parse(fields[i + 2]));
+                        i += 2;
+                    } else if (i + 4 < fields.length && fields[i + 1] == "2") {
+                        color = new RgbColor(
+                            (uint8)int.parse(fields[i + 2]),
+                            (uint8)int.parse(fields[i + 3]),
+                            (uint8)int.parse(fields[i + 4])
+                        );
+                        i += 4;
+                    }
+                    if (code == 38) {
+                        fg = color;
+                    } else {
+                        bg = color;
+                    }
+                    break;
+            }
+        }
+
+        style = fg == null && bg == null && attributes == Attributes.NONE
+            ? null
+            : new Style(fg, bg, attributes);
+    }
+}
