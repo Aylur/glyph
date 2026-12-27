@@ -10,5 +10,6 @@ void main(string[] args) {
     add_color_tests();
     add_styling_tests();
     add_frame_tests();
+    add_animation_tests();
     Test.run();
 }
