@@ -52,7 +52,7 @@ public class Glyph.HeadlessTerminal : Terminal {
     /**
      * Row `y` of the screen as text with trailing spaces removed.
      */
-    public string get_line(int y) {
+    internal string get_line(int y) {
         var screen = device.screen;
         if (y < 0 || y >= screen.height) return "";
 

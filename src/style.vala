@@ -23,10 +23,6 @@ public class Glyph.Style : Object {
         Object(fg: fg, bg: bg, attributes: attributes);
     }
 
-    public bool equal(Style other) {
-        return same(this, other);
-    }
-
     internal static bool same(Style? a, Style? b) {
         if (a == b) return true;
         var attrs_a = a?.attributes ?? Attributes.NONE;

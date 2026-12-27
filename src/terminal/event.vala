@@ -31,9 +31,6 @@ public enum Glyph.Key {
     PAGE_DOWN,
     HOME,
     END,
-    CAPS_LOCK,
-    SCROLL_LOCK,
-    NUM_LOCK,
     PRINT_SCREEN,
     PAUSE,
     MENU,
@@ -73,7 +70,7 @@ public class Glyph.KeyEvent : Object {
      */
     public string text { get; construct; }
 
-    public KeyEvent(Key key, uint codepoint, Modifiers modifiers, KeyAction action, string text) {
+    internal KeyEvent(Key key, uint codepoint, Modifiers modifiers, KeyAction action, string text) {
         Object(key: key, codepoint: codepoint, modifiers: modifiers, action: action, text: text);
     }
 
@@ -143,7 +140,7 @@ public class Glyph.MouseEvent : Object {
     public int y { get; construct; }
     public Modifiers modifiers { get; construct; }
 
-    public MouseEvent(MouseButton button, MouseAction action, int x, int y, Modifiers modifiers) {
+    internal MouseEvent(MouseButton button, MouseAction action, int x, int y, Modifiers modifiers) {
         Object(button: button, action: action, x: x, y: y, modifiers: modifiers);
     }
 }

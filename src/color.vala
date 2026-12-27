@@ -28,9 +28,10 @@ public enum Glyph.ColorProfile {
  * A terminal color. Immutable; null where a color is accepted means the terminal's default.
  */
 public abstract class Glyph.Color : Object {
-    public abstract bool equal(Color other);
+    [GIR (visible=false)]
+    internal abstract bool equal(Color other);
 
-    // the terminal decides how the color is written: its color profile, background and palette
+    // the terminal decides how the color is written: its color profile and palette
     [GIR (visible=false)]
     internal abstract string sgr(bool background, Terminal terminal);
 
@@ -173,7 +174,7 @@ public class Glyph.RgbColor : Color {
         return (uint8)Math.round(from + ((int)to - (int)from) * t);
     }
 
-    public override bool equal(Color other) {
+    internal override bool equal(Color other) {
         var rgb = other as RgbColor;
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
     }
@@ -207,36 +208,13 @@ public class Glyph.PaletteColor : Color {
         Object(index: (uint8)color);
     }
 
-    public override bool equal(Color other) {
+    internal override bool equal(Color other) {
         var palette = other as PaletteColor;
         return palette != null && palette.index == index;
     }
 
     internal override string sgr(bool background, Terminal terminal) {
         return index_sgr(index, background, terminal);
-    }
-}
-
-/**
- * A color that depends on whether the terminal has a light or a dark
- * background, see [property@Terminal:dark-background].
- */
-public class Glyph.AdaptiveColor : Color {
-    public Color light { get; construct; }
-    public Color dark { get; construct; }
-
-    public AdaptiveColor(Color light, Color dark) {
-        Object(light: light, dark: dark);
-    }
-
-    public override bool equal(Color other) {
-        var adaptive = other as AdaptiveColor;
-        return adaptive != null && adaptive.light.equal(light) && adaptive.dark.equal(dark);
-    }
-
-    internal override string sgr(bool background, Terminal terminal) {
-        var color = terminal.dark_background ? dark : light;
-        return color?.sgr(background, terminal) ?? (background ? "49" : "39");
     }
 }
 

@@ -103,9 +103,8 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.resized.connect(on_resized);
         // widths of graphemes change with the mode, so everything is measured and drawn again
         terminal.notify["grapheme-clusters"].connect(() => on_resized());
-        // every color is written again for the new profile or background
+        // every color is written again for the new profile
         terminal.notify["color-profile"].connect(() => on_resized());
-        terminal.notify["dark-background"].connect(() => on_resized());
         // the grapheme probe may have drawn over the frame on screen
         terminal.notify["detected"].connect(() => on_resized());
         terminal.palette_changed.connect(on_resized);

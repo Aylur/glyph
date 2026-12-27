@@ -107,6 +107,7 @@ void add_input_tests() {
         assert_parses("\x1b[97;5u\x1b[27u", "ctrl+a escape");
         assert_parses("\x1b[97;1:2u\x1b[97;1:3u\x1b[1;1:3A", "a:repeat a:release up:release");
         assert_parses("\x1b[57404u\x1b[57428u", "5");
+        assert_parses("\x1b[57361u\x1b[57362u\x1b[57363;5u", "print-screen pause ctrl+menu");
 
         var parser = new Glyph.InputParser();
         var key = (Glyph.KeyEvent)parser.feed("\x1b[97;2;65u".data)[0];

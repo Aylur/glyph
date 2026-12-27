@@ -105,35 +105,23 @@ void add_color_tests() {
         window.close();
     });
 
-    Test.add_func("/colors/adaptive", () => {
+    Test.add_func("/colors/background", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 1);
         var black = new Glyph.RgbColor(0, 0, 0);
         var white = new Glyph.RgbColor(255, 255, 255);
-        var text = text_of("hi");
-        text.style = new Glyph.Style(new Glyph.AdaptiveColor(black, white));
-        var window = present(terminal, text);
+        var window = present(terminal, text_of("hi"));
 
         // dark until the terminal says otherwise
         assert_true(terminal.dark_background);
-        assert_true(terminal.get_style(0, 0).fg.equal(white));
+        assert_null(terminal.background_color);
 
         terminal.send("\x1b]11;rgb:ffff/ffff/ffff\x1b\\\x1b]10;rgb:0000/0000/0000\x1b\\");
-        settle();
         assert_false(terminal.dark_background);
         assert_true(terminal.background_color.equal(white));
         assert_true(terminal.foreground_color.equal(black));
-        assert_true(terminal.get_style(0, 0).fg.equal(black));
 
         terminal.send("\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\");
-        settle();
         assert_true(terminal.dark_background);
-
-        assert_true(
-            new Glyph.AdaptiveColor(black, white).equal(new Glyph.AdaptiveColor(black, white))
-        );
-        assert_false(
-            new Glyph.AdaptiveColor(black, white).equal(new Glyph.AdaptiveColor(white, black))
-        );
         window.close();
     });
 

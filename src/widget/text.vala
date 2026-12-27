@@ -200,7 +200,7 @@ public class Glyph.Text : Widget {
      * The span drawn at `x`, `y`, relative to the border box of this text, or
      * null when there is no text at that point.
      */
-    public Span? get_span_at(int x, int y) {
+    internal Span? get_span_at(int x, int y) {
         var b = border == null ? 0 : 1;
         var content_width = width - 2 * b - padding.horizontal();
         x -= b + padding.left;

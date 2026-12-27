@@ -194,7 +194,7 @@ void add_text_tests() {
 
         assert_screen(terminal, "hello\nworld");
         assert_null(terminal.get_style(0, 0));
-        assert_true(terminal.get_style(0, 1).equal(bold));
+        assert_true(Glyph.Style.same(terminal.get_style(0, 1), bold));
         assert_cmpint(text.get_spans().length, CompareOperator.EQ, 2);
         assert_true(world.parent == text);
 

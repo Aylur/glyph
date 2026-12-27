@@ -107,8 +107,8 @@ public class Glyph.Terminal : Object {
     public RgbColor? foreground_color { get; private set; }
 
     /**
-     * Whether the background is dark, which decides how an [class@AdaptiveColor]
-     * is drawn. Assumed true until the terminal reports its background.
+     * Whether the background is dark, for choosing colors that suit it. Assumed
+     * true until the terminal reports its background.
      */
     public bool dark_background { get; private set; default = true; }
 
@@ -142,19 +142,19 @@ public class Glyph.Terminal : Object {
     /**
      * Emitted for key presses and repeats.
      */
-    public signal void key_pressed(KeyEvent event);
+    internal signal void key_pressed(KeyEvent event);
 
     /**
      * Emitted for key releases, only on terminals implementing the kitty keyboard protocol.
      */
-    public signal void key_released(KeyEvent event);
+    internal signal void key_released(KeyEvent event);
 
-    public signal void mouse_event(MouseEvent event);
+    internal signal void mouse_event(MouseEvent event);
 
     /**
      * Emitted with the pasted text when the terminal supports bracketed paste.
      */
-    public signal void pasted(string text);
+    internal signal void pasted(string text);
 
     construct {
         device = new TtyDevice(this);
@@ -174,7 +174,7 @@ public class Glyph.Terminal : Object {
     /**
      * Switches to raw mode and the alternate screen and starts listening for input.
      */
-    public void enter() throws TerminalError {
+    internal void enter() throws TerminalError {
         if (active) return;
 
         device.open();
@@ -195,7 +195,7 @@ public class Glyph.Terminal : Object {
     /**
      * Restores the terminal to the state it was in before [method@Terminal.enter].
      */
-    public void leave() {
+    internal void leave() {
         if (!active) return;
 
         if (flush_source > 0) Source.remove(flush_source);
@@ -217,7 +217,7 @@ public class Glyph.Terminal : Object {
         return text_width(text, grapheme_clusters);
     }
 
-    public void write(string data) {
+    internal void write(string data) {
         device.write(data);
     }
 

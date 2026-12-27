@@ -16,19 +16,19 @@ public class Glyph.Edges : Object {
         Object(top: vertical, right: horizontal, bottom: vertical, left: horizontal);
     }
 
-    public int horizontal() {
+    internal int horizontal() {
         return left + right;
     }
 
-    public int vertical() {
+    internal int vertical() {
         return top + bottom;
     }
 
-    public int along(Orientation orientation) {
+    internal int along(Orientation orientation) {
         return orientation == Orientation.HORIZONTAL ? horizontal() : vertical();
     }
 
-    public bool equal(Edges other) {
+    internal bool equal(Edges other) {
         return (
             top == other.top && right == other.right && bottom == other.bottom && left == other.left
         );

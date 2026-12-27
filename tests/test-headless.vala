@@ -64,7 +64,7 @@ void add_headless_tests() {
 
         var style = terminal.get_style(0, 0);
         assert_nonnull(style);
-        assert_true(style.equal(text.style));
+        assert_true(Glyph.Style.same(style, text.style));
         assert_null(terminal.get_style(3, 0));
         window.close();
     });

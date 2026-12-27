@@ -521,12 +521,6 @@ internal class Glyph.InputParser {
                 return named(Key.TAB, modifiers, action);
             case 127:
                 return named(Key.BACKSPACE, modifiers, action);
-            case 57358:
-                return named(Key.CAPS_LOCK, modifiers, action);
-            case 57359:
-                return named(Key.SCROLL_LOCK, modifiers, action);
-            case 57360:
-                return named(Key.NUM_LOCK, modifiers, action);
             case 57361:
                 return named(Key.PRINT_SCREEN, modifiers, action);
             case 57362:
