@@ -14,9 +14,11 @@ public class Glyph.Terminal : Object {
     // how long to wait for the rest of an escape sequence before taking ESC as the Escape key
     private const uint ESCAPE_TIMEOUT_MS = 50;
 
-    // kitty keyboard protocol with "disambiguate escape codes", SGR mouse with any-event
-    // tracking, bracketed paste and focus reporting; terminals ignore what they do not support
-    private const string ENABLE_INPUT = "\x1b[>1u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
+    // kitty keyboard protocol with "disambiguate escape codes" and "report event types",
+    // SGR mouse with any-event tracking, bracketed paste and focus reporting; terminals
+    // ignore what they do not support
+    private const string ENABLE_INPUT = "\x1b[>3u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
+
     // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027)
     // and XTVERSION, followed by primary device attributes which every terminal answers, so its
     // reply marks the end of detection

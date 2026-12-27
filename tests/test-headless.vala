@@ -115,4 +115,19 @@ void add_headless_tests() {
         assert_cmpstr(pasted, CompareOperator.EQ, "xy");
         window.close();
     });
+
+    Test.add_func("/headless/key-release", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 1);
+        string[] pressed = {};
+        string[] released = {};
+        terminal.key_pressed.connect((event) => pressed += event.to_string());
+        terminal.key_released.connect((event) => released += event.to_string());
+        var window = present(terminal, new Glyph.Text(""));
+        assert_true(terminal.take_output().contains("\x1b[>3u"));
+
+        terminal.send("a\x1b[97;1:2u\x1b[97;1:3u\x1b[1;5:3A");
+        assert_cmpstr(string.joinv(" ", pressed), CompareOperator.EQ, "a a");
+        assert_cmpstr(string.joinv(" ", released), CompareOperator.EQ, "a ctrl+up");
+        window.close();
+    });
 }
