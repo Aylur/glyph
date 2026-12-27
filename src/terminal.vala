@@ -16,12 +16,32 @@ public class Glyph.Terminal : Object {
     private Posix.termios original;
     private uint input_source = 0;
     private uint resize_source = 0;
+    private uint[] signal_sources = {};
 
     public int columns { get; private set; default = 80; }
     public int rows { get; private set; default = 24; }
     public bool active { get; private set; }
 
     public signal void resized();
+
+    /**
+     * Emitted on SIGINT while the terminal is active. Without a handler the
+     * terminal is restored and the process exits through the signal's default action.
+     */
+    public signal void interrupted();
+
+    /**
+     * Emitted on SIGTERM while the terminal is active. Without a handler the
+     * terminal is restored and the process exits through the signal's default action.
+     */
+    public signal void terminated();
+
+    /**
+     * Emitted on SIGHUP while the terminal is active, usually because it was closed.
+     * Without a handler the terminal is restored and the process exits through
+     * the signal's default action.
+     */
+    public signal void hung_up();
 
     // TODO: replace with a proper key event once the input parser exists
     public signal void key_pressed(uint codepoint);
@@ -56,6 +76,27 @@ public class Glyph.Terminal : Object {
             resized();
             return Source.CONTINUE;
         });
+
+        signal_sources = {
+            watch_signal(Posix.Signal.INT, "interrupted"),
+            watch_signal(Posix.Signal.TERM, "terminated"),
+            watch_signal(Posix.Signal.HUP, "hung-up"),
+        };
+    }
+
+    private uint watch_signal(int signum, string name) {
+        return Unix.signal_add(signum, () => {
+            var id = Signal.lookup(name, typeof(Terminal));
+            if (Signal.has_handler_pending(this, id, 0, true)) {
+                Signal.emit(this, id, 0);
+                return Source.CONTINUE;
+            }
+
+            leave();
+            Posix.signal(signum, Posix.SIG_DFL);
+            Posix.raise(signum);
+            return Source.REMOVE;
+        });
     }
 
     /**
@@ -67,6 +108,8 @@ public class Glyph.Terminal : Object {
         Source.remove(input_source);
         Source.remove(resize_source);
         input_source = resize_source = 0;
+        foreach (var id in signal_sources) Source.remove(id);
+        signal_sources = {};
 
         write("\x1b[0m\x1b[?25h\x1b[?1049l");
         Posix.tcsetattr(IN, Posix.TCSAFLUSH, original);
