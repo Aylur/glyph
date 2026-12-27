@@ -17,10 +17,25 @@ public class Glyph.Terminal : Object {
     private uint input_source = 0;
     private uint resize_source = 0;
     private uint[] signal_sources = {};
+    private uint flush_source = 0;
+    private InputParser parser = new InputParser();
+
+    // how long to wait for the rest of an escape sequence before taking ESC as the Escape key
+    private const uint ESCAPE_TIMEOUT_MS = 50;
+
+    // kitty keyboard protocol with "disambiguate escape codes", SGR mouse with any-event
+    // tracking, bracketed paste and focus reporting; terminals ignore what they do not support
+    private const string ENABLE_INPUT = "\x1b[>1u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
+    private const string DISABLE_INPUT = "\x1b[?1004l\x1b[?2004l\x1b[?1006l\x1b[?1003l\x1b[?1000l\x1b[<u";
 
     public int columns { get; private set; default = 80; }
     public int rows { get; private set; default = 24; }
     public bool active { get; private set; }
+
+    /**
+     * Whether the terminal window has focus, for terminals that report it.
+     */
+    public bool focused { get; private set; default = true; }
 
     public signal void resized();
 
@@ -43,8 +58,22 @@ public class Glyph.Terminal : Object {
      */
     public signal void hung_up();
 
-    // TODO: replace with a proper key event once the input parser exists
-    public signal void key_pressed(uint codepoint);
+    /**
+     * Emitted for key presses and repeats.
+     */
+    public signal void key_pressed(KeyEvent event);
+
+    /**
+     * Emitted for key releases, only on terminals implementing the kitty keyboard protocol.
+     */
+    public signal void key_released(KeyEvent event);
+
+    public signal void mouse_event(MouseEvent event);
+
+    /**
+     * Emitted with the pasted text when the terminal supports bracketed paste.
+     */
+    public signal void pasted(string text);
 
     /**
      * Switches to raw mode and the alternate screen and starts listening for input.
@@ -67,7 +96,7 @@ public class Glyph.Terminal : Object {
         }
 
         active = true;
-        write("\x1b[?1049h\x1b[?25l\x1b[2J");
+        write("\x1b[?1049h\x1b[?25l\x1b[2J" + ENABLE_INPUT);
         update_size();
 
         input_source = new IOChannel.unix_new(IN).add_watch(IOCondition.IN, on_input);
@@ -110,8 +139,11 @@ public class Glyph.Terminal : Object {
         input_source = resize_source = 0;
         foreach (var id in signal_sources) Source.remove(id);
         signal_sources = {};
+        if (flush_source > 0) Source.remove(flush_source);
+        flush_source = 0;
+        parser.reset();
 
-        write("\x1b[0m\x1b[?25h\x1b[?1049l");
+        write(DISABLE_INPUT + "\x1b[0m\x1b[?25h\x1b[?1049l");
         Posix.tcsetattr(IN, Posix.TCSAFLUSH, original);
         active = false;
     }
@@ -142,14 +174,40 @@ public class Glyph.Terminal : Object {
         var n = Posix.read(channel.unix_get_fd(), buf, buf.length);
         if (n <= 0) return Source.REMOVE;
 
-        var text = ((string)buf).substring(0, (long)n);
-        if (!text.validate()) return Source.CONTINUE;
+        if (flush_source > 0) {
+            Source.remove(flush_source);
+            flush_source = 0;
+        }
 
-        unichar c;
-        for (int i = 0; text.get_next_char(ref i, out c);) {
-            key_pressed((uint)c);
+        dispatch(parser.feed(buf[0:n]));
+
+        if (parser.needs_flush) {
+            flush_source = Timeout.add(ESCAPE_TIMEOUT_MS, () => {
+                flush_source = 0;
+                dispatch(parser.flush());
+                return Source.REMOVE;
+            });
         }
         return Source.CONTINUE;
+    }
+
+    private void dispatch(GenericArray<Object> events) {
+        foreach (var event in events) {
+            if (event is KeyEvent) {
+                var key = (KeyEvent)event;
+                if (key.action == KeyAction.RELEASE) {
+                    key_released(key);
+                } else {
+                    key_pressed(key);
+                }
+            } else if (event is MouseEvent) {
+                mouse_event((MouseEvent)event);
+            } else if (event is InputParser.Paste) {
+                pasted(((InputParser.Paste)event).text);
+            } else if (event is InputParser.Focus) {
+                focused = ((InputParser.Focus)event).focused;
+            }
+        }
     }
 
     public override void dispose() {

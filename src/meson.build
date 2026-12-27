@@ -38,6 +38,8 @@ sources = [config] + files(
   'canvas.vala',
   'color.vala',
   'edges.vala',
+  'event.vala',
+  'input.vala',
   'style.vala',
   'surface.vala',
   'terminal.vala',
