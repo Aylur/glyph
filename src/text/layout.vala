@@ -280,7 +280,12 @@ internal class Glyph.TextLayout {
                 while (first > 0 && used + line.widths[first - 1] <= budget)
                     used += line.widths[--first];
                 var replaced = first > 0 ? first - 1 : -1;
-                result.add(ELLIPSIS, ellipsis_width, style_of(line, replaced), run_of(line, replaced));
+                result.add(
+                    ELLIPSIS,
+                    ellipsis_width,
+                    style_of(line, replaced),
+                    run_of(line, replaced)
+                );
                 for (int i = first; i < n; i++)
                     result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
                 break;
@@ -312,7 +317,12 @@ internal class Glyph.TextLayout {
                 for (int i = 0; i < kept; i++)
                     result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
                 var replaced = kept < n ? kept : n - 1;
-                result.add(ELLIPSIS, ellipsis_width, style_of(line, replaced), run_of(line, replaced));
+                result.add(
+                    ELLIPSIS,
+                    ellipsis_width,
+                    style_of(line, replaced),
+                    run_of(line, replaced)
+                );
                 break;
             }
         }

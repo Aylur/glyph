@@ -3,5 +3,6 @@ void main(string[] args) {
     add_input_tests();
     add_headless_tests();
     add_text_tests();
+    add_pick_tests();
     Test.run();
 }

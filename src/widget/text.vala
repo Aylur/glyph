@@ -244,7 +244,8 @@ public class Glyph.Text : Widget {
                 break;
             case Justification.FILL:
             case Justification.FILL_LAST_LINE:
-                if (justify == Justification.FILL_LAST_LINE || !line.ends_paragraph) stretch = extra;
+                if (justify == Justification.FILL_LAST_LINE || !line.ends_paragraph)
+                    stretch = extra;
                 break;
             default:
                 break;

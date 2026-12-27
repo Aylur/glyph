@@ -5,6 +5,7 @@ tests = executable(
     'main.vala',
     'test-headless.vala',
     'test-input.vala',
+    'test-pick.vala',
     'test-text.vala',
   ),
   dependencies: deps,

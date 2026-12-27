@@ -63,6 +63,14 @@ public abstract class Glyph.Root : Widget, Container {
         return _child;
     }
 
+    public Widget? get_next_child(Widget child) {
+        return null;
+    }
+
+    public Widget? get_prev_child(Widget child) {
+        return null;
+    }
+
     construct {
         terminal.resized.connect(on_resized);
         // widths of graphemes change with the mode, so everything is measured and drawn again

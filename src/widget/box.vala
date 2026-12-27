@@ -66,6 +66,18 @@ public class Glyph.Box : Widget, Container {
         return children.length > 0 ? children[children.length - 1] : null;
     }
 
+    public Widget? get_next_child(Widget child) {
+        uint index;
+        if (!children.find(child, out index) || index + 1 >= children.length) return null;
+        return children[index + 1];
+    }
+
+    public Widget? get_prev_child(Widget child) {
+        uint index;
+        if (!children.find(child, out index) || index == 0) return null;
+        return children[index - 1];
+    }
+
     private Widget[] visible_children() {
         Widget[] visible = {};
         foreach (var child in children) {

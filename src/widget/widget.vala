@@ -98,6 +98,10 @@ public abstract class Glyph.Widget : Object {
         }
     }
 
+    internal Widget? get_prev_sibling() {
+        return _parent?.get_prev_child(this);
+    }
+
     construct {
         notify.connect((pspec) => {
             switch (pspec.name) {
@@ -229,15 +233,96 @@ public abstract class Glyph.Widget : Object {
 
         border_box.draw_border(border);
 
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        snapshot(border_box.sub(content_x, content_y, content_width, content_height));
+    }
+
+    // relative to the border box
+    private void content_box(out int x, out int y, out int width, out int height) {
         var b = border == null ? 0 : 1;
-        snapshot(
-            border_box.sub(
-                b + padding.left,
-                b + padding.top,
-                width - 2 * b - padding.horizontal(),
-                height - 2 * b - padding.vertical()
-            )
-        );
+        x = b + padding.left;
+        y = b + padding.top;
+        width = this.width - 2 * b - padding.horizontal();
+        height = this.height - 2 * b - padding.vertical();
+    }
+
+    /**
+     * Whether the point `x`, `y`, relative to the border box, is inside this widget.
+     */
+    public virtual bool contains(int x, int y) {
+        return visible && x >= 0 && y >= 0 && x < width && y < height;
+    }
+
+    /**
+     * The deepest widget at `x`, `y`, relative to the border box of this widget,
+     * or null when the point is outside of it. Children are only found inside
+     * the content box, where they are drawn, and later children take precedence
+     * since they are drawn on top.
+     */
+    public Widget? pick(int x, int y) {
+        if (!contains(x, y)) return null;
+
+        var container = this as Container;
+        if (container == null) return this;
+
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        var inner_x = x - content_x;
+        var inner_y = y - content_y;
+        if (inner_x < 0 || inner_y < 0 || inner_x >= content_width || inner_y >= content_height) {
+            return this;
+        }
+
+        for (var child = container.get_last_child(); child !=
+        null; child = child.get_prev_sibling()) {
+            var picked = child.pick(inner_x - child.x, inner_y - child.y);
+            if (picked != null) return picked;
+        }
+        return this;
+    }
+
+    // the top left corner of the border box, relative to the border box of the root
+    private void origin(out int origin_x, out int origin_y) {
+        origin_x = 0;
+        origin_y = 0;
+        for (unowned Widget widget = this; widget._parent != null; widget =
+            (Widget)widget._parent) {
+            var parent = (Widget)widget._parent;
+            int content_x, content_y, content_width, content_height;
+            parent.content_box(out content_x, out content_y, out content_width, out content_height);
+            origin_x += widget.x + content_x;
+            origin_y += widget.y + content_y;
+        }
+    }
+
+    /**
+     * Translates `x`, `y`, relative to the border box of this widget, to be
+     * relative to the border box of `target`. Returns false when the two are not
+     * in the same tree.
+     */
+    public bool translate_coordinates(
+        Widget target,
+        int x,
+        int y,
+        out int target_x,
+        out int target_y
+    ) {
+        target_x = x;
+        target_y = y;
+
+        unowned Widget root = this;
+        while (root._parent != null) root = (Widget)root._parent;
+        unowned Widget target_root = target;
+        while (target_root._parent != null) target_root = (Widget)target_root._parent;
+        if (root != target_root) return false;
+
+        int from_x, from_y, to_x, to_y;
+        origin(out from_x, out from_y);
+        target.origin(out to_x, out to_y);
+        target_x = x + from_x - to_x;
+        target_y = y + from_y - to_y;
+        return true;
     }
 
     /**
