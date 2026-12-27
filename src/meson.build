@@ -1,0 +1,98 @@
+version_split = version.split('.')
+api_version = version_split[0] + '.' + version_split[1]
+gir = 'Glyph-' + api_version + '.gir'
+typelib = 'Glyph-' + api_version + '.typelib'
+
+config = configure_file(
+  input: 'config.in.vala',
+  output: 'config.vala',
+  configuration: {
+    'API_VERSION': api_version,
+    'VERSION': version,
+    'MAJOR_VERSION': version_split[0],
+    'MINOR_VERSION': version_split[1],
+    'MICRO_VERSION': version_split[2],
+  },
+)
+
+pkgconfig_deps = [
+  dependency('glib-2.0'),
+  dependency('gobject-2.0'),
+  dependency('gio-2.0'),
+]
+
+deps = pkgconfig_deps + [
+  meson.get_compiler('vala').find_library('posix'),
+  meson.get_compiler('c').find_library('m'),
+]
+
+sources = [config] + files(
+  'widget/box.vala',
+  'widget/container.vala',
+  'widget/root.vala',
+  'widget/text.vala',
+  'widget/widget.vala',
+  'widget/window.vala',
+  'border.vala',
+  'buffer.vala',
+  'canvas.vala',
+  'color.vala',
+  'edges.vala',
+  'style.vala',
+  'surface.vala',
+  'terminal.vala',
+)
+
+lib = library(
+  name,
+  sources,
+  dependencies: deps,
+  vala_args: ['--vapi-comments'],
+  vala_header: name + '.h',
+  vala_vapi: name + '-' + api_version + '.vapi',
+  version: version,
+  install: true,
+  install_dir: [true, true, true],
+)
+
+gir_tgt = custom_target(
+  gir,
+  command: [
+    find_program('python3', 'python'),
+    girpy,
+    '--name', name,
+    '--gir', gir + ':src/' + gir,
+    '--pkgs', 'posix',
+    sources,
+  ],
+  input: sources,
+  depends: lib,
+  output: gir,
+  install: true,
+  install_dir: datadir / 'gir-1.0',
+)
+
+custom_target(
+  typelib,
+  command: [
+    find_program('g-ir-compiler'),
+    '--output', '@OUTPUT@',
+    '--shared-library', libdir / '@PLAINNAME@',
+    meson.current_build_dir() / gir,
+  ],
+  input: lib,
+  output: typelib,
+  depends: [lib, gir_tgt],
+  install: true,
+  install_dir: libdir / 'girepository-1.0',
+)
+
+import('pkgconfig').generate(
+  lib,
+  name: name,
+  filebase: name + '-' + api_version,
+  version: version,
+  subdirs: name,
+  requires: pkgconfig_deps,
+  install_dir: libdir / 'pkgconfig',
+)

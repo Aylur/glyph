@@ -1,0 +1,8 @@
+build/
+dist/
+result
+result-dev
+result-doc
+.cache/
+node_modules/
+.gnim/

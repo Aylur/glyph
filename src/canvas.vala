@@ -1,0 +1,110 @@
+/**
+ * A translated and clipped view into the screen buffer, handed to
+ * [vfunc@Widget.snapshot]. Coordinates are relative to the widget's content box.
+ */
+public class Glyph.Canvas : Object {
+    private Buffer buffer;
+    private int origin_x;
+    private int origin_y;
+    private int clip_x;
+    private int clip_y;
+    private int clip_width;
+    private int clip_height;
+
+    public int width { get; private set; }
+    public int height { get; private set; }
+
+    internal Canvas(Buffer buffer) {
+        this.buffer = buffer;
+        width = clip_width = buffer.width;
+        height = clip_height = buffer.height;
+    }
+
+    /**
+     * A canvas for the given sub-rectangle, clipped to this canvas.
+     */
+    public Canvas sub(int x, int y, int width, int height) {
+        var canvas = new Canvas(buffer);
+        canvas.origin_x = origin_x + x;
+        canvas.origin_y = origin_y + y;
+        canvas.width = int.max(0, width);
+        canvas.height = int.max(0, height);
+
+        var x0 = int.max(clip_x, canvas.origin_x);
+        var y0 = int.max(clip_y, canvas.origin_y);
+        var x1 = int.min(clip_x + clip_width, canvas.origin_x + canvas.width);
+        var y1 = int.min(clip_y + clip_height, canvas.origin_y + canvas.height);
+        canvas.clip_x = x0;
+        canvas.clip_y = y0;
+        canvas.clip_width = int.max(0, x1 - x0);
+        canvas.clip_height = int.max(0, y1 - y0);
+        return canvas;
+    }
+
+    private bool visible(int abs_x, int abs_y, int cell_width) {
+        return (
+            abs_x >= clip_x &&
+            abs_y >= clip_y &&
+            abs_x + cell_width <= clip_x + clip_width &&
+            abs_y < clip_y + clip_height
+        );
+    }
+
+    public void set_cell(int x, int y, string grapheme, Style? style = null) {
+        var w = display_width(grapheme);
+        var abs_x = origin_x + x;
+        var abs_y = origin_y + y;
+        if (visible(abs_x, abs_y, int.max(1, w))) {
+            buffer.set(abs_x, abs_y, grapheme, int.max(1, w), style);
+        }
+    }
+
+    /**
+     * Draws a single line of text and returns the number of cells it advanced.
+     */
+    public int print(int x, int y, string text, Style? style = null) {
+        int advance = 0;
+        unichar c;
+        for (int i = 0; text.get_next_char(ref i, out c);) {
+            var w = char_width(c);
+            if (w == 0) continue;
+            set_cell(x + advance, y, c.to_string(), style);
+            advance += w;
+        }
+        return advance;
+    }
+
+    public void fill(
+        int x,
+        int y,
+        int width,
+        int height,
+        string grapheme = " ",
+        Style? style = null
+    ) {
+        var w = int.max(1, display_width(grapheme));
+        for (int row = y; row < y + height; row++) {
+            for (int col = x; col + w <= x + width; col += w) {
+                set_cell(col, row, grapheme, style);
+            }
+        }
+    }
+
+    public void draw_border(Border? border) {
+        if (border == null || width < 2 || height < 2) return;
+
+        var style = border.style;
+
+        var right = width - 1;
+        var bottom = height - 1;
+
+        set_cell(0, 0, border.top_left, style);
+        set_cell(right, 0, border.top_right, style);
+        set_cell(0, bottom, border.bottom_left, style);
+        set_cell(right, bottom, border.bottom_right, style);
+        fill(1, 0, width - 2, 1, border.top, style);
+        fill(1, bottom, width - 2, 1, border.bottom, style);
+        fill(0, 1, 1, height - 2, border.left, style);
+        fill(right, 1, 1, height - 2, border.right, style);
+    }
+}
