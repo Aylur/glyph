@@ -19,8 +19,10 @@ public enum Glyph.Align {
     }
 }
 
-public abstract class Glyph.Widget : Object {
+public abstract class Glyph.Widget : Object, EventTarget {
     private unowned Container? _parent;
+
+    private GenericArray<EventController> controllers = new GenericArray<EventController>();
 
     private Edges _margin = new Edges.uniform(0);
     private Edges _padding = new Edges.uniform(0);
@@ -96,6 +98,40 @@ public abstract class Glyph.Widget : Object {
             _parent?.queue_resize();
             notify_property("parent");
         }
+    }
+
+    public void add_controller(EventController controller) {
+        EventController.attach(controllers, this, controller);
+    }
+
+    public void remove_controller(EventController controller) {
+        EventController.detach(controllers, controller);
+    }
+
+    public EventController[] get_controllers() {
+        return controllers.data;
+    }
+
+    public EventTarget? get_event_parent() {
+        return parent;
+    }
+
+    public Widget? get_widget() {
+        return this;
+    }
+
+    /**
+     * The innermost event target at `x`, `y`, relative to the border box of this
+     * widget: the widget [method@Widget.pick] finds, or something inside of it
+     * such as a span of a [class@Text].
+     */
+    public virtual EventTarget? pick_target(int x, int y) {
+        var picked = pick(x, y);
+        if (picked == null || picked == this) return picked;
+
+        int local_x, local_y;
+        translate_coordinates(picked, x, y, out local_x, out local_y);
+        return picked.pick_target(local_x, local_y);
     }
 
     internal Widget? get_prev_sibling() {

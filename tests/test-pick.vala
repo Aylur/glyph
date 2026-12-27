@@ -105,6 +105,15 @@ void add_pick_tests() {
         assert_true(window.translate_coordinates(picked, 2, 1, out x, out y));
         assert_true(text.get_span_at(x, y) == a);
 
+        // or in one step, down to the span
+        assert_true(window.pick_target(5, 1) == b);
+        assert_true(window.pick_target(0, 1) == box);
+        assert_true(window.pick_target(9, 1) == text); // past the end of the text
+        assert_null(window.pick_target(20, 1));
+        assert_true(b.get_event_parent() == text);
+        assert_true(b.get_widget() == text);
+        assert_true(text.get_event_parent() == box);
+
         // and back
         assert_true(text.translate_coordinates(window, 0, 0, out x, out y));
         assert_cmpint(x, CompareOperator.EQ, 2);

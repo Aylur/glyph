@@ -106,7 +106,7 @@ public class Glyph.Text : Widget {
         uint index = 0;
         if (after != null) spans.find(after, out index);
         spans.insert(after == null ? 0 : (int)index + 1, keep_alive);
-        keep_alive._parent = this;
+        keep_alive.set_parent(this);
         invalidate();
     }
 
@@ -115,7 +115,7 @@ public class Glyph.Text : Widget {
 
         // the array may hold the only reference, so the span is detached first
         span.notify.disconnect(on_span_changed);
-        span._parent = null;
+        span.set_parent(null);
         spans.remove(span);
         invalidate();
     }
@@ -218,6 +218,14 @@ public class Glyph.Text : Widget {
             }
         }
         return null;
+    }
+
+    public override EventTarget? pick_target(int x, int y) {
+        if (!contains(x, y)) return null;
+
+        var span = get_span_at(x, y);
+        if (span != null) return span;
+        return this;
     }
 
     // the width lines are justified within

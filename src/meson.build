@@ -30,6 +30,13 @@ deps = pkgconfig_deps + [
 ]
 
 sources = [config] + files(
+  'event/click.vala',
+  'event/controller.vala',
+  'event/dispatch.vala',
+  'event/key.vala',
+  'event/motion.vala',
+  'event/scroll.vala',
+  'event/target.vala',
   'text/layout.vala',
   'text/span.vala',
   'text/unibreak.vala',

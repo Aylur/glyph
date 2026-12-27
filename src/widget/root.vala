@@ -29,8 +29,16 @@ public abstract class Glyph.Root : Widget, Container {
     private bool needs_layout = true;
     private Widget? _child;
     private Surface? surface;
+    private Dispatcher dispatcher;
+    private bool presented = false;
 
     public Terminal terminal { get; construct; }
+
+    /**
+     * The widget key events are sent to, the root itself when null or when the
+     * widget is not part of this root.
+     */
+    public Widget? focus_widget { get; set; }
 
     public Widget? child {
         get { return _child; }
@@ -72,9 +80,21 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     construct {
+        dispatcher = new Dispatcher(this);
+        terminal.key_pressed.connect(on_key);
+        terminal.key_released.connect(on_key);
+        terminal.mouse_event.connect(on_mouse);
         terminal.resized.connect(on_resized);
         // widths of graphemes change with the mode, so everything is measured and drawn again
         terminal.notify["grapheme-clusters"].connect(() => on_resized());
+    }
+
+    private void on_key(KeyEvent event) {
+        if (presented) dispatcher.key(event);
+    }
+
+    private void on_mouse(MouseEvent event) {
+        if (presented) dispatcher.mouse(event);
     }
 
     private void on_resized() {
@@ -92,6 +112,7 @@ public abstract class Glyph.Root : Widget, Container {
         }
 
         surface.enter();
+        presented = true;
         full_redraw = true;
         schedule_frame(true);
     }
@@ -105,6 +126,8 @@ public abstract class Glyph.Root : Widget, Container {
             frame_source = 0;
         }
         surface?.leave();
+        presented = false;
+        dispatcher.reset();
         full_redraw = true;
     }
 
@@ -181,6 +204,9 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     public override void dispose() {
+        terminal.key_pressed.disconnect(on_key);
+        terminal.key_released.disconnect(on_key);
+        terminal.mouse_event.disconnect(on_mouse);
         close();
         child = null;
         base.dispose();
