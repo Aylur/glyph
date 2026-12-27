@@ -80,9 +80,7 @@ gir_tgt = custom_target(
   command: [
     find_program('python3', 'python'),
     girpy,
-    '--name', name,
-    '--gir', gir + ':src/' + gir,
-    '--pkgs', 'posix',
+    '@OUTPUT@',
     sources,
   ],
   input: sources,
