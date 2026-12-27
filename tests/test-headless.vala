@@ -1,11 +1,11 @@
 Glyph.Text text_of(string content) {
     var text = new Glyph.Text();
-    text.append(new Glyph.Span(content));
+    text.append_span(new Glyph.Span(content));
     return text;
 }
 
 void set_content(Glyph.Text text, string content) {
-    ((Glyph.Span)text.get_first_child()).content = content;
+    text.get_spans()[0].content = content;
 }
 
 void settle() {

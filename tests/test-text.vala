@@ -128,35 +128,70 @@ void add_text_tests() {
         text.wrap = true;
         var hello = new Glyph.Span("hello ");
         var world = new Glyph.Span("world wide", bold);
-        text.append(hello);
-        text.append(world);
+        text.append_span(hello);
+        text.append_span(world);
         var window = present(terminal, text);
 
         assert_screen(terminal, "hello\nworld");
         assert_null(terminal.get_style(0, 0));
         assert_true(terminal.get_style(0, 1).equal(bold));
-        assert_true(text.get_first_child() == hello);
-        assert_true(text.get_last_child() == world);
+        assert_cmpint(text.get_spans().length, CompareOperator.EQ, 2);
         assert_true(world.parent == text);
 
         world.content = "you";
         settle();
         assert_screen(terminal, "hello\nyou");
 
-        text.remove(world);
+        text.remove_span(world);
         settle();
         assert_screen(terminal, "hello\n");
         assert_null(world.parent);
+
+        // a span moves when it is added to another text
+        var other = new Glyph.Text();
+        other.append_span(hello);
+        assert_true(hello.parent == other);
+        assert_cmpint(text.get_spans().length, CompareOperator.EQ, 0);
         window.close();
     });
 
-    Test.add_func("/text/only-spans", () => {
-        if (Test.subprocess()) {
-            new Glyph.Text().insert_child(null, new Glyph.Box());
-            return;
-        }
-        Test.trap_subprocess(null, 0, TestSubprocessFlags.DEFAULT);
-        Test.trap_assert_failed();
-        Test.trap_assert_stderr("*only takes Span children*");
+    Test.add_func("/text/span-at", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 4);
+        var text = new Glyph.Text();
+        text.wrap = true;
+        text.border = new Glyph.Border.single();
+        text.padding = new Glyph.Edges(0, 0, 0, 1);
+        text.justify = Glyph.Justification.RIGHT;
+        var a = new Glyph.Span("aa ");
+        var b = new Glyph.Span("bbbbbb");
+        text.append_span(a);
+        text.append_span(b);
+        var window = present(terminal, text);
+
+        // content box is 9 wide: "aa bbbbbb", right justified in a block of 9
+        assert_screen(terminal, "┌──────────┐\n│ aa bbbbbb│\n│          │\n└──────────┘");
+        assert_null(text.get_span_at(0, 1)); // border
+        assert_null(text.get_span_at(1, 1)); // padding
+        assert_true(text.get_span_at(2, 1) == a);
+        assert_true(text.get_span_at(4, 1) == a); // the space belongs to `a`
+        assert_true(text.get_span_at(5, 1) == b);
+        assert_true(text.get_span_at(10, 1) == b);
+        assert_null(text.get_span_at(2, 2)); // below the last line
+
+        terminal.resize(8, 4);
+        settle();
+        // content box is 5 wide, so `b` breaks inside the word and its last cell is cut off
+        assert_screen(terminal, "┌──────┐\n│    aa│\n│ bbbbb│\n└──────┘");
+        assert_null(text.get_span_at(2, 1)); // left of the right justified line
+        assert_true(text.get_span_at(5, 1) == a);
+        assert_true(text.get_span_at(2, 2) == b);
+
+        text.wrap = false;
+        text.ellipsize = Glyph.EllipsizeMode.END;
+        text.justify = Glyph.Justification.LEFT;
+        settle();
+        assert_screen(terminal, "┌──────┐\n│ aa b…│\n│      │\n└──────┘");
+        assert_true(text.get_span_at(6, 1) == b); // the ellipsis stands for `b`
+        window.close();
     });
 }

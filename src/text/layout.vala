@@ -12,13 +12,16 @@ internal class Glyph.TextLine {
     public string[] clusters = {};
     public int[] widths = {};
     public Style?[] styles = {};
+    // index of the run each cluster comes from, -1 for none
+    public int[] runs = {};
     public int width = 0;
     public bool ends_paragraph;
 
-    public void add(string cluster, int cluster_width, Style? style) {
+    public void add(string cluster, int cluster_width, Style? style, int run) {
         clusters += cluster;
         widths += cluster_width;
         styles += style;
+        runs += run;
         width += cluster_width;
     }
 }
@@ -35,6 +38,7 @@ internal class Glyph.TextLayout {
     private string[] clusters = {};
     private int[] widths = {};
     private Style?[] styles = {};
+    private int[] runs = {};
     // whether a line may break after the cluster
     private bool[] breakable = {};
     // paragraphs as cluster ranges, without the clusters ending them
@@ -97,6 +101,7 @@ internal class Glyph.TextLayout {
             clusters += cluster;
             widths += cluster_width;
             styles += run_styles[run];
+            runs += run;
             breakable += line_breaks[end - 1] != Unibreak.LINEBREAK_NOBREAK;
             widest_cluster = int.max(widest_cluster, cluster_width);
             start = end;
@@ -169,7 +174,7 @@ internal class Glyph.TextLayout {
             var line = new TextLine();
             line.ends_paragraph = line_last[i];
             for (int c = line_starts[i]; c < line_ends[i]; c++)
-                line.add(clusters[c], widths[c], styles[c]);
+                line.add(clusters[c], widths[c], styles[c], runs[c]);
 
             if (width >= 0 && ellipsize != EllipsizeMode.NONE) {
                 if (cut && i == count - 1) {
@@ -249,6 +254,15 @@ internal class Glyph.TextLayout {
         line_last += ends_paragraph;
     }
 
+    // the ellipsis takes the style and run of the first cluster it replaces
+    private static Style? style_of(TextLine line, int index) {
+        return index >= 0 && index < line.styles.length ? line.styles[index] : null;
+    }
+
+    private static int run_of(TextLine line, int index) {
+        return index >= 0 && index < line.runs.length ? line.runs[index] : -1;
+    }
+
     private static TextLine shorten(TextLine line, int width, EllipsizeMode mode, bool force) {
         if (line.width <= width && !force) return line;
 
@@ -265,9 +279,10 @@ internal class Glyph.TextLayout {
                 var used = 0;
                 while (first > 0 && used + line.widths[first - 1] <= budget)
                     used += line.widths[--first];
-                result.add(ELLIPSIS, ellipsis_width, first < n ? line.styles[first] : null);
+                var replaced = first > 0 ? first - 1 : -1;
+                result.add(ELLIPSIS, ellipsis_width, style_of(line, replaced), run_of(line, replaced));
                 for (int i = first; i < n; i++)
-                    result.add(line.clusters[i], line.widths[i], line.styles[i]);
+                    result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
                 break;
             }
 
@@ -283,10 +298,10 @@ internal class Glyph.TextLayout {
                 while (right > left && used + line.widths[right - 1] <= right_budget)
                     used += line.widths[--right];
                 for (int i = 0; i < left; i++)
-                    result.add(line.clusters[i], line.widths[i], line.styles[i]);
-                result.add(ELLIPSIS, ellipsis_width, left < n ? line.styles[left] : null);
+                    result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
+                result.add(ELLIPSIS, ellipsis_width, style_of(line, left), run_of(line, left));
                 for (int i = right; i < n; i++)
-                    result.add(line.clusters[i], line.widths[i], line.styles[i]);
+                    result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
                 break;
             }
 
@@ -295,9 +310,9 @@ internal class Glyph.TextLayout {
                 var used = 0;
                 while (kept < n && used + line.widths[kept] <= budget) used += line.widths[kept++];
                 for (int i = 0; i < kept; i++)
-                    result.add(line.clusters[i], line.widths[i], line.styles[i]);
-                Style? style = kept < n ? line.styles[kept] : (n > 0 ? line.styles[n - 1] : null);
-                result.add(ELLIPSIS, ellipsis_width, style);
+                    result.add(line.clusters[i], line.widths[i], line.styles[i], line.runs[i]);
+                var replaced = kept < n ? kept : n - 1;
+                result.add(ELLIPSIS, ellipsis_width, style_of(line, replaced), run_of(line, replaced));
                 break;
             }
         }

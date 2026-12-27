@@ -10,11 +10,11 @@ public enum Glyph.Justification {
 }
 
 /**
- * Text made of [class@Span] children, each in its own style, split into lines
- * at line breaks. Lines wider than the widget are cut off unless
- * [property@Text:wrap] or [property@Text:ellipsize] is set.
+ * Text made of [class@Span]s, each in its own style, split into lines at line
+ * breaks. Lines wider than the widget are cut off unless [property@Text:wrap]
+ * or [property@Text:ellipsize] is set.
  */
-public class Glyph.Text : Widget, Container {
+public class Glyph.Text : Widget {
     private GenericArray<Span> spans = new GenericArray<Span>();
     private TextLayout? text_layout;
 
@@ -79,68 +79,49 @@ public class Glyph.Text : Widget, Container {
         });
     }
 
-    public void append(Span span) {
-        insert_child(get_last_child(), span);
-    }
-
-    public void prepend(Span span) {
-        insert_child(null, span);
-    }
-
-    public void remove(Span span) {
-        remove_child(span);
+    public void append_span(Span span) {
+        insert_span(spans.length > 0 ? spans[spans.length - 1] : null, span);
     }
 
     /**
-     * Inserts `child` after `after`, or first when `after` is null. Only
-     * [class@Span]s are accepted.
+     * Inserts `span` after `after`, or first when `after` is null. A span that
+     * is part of another text is removed from it.
      */
-    public void insert_child(Widget? after, Widget child) {
-        if (!(child is Span)) {
-            critical(
-                "insert_child: a Text only takes Span children, not %s",
-                child.get_type().name()
-            );
-            return;
-        }
-        if (child == after) return;
+    public void insert_span(Span? after, Span span) {
+        if (span == after) return;
         if (after != null && after.parent != this) {
-            critical("insert_child: `after` is not a child of this text");
+            critical("insert_span: `after` is not a span of this text");
             return;
         }
 
-        // the old parent may hold the only reference
-        var span = (Span)child;
+        // the old text may hold the only reference
+        var keep_alive = span;
         if (span.parent == this) {
             spans.remove(span);
         } else {
-            span.parent?.remove_child(span);
+            span.parent?.remove_span(span);
             span.notify.connect(on_span_changed);
         }
 
         uint index = 0;
-        if (after != null) spans.find((Span)after, out index);
-        spans.insert(after == null ? 0 : (int)index + 1, span);
-        span.parent = this;
+        if (after != null) spans.find(after, out index);
+        spans.insert(after == null ? 0 : (int)index + 1, keep_alive);
+        keep_alive._parent = this;
         invalidate();
     }
 
-    public void remove_child(Widget child) {
-        if (child.parent != this) return;
+    public void remove_span(Span span) {
+        if (span.parent != this) return;
 
         // the array may hold the only reference, so the span is detached first
-        child.notify.disconnect(on_span_changed);
-        child.parent = null;
-        spans.remove((Span)child);
+        span.notify.disconnect(on_span_changed);
+        span._parent = null;
+        spans.remove(span);
         invalidate();
     }
 
-    public Widget? get_first_child() {
-        return spans.length > 0 ? spans[0] : null;
-    }
-
-    public Widget? get_last_child() {
-        return spans.length > 0 ? spans[spans.length - 1] : null;
+    public Span[] get_spans() {
+        return spans.data;
     }
 
     private void on_span_changed(Object span, ParamSpec pspec) {
@@ -204,56 +185,93 @@ public class Glyph.Text : Widget, Container {
 
     protected override void snapshot(Canvas canvas) {
         var text_lines = lay_out(canvas.width);
-        var fill = justify == Justification.FILL || justify == Justification.FILL_LAST_LINE;
-
-        var longest = 0;
-        foreach (var line in text_lines) longest = int.max(longest, line.width);
-        var block_width = fill ? canvas.width : int.min(longest, canvas.width);
+        var block_width = block_width(text_lines, canvas.width);
 
         for (int y = 0; y < text_lines.length; y++) {
             var line = text_lines[y];
-            var extra = int.max(0, block_width - line.width);
-            switch (justify) {
-                case Justification.CENTER:
-                    print_line(canvas, extra / 2, y, line, 0);
-                    break;
-                case Justification.RIGHT:
-                    print_line(canvas, extra, y, line, 0);
-                    break;
-                case Justification.FILL:
-                case Justification.FILL_LAST_LINE:
-                    var stretch = justify == Justification.FILL_LAST_LINE || !line.ends_paragraph;
-                    print_line(canvas, 0, y, line, stretch ? extra : 0);
-                    break;
-                default:
-                    print_line(canvas, 0, y, line, 0);
-                    break;
+            var columns = place(line, block_width);
+            for (int i = 0; i < line.clusters.length; i++) {
+                canvas.set_cell(columns[i], y, line.clusters[i], line.styles[i]);
             }
         }
     }
 
-    // `extra` cells are spread over the spaces between words, the leftmost gaps taking the remainder
-    private void print_line(Canvas canvas, int x, int y, TextLine line, int extra) {
+    /**
+     * The span drawn at `x`, `y`, relative to the border box of this text, or
+     * null when there is no text at that point.
+     */
+    public Span? get_span_at(int x, int y) {
+        var b = border == null ? 0 : 1;
+        var content_width = width - 2 * b - padding.horizontal();
+        x -= b + padding.left;
+        y -= b + padding.top;
+
+        var text_lines = lay_out(content_width);
+        if (x < 0 || y < 0 || x >= content_width || y >= text_lines.length) return null;
+
+        var line = text_lines[y];
+        var columns = place(line, block_width(text_lines, content_width));
+        for (int i = 0; i < line.clusters.length; i++) {
+            if (x >= columns[i] && x < columns[i] + line.widths[i]) {
+                var run = line.runs[i];
+                return run >= 0 && run < spans.length ? spans[run] : null;
+            }
+        }
+        return null;
+    }
+
+    // the width lines are justified within
+    private int block_width(TextLine[] text_lines, int width) {
+        if (justify == Justification.FILL || justify == Justification.FILL_LAST_LINE) return width;
+
+        var longest = 0;
+        foreach (var line in text_lines) longest = int.max(longest, line.width);
+        return int.min(longest, width);
+    }
+
+    // The column of each cluster of `line`. Filling spreads the extra cells over the
+    // spaces between words, the leftmost gaps taking the remainder.
+    private int[] place(TextLine line, int block_width) {
+        var extra = int.max(0, block_width - line.width);
+        var x = 0;
+        var stretch = 0;
+        switch (justify) {
+            case Justification.CENTER:
+                x = extra / 2;
+                break;
+            case Justification.RIGHT:
+                x = extra;
+                break;
+            case Justification.FILL:
+            case Justification.FILL_LAST_LINE:
+                if (justify == Justification.FILL_LAST_LINE || !line.ends_paragraph) stretch = extra;
+                break;
+            default:
+                break;
+        }
+
         var gaps = 0;
-        if (extra > 0) {
+        if (stretch > 0) {
             for (int i = 1; i < line.clusters.length; i++) {
                 if (line.clusters[i] == " " && line.clusters[i - 1] != " ") gaps++;
             }
         }
 
+        var columns = new int[line.clusters.length];
         var gap = 0;
         for (int i = 0; i < line.clusters.length; i++) {
-            canvas.set_cell(x, y, line.clusters[i], line.styles[i]);
+            columns[i] = x;
             x += line.widths[i];
             if (gaps > 0 && line.clusters[i] == " " && i > 0 && line.clusters[i - 1] != " ") {
-                x += extra / gaps + (gap < extra % gaps ? 1 : 0);
+                x += stretch / gaps + (gap < stretch % gaps ? 1 : 0);
                 gap++;
             }
         }
+        return columns;
     }
 
     public override void dispose() {
-        while (spans.length > 0) remove_child(spans[0]);
+        while (spans.length > 0) remove_span(spans[0]);
         base.dispose();
     }
 }
