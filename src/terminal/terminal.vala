@@ -19,9 +19,14 @@ public class Glyph.Terminal : Object {
     private const uint ESCAPE_TIMEOUT_MS = 50;
 
     // kitty keyboard protocol with "disambiguate escape codes" and "report event types",
-    // SGR mouse with any-event tracking, bracketed paste and focus reporting; terminals
-    // ignore what they do not support
-    private const string ENABLE_INPUT = "\x1b[>3u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
+    // bracketed paste and focus reporting; terminals ignore what they do not support
+    private const string ENABLE_INPUT = "\x1b[>3u\x1b[?2004h\x1b[?1004h";
+
+    // SGR mouse with any-event tracking
+    private const string ENABLE_MOUSE = "\x1b[?1000h\x1b[?1003h\x1b[?1006h";
+
+    // whether `enter()` switched to the alternate screen
+    private bool fullscreen = false;
 
     // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027),
     // XTVERSION, and the foreground, background and 16 palette colors, followed by primary
@@ -37,10 +42,11 @@ public class Glyph.Terminal : Object {
 
     // Terminals without mode 2027 may still cluster graphemes on their own, which only shows
     // in how far the cursor advances over 👨‍👩‍👧 (👨 U+200D 👩 U+200D 👧): 2 cells as a cluster
-    // and 6 otherwise. It is printed on the second row, since a cursor position report on the
-    // first row reads like a modified F3, and erased again; another device attributes query
-    // marks the end.
-    private const string GRAPHEME_PROBE = "\x1b[2;1H" + "👨\u200d👩\u200d👧" + "\x1b[6n\x1b[2K\x1b[c";
+    // and 6 otherwise. It is printed at the start of the cursor's row, which is erased again
+    // and redrawn, with the cursor saved and restored around it, since an inline root does
+    // not know where on screen it is; another device attributes query marks the end.
+    private const string GRAPHEME_PROBE =
+        "\x1b" + "7\r" + "👨\u200d👩\u200d👧" + "\x1b[6n\r\x1b[2K\x1b" + "8\x1b[c";
 
     private bool probing = false;
 
@@ -180,14 +186,22 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * Switches to raw mode and the alternate screen and starts listening for input.
+     * Emitted at the start of [method@Terminal.leave], while output still reaches the terminal.
      */
-    internal void enter() throws TerminalError {
+    internal signal void leaving();
+
+    /**
+     * Switches to raw mode and starts listening for input. With `fullscreen` it
+     * also switches to the alternate screen and reports the mouse, whose
+     * positions are only meaningful when the frame starts at the top left.
+     */
+    internal void enter(bool fullscreen) throws TerminalError {
         if (active) return;
 
         device.open();
         active = true;
-        write("\x1b[?1049h\x1b[?25l\x1b[2J" + ENABLE_INPUT);
+        this.fullscreen = fullscreen;
+        write((fullscreen ? "\x1b[?1049h" + ENABLE_MOUSE : "") + "\x1b[?25l" + ENABLE_INPUT);
         if (enabled_graphemes) write("\x1b[?2027h");
 
         if (!detected) {
@@ -206,14 +220,16 @@ public class Glyph.Terminal : Object {
     internal void leave() {
         if (!active) return;
 
+        leaving();
         if (flush_source > 0) Source.remove(flush_source);
         if (detection_source > 0) Source.remove(detection_source);
         flush_source = detection_source = 0;
         probing = false;
+        parser.expect_cursor_position = false;
         parser.reset();
 
         if (enabled_graphemes) write("\x1b[?2027l");
-        write(DISABLE_INPUT + "\x1b[0m\x1b[?25h\x1b[?1049l");
+        write(DISABLE_INPUT + "\x1b[0m\x1b[?25h" + (fullscreen ? "\x1b[?1049l" : ""));
         device.close();
         active = false;
     }
@@ -302,8 +318,9 @@ public class Glyph.Terminal : Object {
                 }
                 break;
             case InputParser.ReplyKind.CURSOR_POSITION:
+                parser.expect_cursor_position = false;
                 // the probe starts in column 1, so a cluster advanced to column 3
-                if (reply.mode == 2 && reply.value == 3)
+                if (probing && reply.value == 3)
                     grapheme_clusters = true;
                 break;
             case InputParser.ReplyKind.COLOR:
@@ -328,12 +345,14 @@ public class Glyph.Terminal : Object {
                 if (detected) break;
                 if (!probing && !grapheme_clusters && active) {
                     probing = true;
+                    parser.expect_cursor_position = true;
                     write(GRAPHEME_PROBE);
                     break;
                 }
                 if (detection_source > 0) Source.remove(detection_source);
                 detection_source = 0;
                 probing = false;
+                parser.expect_cursor_position = false;
                 detected = true;
                 break;
         }

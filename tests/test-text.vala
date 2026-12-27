@@ -69,21 +69,19 @@ void add_text_tests() {
 
     Test.add_func("/text/grapheme-probe", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 2);
+        terminal.cluster_graphemes();
         var text = text_of(FAMILY + "x");
         text.halign = Glyph.Align.START;
         var window = present(terminal, text);
 
-        // without mode 2027 the probe follows the first device attributes reply
+        // without mode 2027 the probe follows the first device attributes reply, and the
+        // cursor advancing to column 3 shows the terminal clusters graphemes on its own
         var output = terminal.take_output();
-        assert_true(output.contains("\x1b[2;1H" + FAMILY + "\x1b[6n"));
-        assert_cmpint(text.width, CompareOperator.EQ, 7);
-
-        // a terminal answering column 3 clusters graphemes without mode 2027
-        terminal.send("\x1b[2;3R");
-        settle();
+        assert_true(output.contains("\x1b" + "7\r" + FAMILY + "\x1b[6n"));
+        assert_false(output.contains("\x1b[?2027h"));
         assert_true(terminal.grapheme_clusters);
         assert_cmpint(text.width, CompareOperator.EQ, 3);
-        assert_false(terminal.take_output().contains("\x1b[?2027h"));
+        assert_screen(terminal, FAMILY + "x\n");
         window.close();
     });
 

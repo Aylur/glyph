@@ -38,6 +38,10 @@ internal class Glyph.InputParser {
     private const string PASTE_END = "\x1b[201~";
 
     private ByteArray buffer = new ByteArray();
+
+    // a cursor position report on the first row (CSI 1 ; column R) reads like a modified F3,
+    // so it is only taken as a report while one is expected
+    public bool expect_cursor_position = false;
     private ByteArray? paste;
 
     /**
@@ -363,9 +367,7 @@ internal class Glyph.InputParser {
                 key = Key.F2;
                 break;
             case 'R':
-                // a cursor position report, which only differs from a modified F3
-                // (CSI 1 ; modifiers R) by not being on the first row
-                if (fields.length == 2 && number != 1) {
+                if (fields.length == 2 && (number != 1 || expect_cursor_position)) {
                     var reply = new Reply(ReplyKind.CURSOR_POSITION);
                     reply.mode = number;
                     reply.value = field(fields, 1, 0, 1);

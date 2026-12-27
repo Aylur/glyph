@@ -16,12 +16,8 @@ internal class Glyph.FullscreenSurface : Surface {
         base(terminal);
     }
 
-    public override void enter() throws TerminalError {
-        terminal.enter();
-    }
-
-    public override void leave() {
-        terminal.leave();
+    public override bool fullscreen {
+        get { return true; }
     }
 
     public override void frame_size(out int width, out int height) {

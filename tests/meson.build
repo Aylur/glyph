@@ -10,6 +10,7 @@ tests = executable(
     'test-focus.vala',
     'test-frames.vala',
     'test-headless.vala',
+    'test-inline.vala',
     'test-input.vala',
     'test-pick.vala',
     'test-styling.vala',

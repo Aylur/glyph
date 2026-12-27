@@ -5,8 +5,18 @@ internal abstract class Glyph.Surface {
         this.terminal = terminal;
     }
 
-    public abstract void enter() throws TerminalError;
-    public abstract void leave();
+    /**
+     * Whether the frame fills the alternate screen, see [method@Terminal.enter].
+     */
+    public abstract bool fullscreen { get; }
+
+    public virtual void enter() {}
+
+    /**
+     * Appends what is needed to leave the terminal, before it is restored.
+     */
+    public virtual void leave(StringBuilder sb) {}
+
     public abstract void frame_size(out int width, out int height);
 
     /**
@@ -108,6 +118,7 @@ public abstract class Glyph.Root : Widget, Container {
         // the grapheme probe may have drawn over the frame on screen
         terminal.notify["detected"].connect(() => on_resized());
         terminal.palette_changed.connect(on_resized);
+        terminal.leaving.connect(on_leaving);
     }
 
     private void on_key(KeyEvent event) {
@@ -124,14 +135,19 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     /**
-     * Takes over the terminal and draws the first frame.
+     * Takes over the terminal and draws the first frame. Only one root can be
+     * presented on a terminal at a time.
      */
     public void present() throws TerminalError {
         if (surface == null) {
             critical("%s does not set a surface", get_type().name());
             return;
         }
+        if (presented) return;
+        if (terminal.active)
+            throw new TerminalError.FAILED("another root is presented on the terminal");
 
+        terminal.enter(surface.fullscreen);
         surface.enter();
         presented = true;
         full_redraw = true;
@@ -142,10 +158,28 @@ public abstract class Glyph.Root : Widget, Container {
      * Stops drawing and restores the terminal.
      */
     public void close() {
-        surface?.leave();
+        if (presented) terminal.leave();
+    }
+
+    // also reached when the terminal is restored on a signal
+    private void on_leaving() {
+        if (!presented) return;
+
+        // changes made right before closing, such as the last static child, would be lost
+        if (needs_paint)
+            on_paint();
+        var sb = new StringBuilder();
+        surface.leave(sb);
+        terminal.write(sb.str);
         presented = false;
         dispatcher.reset();
         full_redraw = true;
+    }
+
+    // draws every cell again on the next frame
+    internal void redraw() {
+        full_redraw = true;
+        schedule_frame(false);
     }
 
     // called by subclasses from their `construct` block
@@ -169,7 +203,7 @@ public abstract class Glyph.Root : Widget, Container {
         int frame_width = 0, frame_height = 0;
         surface.frame_size(out frame_width, out frame_height);
 
-        if (needs_layout) {
+        if (needs_layout || frame_width != back.width || frame_height != back.height) {
             allocate(0, 0, frame_width, frame_height);
             needs_layout = false;
         }
@@ -239,6 +273,7 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.mouse_event.disconnect(on_mouse);
         terminal.frame_clock.paint.disconnect(on_paint);
         close();
+        terminal.leaving.disconnect(on_leaving);
         child = null;
         base.dispose();
     }

@@ -11,5 +11,6 @@ void main(string[] args) {
     add_styling_tests();
     add_frame_tests();
     add_animation_tests();
+    add_inline_tests();
     Test.run();
 }
