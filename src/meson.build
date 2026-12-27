@@ -22,11 +22,18 @@ pkgconfig_deps = [
 ]
 
 deps = pkgconfig_deps + [
+  # found through the C compiler since meson passes `--pkg` to valac for pkg-config
+  # dependencies, but there is no vapi for it; see text/unibreak.vala
+  meson.get_compiler('c').find_library('unibreak', has_headers: ['linebreak.h', 'graphemebreak.h']),
   meson.get_compiler('vala').find_library('posix'),
   meson.get_compiler('c').find_library('m'),
 ]
 
 sources = [config] + files(
+  'text/layout.vala',
+  'text/span.vala',
+  'text/unibreak.vala',
+  'text/width.vala',
   'terminal/event.vala',
   'terminal/headless.vala',
   'terminal/input.vala',
@@ -97,5 +104,6 @@ import('pkgconfig').generate(
   version: version,
   subdirs: name,
   requires: pkgconfig_deps,
+  requires_private: ['libunibreak'],
   install_dir: libdir / 'pkgconfig',
 )

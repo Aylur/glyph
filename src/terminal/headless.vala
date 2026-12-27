@@ -88,6 +88,7 @@ internal class Glyph.HeadlessDevice : Device {
     private int cursor_x = 0;
     private int cursor_y = 0;
     private Style? style = null;
+    private bool graphemes = false;
     private uint reply_source = 0;
 
     public HeadlessDevice(Terminal terminal) {
@@ -118,30 +119,53 @@ internal class Glyph.HeadlessDevice : Device {
                 continue;
             }
 
-            unichar c;
-            var next = i;
-            if (!data.get_next_char(ref next, out c)) break;
-            print_char(c);
-            i = next;
+            if (data[i] == 0x1b) {
+                i++;
+                continue;
+            }
+
+            var end = i;
+            while (end < data.length && data[end] != 0x1b) end++;
+            print_text(data.substring(i, end - i));
+            i = end;
         }
     }
 
-    private void print_char(unichar c) {
-        var width = char_width(c);
+    // like a terminal, which advances by every character unless mode 2027 is on
+    private void print_text(string text) {
+        if (graphemes) {
+            foreach (var cluster in split_graphemes(text)) {
+                print_cluster(cluster, cluster_width(cluster, true));
+            }
+        } else {
+            unichar c;
+            for (int i = 0; text.get_next_char(ref i, out c);) {
+                print_cluster(c.to_string(), char_width(c));
+            }
+        }
+    }
+
+    private void print_cluster(string cluster, int width) {
         if (width == 0) {
-            // combining characters join the previous cell
-            if (cursor_x > 0 && cursor_y < screen.height) {
-                var index = cursor_y * screen.width + cursor_x - 1;
-                screen.cells[index].grapheme = (screen.cells[index].grapheme ?? "") + c.to_string();
+            // zero width characters join the cell before the cursor
+            var index = cursor_y * screen.width + cursor_x - 1;
+            while (index >= cursor_y * screen.width && screen.cells[index].grapheme == null)
+                index--;
+            if (cursor_x > 0 && cursor_y < screen.height && index >= cursor_y * screen.width) {
+                screen.cells[index].grapheme += cluster;
             }
             return;
         }
 
-        screen.set(cursor_x, cursor_y, c.to_string(), width, style);
+        screen.set(cursor_x, cursor_y, cluster, width, style);
         cursor_x += width;
     }
 
     private void csi(string params, char final) {
+        if (params == "?2027" && (final == 'h' || final == 'l')) {
+            graphemes = final == 'h';
+            return;
+        }
         if (params.has_prefix("?") || params.has_prefix(">") || params.has_prefix("<")) return;
 
         var fields = params.split(";");
@@ -152,7 +176,8 @@ internal class Glyph.HeadlessDevice : Device {
                 break;
             case 'J':
                 if (number(fields, 0) == 2) {
-                    for (int i = 0; i < screen.cells.length; i++) screen.cells[i] = { " ", style };
+                    for (int i = 0; i < screen.cells.length; i++)
+                        screen.cells[i] = { " ", 1, style };
                 }
                 break;
             case 'm':

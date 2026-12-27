@@ -57,9 +57,13 @@ public class Glyph.Terminal : Object {
     public bool synchronized_output { get; private set; }
 
     /**
-     * Whether the terminal can segment grapheme clusters (mode 2027).
+     * Whether the terminal segments grapheme clusters (mode 2027). Glyph turns the
+     * mode on when the terminal supports it and measures text the same way.
      */
     public bool grapheme_clusters { get; private set; }
+
+    // whether Glyph turned mode 2027 on, so it is turned off again in `leave()`
+    private bool enabled_graphemes = false;
 
     /**
      * Name and version as reported through XTVERSION, such as `kitty(0.35.2)`.
@@ -122,6 +126,7 @@ public class Glyph.Terminal : Object {
         device.open();
         active = true;
         write("\x1b[?1049h\x1b[?25l\x1b[2J" + ENABLE_INPUT);
+        if (enabled_graphemes) write("\x1b[?2027h");
 
         if (!detected) {
             write(QUERIES);
@@ -144,9 +149,17 @@ public class Glyph.Terminal : Object {
         flush_source = detection_source = 0;
         parser.reset();
 
+        if (enabled_graphemes) write("\x1b[?2027l");
         write(DISABLE_INPUT + "\x1b[0m\x1b[?25h\x1b[?1049l");
         device.close();
         active = false;
+    }
+
+    /**
+     * Number of cells `text` takes on this terminal.
+     */
+    public int display_width(string text) {
+        return text_width(text, grapheme_clusters);
     }
 
     public void write(string data) {
@@ -216,7 +229,14 @@ public class Glyph.Terminal : Object {
                 // 1 set, 2 reset, 3 permanently set; 0 unknown and 4 permanently reset
                 var supported = reply.value >= 1 && reply.value <= 3;
                 if (reply.mode == 2026) synchronized_output = supported;
-                if (reply.mode == 2027) grapheme_clusters = supported;
+                if (reply.mode == 2027) {
+                    // 2 is supported but off
+                    if (reply.value == 2 && active) {
+                        write("\x1b[?2027h");
+                        enabled_graphemes = true;
+                    }
+                    grapheme_clusters = supported;
+                }
                 break;
             case InputParser.ReplyKind.VERSION:
                 program = reply.text;

@@ -59,6 +59,7 @@
         src = ./.;
         outputs = ["out" "dev" "doc"];
         nativeBuildInputs = nativeBuildInputs pkgs;
+        buildInputs = [pkgs.libunibreak];
         propagatedBuildInputs = [pkgs.glib];
 
         postInstall = ''
@@ -78,6 +79,7 @@
           (nativeBuildInputs pkgs)
           ++ (with pkgs; [
             glib
+            libunibreak
             gjs
             (python3.withPackages (ps: [ps.pygobject3]))
           ]);

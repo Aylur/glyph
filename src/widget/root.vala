@@ -62,6 +62,8 @@ public abstract class Glyph.Root : Widget, Container {
 
     construct {
         terminal.resized.connect(on_resized);
+        // widths of graphemes change with the mode, so everything is measured and drawn again
+        terminal.notify["grapheme-clusters"].connect(() => on_resized());
     }
 
     private void on_resized() {
@@ -124,6 +126,7 @@ public abstract class Glyph.Root : Widget, Container {
         }
 
         var back = new Buffer(frame_width, frame_height);
+        back.graphemes = terminal.grapheme_clusters;
         draw(new Canvas(back).sub(x, y, width, height));
 
         if (front != null && (front.width != frame_width || front.height != frame_height)) {

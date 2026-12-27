@@ -50,12 +50,22 @@ public class Glyph.Canvas : Object {
         );
     }
 
+    /**
+     * Draws a single grapheme cluster.
+     */
     public void set_cell(int x, int y, string grapheme, Style? style = null) {
-        var w = display_width(grapheme);
+        put(x, y, grapheme, cluster_width(grapheme, buffer.graphemes), style);
+    }
+
+    private void put(int x, int y, string grapheme, int width, Style? style) {
+        // clusters without width, such as a lone joiner, have no cell to go into
+        if (width == 0)
+            return;
+
         var abs_x = origin_x + x;
         var abs_y = origin_y + y;
-        if (visible(abs_x, abs_y, int.max(1, w))) {
-            buffer.set(abs_x, abs_y, grapheme, int.max(1, w), style);
+        if (visible(abs_x, abs_y, width)) {
+            buffer.set(abs_x, abs_y, grapheme, width, style);
         }
     }
 
@@ -64,14 +74,19 @@ public class Glyph.Canvas : Object {
      */
     public int print(int x, int y, string text, Style? style = null) {
         int advance = 0;
-        unichar c;
-        for (int i = 0; text.get_next_char(ref i, out c);) {
-            var w = char_width(c);
-            if (w == 0) continue;
-            set_cell(x + advance, y, c.to_string(), style);
-            advance += w;
+        foreach (var cluster in split_graphemes(text)) {
+            var width = cluster_width(cluster, buffer.graphemes);
+            put(x + advance, y, cluster, width, style);
+            advance += width;
         }
         return advance;
+    }
+
+    /**
+     * Number of cells `text` takes on this canvas.
+     */
+    public int measure(string text) {
+        return text_width(text, buffer.graphemes);
     }
 
     public void fill(
@@ -82,7 +97,7 @@ public class Glyph.Canvas : Object {
         string grapheme = " ",
         Style? style = null
     ) {
-        var w = int.max(1, display_width(grapheme));
+        var w = int.max(1, cluster_width(grapheme, buffer.graphemes));
         for (int row = y; row < y + height; row++) {
             for (int col = x; col + w <= x + width; col += w) {
                 set_cell(col, row, grapheme, style);

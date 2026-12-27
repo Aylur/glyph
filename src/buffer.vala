@@ -1,32 +1,16 @@
 namespace Glyph {
-    // TODO: replace with grapheme cluster segmentation
-    internal int char_width(unichar c) {
-        if (c.iszerowidth()) return 0;
-        if (c.iswide()) return 2;
-        return 1;
-    }
-
-    /**
-     * Number of terminal cells needed to display text.
-     */
-    public int display_width(string text) {
-        int width = 0;
-        unichar c;
-        for (int i = 0; text.get_next_char(ref i, out c);) {
-            width += char_width(c);
-        }
-        return width;
-    }
-
     internal delegate void MoveCursorFunc(StringBuilder sb, int x, int y);
 
     internal struct Cell {
-        // null marks the trailing half of a wide character
+        // null marks a cell covered by a wide grapheme to its left
         public string? grapheme;
+        public int width;
         public Style? style;
 
         public bool equal(Cell other) {
-            return grapheme == other.grapheme && Style.same(style, other.style);
+            return (
+                grapheme == other.grapheme && width == other.width && Style.same(style, other.style)
+            );
         }
     }
 
@@ -34,6 +18,9 @@ namespace Glyph {
         public int width { get; private set; }
         public int height { get; private set; }
         public Cell[] cells;
+
+        // whether the terminal segments grapheme clusters (mode 2027), which decides cell widths
+        public bool graphemes;
 
         public Buffer(int width, int height) {
             resize(width, height);
@@ -48,16 +35,16 @@ namespace Glyph {
 
         public void clear() {
             for (int i = 0; i < cells.length; i++) {
-                cells[i] = { " ", null };
+                cells[i] = { " ", 1, null };
             }
         }
 
         public void set(int x, int y, string grapheme, int grapheme_width, Style? style) {
             if (x < 0 || y < 0 || x + grapheme_width > width || y >= height) return;
 
-            cells[y * width + x] = { grapheme, style };
+            cells[y * width + x] = { grapheme, grapheme_width, style };
             for (int i = 1; i < grapheme_width; i++) {
-                cells[y * width + x + i] = { null, style };
+                cells[y * width + x + i] = { null, 0, style };
             }
         }
 
@@ -87,7 +74,7 @@ namespace Glyph {
                         style_written = true;
                     }
                     sb.append(cell.grapheme);
-                    cursor_x = x + int.max(1, display_width(cell.grapheme));
+                    cursor_x = x + cell.width;
                     cursor_y = y;
                 }
             }
