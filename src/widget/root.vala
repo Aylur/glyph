@@ -106,6 +106,8 @@ public abstract class Glyph.Root : Widget, Container {
         // every color is written again for the new profile or background
         terminal.notify["color-profile"].connect(() => on_resized());
         terminal.notify["dark-background"].connect(() => on_resized());
+        // the grapheme probe may have drawn over the frame on screen
+        terminal.notify["detected"].connect(() => on_resized());
     }
 
     private void on_key(KeyEvent event) {

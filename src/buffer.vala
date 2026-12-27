@@ -2,7 +2,7 @@ namespace Glyph {
     internal delegate void MoveCursorFunc(StringBuilder sb, int x, int y);
 
     internal struct Cell {
-        // null marks a cell covered by a wide grapheme to its left
+        // null marks a cell covered by a wide grapheme to its left, such as the right half of 日
         public string? grapheme;
         public int width;
         public Style? style;
@@ -82,7 +82,7 @@ namespace Glyph {
                     }
                     sb.append(cell.grapheme);
                     // terminals disagree on how far a cluster of several characters advances,
-                    // such as joined emoji, so the next cell is positioned explicitly
+                    // such as 👨‍👩‍👧, so the next cell is positioned explicitly
                     cursor_x = cell.grapheme.char_count() > 1 ? -1 : x + cell.width;
                     cursor_y = y;
                 }

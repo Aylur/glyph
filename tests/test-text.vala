@@ -1,4 +1,8 @@
-const string FAMILY = "\xf0\x9f\x91\xa8\xe2\x80\x8d\xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x91\xa7";
+// 👨‍👩‍👧, three emoji joined by U+200D
+const string FAMILY = "👨\u200d👩\u200d👧";
+
+// é as e followed by U+0301, a combining acute accent
+const string E_ACUTE = "e\u0301";
 
 Glyph.Text wrapping_text(string content) {
     var text = text_of(content);
@@ -12,22 +16,20 @@ void assert_screen(Glyph.HeadlessTerminal terminal, string expected) {
 
 void add_text_tests() {
     Test.add_func("/text/graphemes", () => {
-        var clusters = Glyph.split_graphemes(
-            "e\xcc\x81" + FAMILY + "\xf0\x9f\x87\xa9\xf0\x9f\x87\xaa" + "a"
-        );
+        var clusters = Glyph.split_graphemes(E_ACUTE + FAMILY + "🇩🇪" + "a");
         assert_cmpint(clusters.length, CompareOperator.EQ, 4);
         assert_cmpstr(clusters[1], CompareOperator.EQ, FAMILY);
 
         assert_cmpint(Glyph.cluster_width(FAMILY, false), CompareOperator.EQ, 6);
         assert_cmpint(Glyph.cluster_width(FAMILY, true), CompareOperator.EQ, 2);
         assert_cmpint(Glyph.cluster_width(clusters[2], true), CompareOperator.EQ, 2);
-        assert_cmpint(Glyph.cluster_width("e\xcc\x81", false), CompareOperator.EQ, 1);
+        assert_cmpint(Glyph.cluster_width(E_ACUTE, false), CompareOperator.EQ, 1);
     });
 
     Test.add_func("/text/combining-marks", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 1);
-        var window = present(terminal, text_of("e\xcc\x81x"));
-        assert_screen(terminal, "e\xcc\x81x");
+        var window = present(terminal, text_of(E_ACUTE + "x"));
+        assert_screen(terminal, E_ACUTE + "x");
         window.close();
     });
 
@@ -71,7 +73,7 @@ void add_text_tests() {
         text.halign = Glyph.Align.START;
         var window = present(terminal, text);
 
-        // the probe goes on the second row before the device attributes query
+        // without mode 2027 the probe follows the first device attributes reply
         var output = terminal.take_output();
         assert_true(output.contains("\x1b[2;1H" + FAMILY + "\x1b[6n"));
         assert_cmpint(text.width, CompareOperator.EQ, 7);
@@ -82,6 +84,25 @@ void add_text_tests() {
         assert_true(terminal.grapheme_clusters);
         assert_cmpint(text.width, CompareOperator.EQ, 3);
         assert_false(terminal.take_output().contains("\x1b[?2027h"));
+        window.close();
+    });
+
+    Test.add_func("/text/no-probe-with-2027", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 2);
+        var window = new Glyph.Window(terminal);
+        window.child = text_of("x");
+        try {
+            window.present();
+        } catch (Glyph.TerminalError error) {
+            assert_no_error(error);
+        }
+
+        // the terminal reports mode 2027 before answering device attributes
+        terminal.send("\x1b[?2027;2$y");
+        settle();
+        assert_true(terminal.detected);
+        assert_true(terminal.grapheme_clusters);
+        assert_false(terminal.take_output().contains(FAMILY));
         window.close();
     });
 
@@ -100,11 +121,11 @@ void add_text_tests() {
         var window = present(terminal, text);
         assert_screen(terminal, "foo-\nbar\nbaz");
 
-        // no break at a no-break space
+        // no break at the no-break space (U+00A0)
         terminal.resize(4, 3);
-        set_content(text, "aa\xc2\xa0" + "bb cc");
+        set_content(text, "aa\u00a0bb cc");
         settle();
-        assert_screen(terminal, "aa\xc2\xa0" + "b\nb cc\n");
+        assert_screen(terminal, "aa\u00a0b\nb cc\n");
 
         set_content(text, "a\r\nb");
         settle();
@@ -230,7 +251,7 @@ void add_text_tests() {
         text.justify = Glyph.Justification.LEFT;
         settle();
         assert_screen(terminal, "┌──────┐\n│ aa b…│\n│      │\n└──────┘");
-        assert_true(text.get_span_at(6, 1) == b); // the ellipsis stands for `b`
+        assert_true(text.get_span_at(6, 1) == b); // the … stands for `b`
         window.close();
     });
 }

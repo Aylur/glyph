@@ -646,7 +646,7 @@ internal class Glyph.InputParser {
                 return character(' ', modifiers | Modifiers.CTRL);
         }
         if (c <= 0x1a) return character((unichar)('a' + c - 1), modifiers | Modifiers.CTRL);
-        // 0x1c to 0x1f
+        // 0x1c to 0x1f are ctrl+\\, ctrl+], ctrl+^ and ctrl+_
         return character((unichar)('\\' + c - 0x1c), modifiers | Modifiers.CTRL);
     }
 

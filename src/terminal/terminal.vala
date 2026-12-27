@@ -19,19 +19,19 @@ public class Glyph.Terminal : Object {
     // ignore what they do not support
     private const string ENABLE_INPUT = "\x1b[>3u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
 
-    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027),
-    // XTVERSION, and the cursor position after printing a joined emoji on the second row,
-    // which shows whether the terminal clusters graphemes without mode 2027; followed by
-    // primary device attributes which every terminal answers, so its reply marks the end
-    private const string QUERIES =
-        "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q" +
-        "\x1b[2;1H" +
-        GRAPHEME_PROBE +
-        "\x1b[6n\x1b[2K" +
-        "\x1b[c";
+    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027)
+    // and XTVERSION, followed by primary device attributes which every terminal answers, so
+    // its reply marks the end
+    private const string QUERIES = "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q\x1b[c";
 
-    // man, woman and girl joined into one family emoji: 2 cells as a cluster, 6 otherwise
-    private const string GRAPHEME_PROBE = "\xf0\x9f\x91\xa8\xe2\x80\x8d\xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x91\xa7";
+    // Terminals without mode 2027 may still cluster graphemes on their own, which only shows
+    // in how far the cursor advances over 👨‍👩‍👧 (👨 U+200D 👩 U+200D 👧): 2 cells as a cluster
+    // and 6 otherwise. It is printed on the second row, since a cursor position report on the
+    // first row reads like a modified F3, and erased again; another device attributes query
+    // marks the end.
+    private const string GRAPHEME_PROBE = "\x1b[2;1H" + "👨\u200d👩\u200d👧" + "\x1b[6n\x1b[2K\x1b[c";
+
+    private bool probing = false;
 
     // how long to wait for the device attributes reply before giving up on detection
     private const uint DETECTION_TIMEOUT_MS = 1000;
@@ -185,6 +185,7 @@ public class Glyph.Terminal : Object {
         if (flush_source > 0) Source.remove(flush_source);
         if (detection_source > 0) Source.remove(detection_source);
         flush_source = detection_source = 0;
+        probing = false;
         parser.reset();
 
         if (enabled_graphemes) write("\x1b[?2027l");
@@ -296,8 +297,15 @@ public class Glyph.Terminal : Object {
                 program = reply.text;
                 break;
             case InputParser.ReplyKind.DEVICE_ATTRIBUTES:
+                if (detected) break;
+                if (!probing && !grapheme_clusters && active) {
+                    probing = true;
+                    write(GRAPHEME_PROBE);
+                    break;
+                }
                 if (detection_source > 0) Source.remove(detection_source);
                 detection_source = 0;
+                probing = false;
                 detected = true;
                 break;
         }

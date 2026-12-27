@@ -42,12 +42,15 @@ namespace Glyph {
         }
 
         var first = cluster.get_char();
-        if (cluster.contains("\xef\xb8\x8f"))
-            return 2; // VS16, emoji presentation
-        if (cluster.contains("\xef\xb8\x8e"))
-            return 1; // VS15, text presentation
+        // VS16 (U+FE0F) asks for emoji presentation, ❤ becomes ❤️
+        if (cluster.contains("\ufe0f"))
+            return 2;
+        // VS15 (U+FE0E) asks for text presentation, ❤️ becomes ❤︎
+        if (cluster.contains("\ufe0e"))
+            return 1;
+        // a pair of regional indicators 🇦 to 🇿 is a flag, 🇩 + 🇪 is 🇩🇪
         if (first >= 0x1f1e6 && first <= 0x1f1ff && cluster.char_count() == 2)
-            return 2; // flags
+            return 2;
         return char_width(first);
     }
 

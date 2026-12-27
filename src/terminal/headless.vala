@@ -159,7 +159,7 @@ internal class Glyph.HeadlessDevice : Device {
 
     private void print_cluster(string cluster, int width) {
         if (width == 0) {
-            // zero width characters join the cell before the cursor
+            // zero width characters join the cell before the cursor, such as the U+0301 in é
             var index = cursor_y * screen.width + cursor_x - 1;
             while (index >= cursor_y * screen.width && screen.cells[index].grapheme == null)
                 index--;

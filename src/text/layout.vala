@@ -124,9 +124,9 @@ internal class Glyph.TextLayout {
             case '\r':
             case '\v':
             case '\f':
-            case 0x85:
-            case 0x2028:
-            case 0x2029:
+            case 0x85: // NEL, next line
+            case 0x2028: // LS, line separator
+            case 0x2029: // PS, paragraph separator
                 return true;
             default:
                 return false;
@@ -254,7 +254,7 @@ internal class Glyph.TextLayout {
         line_last += ends_paragraph;
     }
 
-    // the ellipsis takes the style and run of the first cluster it replaces
+    // the … takes the style and run of the first cluster it replaces
     private static Style? style_of(TextLine line, int index) {
         return index >= 0 && index < line.styles.length ? line.styles[index] : null;
     }

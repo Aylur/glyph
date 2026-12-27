@@ -58,7 +58,7 @@ public class Glyph.Canvas : Object {
     }
 
     private void put(int x, int y, string grapheme, int width, Style? style) {
-        // clusters without width, such as a lone joiner, have no cell to go into
+        // clusters without width, such as a lone zero width joiner (U+200D), have no cell to go into
         if (width == 0)
             return;
 
