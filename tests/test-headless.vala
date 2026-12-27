@@ -82,6 +82,18 @@ void add_headless_tests() {
         var output = terminal.take_output();
         assert_true(output.contains("d"));
         assert_false(output.contains("ab"));
+
+        // the buffers are reused, so the next frames compare against the right one
+        set_content(text, "abc");
+        settle();
+        output = terminal.take_output();
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abc");
+        assert_true(output.contains("c"));
+        assert_false(output.contains("ab"));
+
+        set_content(text, "x");
+        settle();
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "x");
         window.close();
     });
 

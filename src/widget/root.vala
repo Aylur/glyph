@@ -21,7 +21,10 @@ internal abstract class Glyph.Surface {
 }
 
 public abstract class Glyph.Root : Widget, Container {
-    private Buffer? front;
+    // the frame on screen and the one being drawn, swapped after every frame
+    private Buffer front = new Buffer(0, 0);
+    private Buffer back = new Buffer(0, 0);
+    private bool full_redraw = true;
     private uint frame_source = 0;
     private bool needs_layout = true;
     private Widget? _child;
@@ -67,7 +70,7 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     private void on_resized() {
-        front = null;
+        full_redraw = true;
         schedule_frame(true);
     }
 
@@ -81,7 +84,7 @@ public abstract class Glyph.Root : Widget, Container {
         }
 
         surface.enter();
-        front = null;
+        full_redraw = true;
         schedule_frame(true);
     }
 
@@ -94,7 +97,7 @@ public abstract class Glyph.Root : Widget, Container {
             frame_source = 0;
         }
         surface?.leave();
-        front = null;
+        full_redraw = true;
     }
 
     // called by subclasses from their `construct` block
@@ -125,21 +128,27 @@ public abstract class Glyph.Root : Widget, Container {
             needs_layout = false;
         }
 
-        var back = new Buffer(frame_width, frame_height);
+        if (back.width != frame_width || back.height != frame_height) {
+            back.resize(frame_width, frame_height);
+            front.resize(frame_width, frame_height);
+            full_redraw = true;
+        } else {
+            back.clear();
+        }
         back.graphemes = terminal.grapheme_clusters;
         draw(new Canvas(back).sub(x, y, width, height));
 
-        if (front != null && (front.width != frame_width || front.height != frame_height)) {
-            front = null;
-        }
-
         var sb = new StringBuilder("\x1b[?2026h");
-        if (front == null) surface.clear_frame(sb);
-        back.diff(front, sb, surface.move_cursor);
+        if (full_redraw) surface.clear_frame(sb);
+        back.diff(full_redraw ? null : front, sb, surface.move_cursor);
         sb.append("\x1b[0m\x1b[?2026l");
 
         terminal.write(sb.str);
-        front = back;
+
+        var drawn = back;
+        back = front;
+        front = drawn;
+        full_redraw = false;
     }
 
     protected override void allocate_content(int width, int height) {
