@@ -4,10 +4,22 @@ public enum Glyph.Attributes {
     BOLD,
     DIM,
     ITALIC,
-    UNDERLINE,
     BLINK,
     REVERSE,
     STRIKETHROUGH,
+}
+
+/**
+ * How text is underlined. Terminals without the styled underline extension
+ * draw every style as a single underline.
+ */
+public enum Glyph.Underline {
+    NONE,
+    SINGLE,
+    DOUBLE,
+    CURLY,
+    DOTTED,
+    DASHED,
 }
 
 /**
@@ -18,16 +30,42 @@ public class Glyph.Style : Object {
     public Color? fg { get; construct; }
     public Color? bg { get; construct; }
     public Attributes attributes { get; construct; }
+    public Underline underline { get; construct; default = Underline.NONE; }
 
-    public Style(Color? fg = null, Color? bg = null, Attributes attributes = Attributes.NONE) {
-        Object(fg: fg, bg: bg, attributes: attributes);
+    /**
+     * The color of the underline, null for the color of the text.
+     */
+    public Color? underline_color { get; construct; }
+
+    public Style(
+        Color? fg = null,
+        Color? bg = null,
+        Attributes attributes = Attributes.NONE,
+        Underline underline = Underline.NONE,
+        Color? underline_color = null
+    ) {
+        Object(
+            fg: fg,
+            bg: bg,
+            attributes: attributes,
+            underline: underline,
+            underline_color: underline_color
+        );
     }
 
     internal static bool same(Style? a, Style? b) {
         if (a == b) return true;
         var attrs_a = a?.attributes ?? Attributes.NONE;
         var attrs_b = b?.attributes ?? Attributes.NONE;
-        return (attrs_a == attrs_b && colors_equal(a?.fg, b?.fg) && colors_equal(a?.bg, b?.bg));
+        var underline_a = a?.underline ?? Underline.NONE;
+        var underline_b = b?.underline ?? Underline.NONE;
+        return (
+            attrs_a == attrs_b &&
+            underline_a == underline_b &&
+            colors_equal(a?.fg, b?.fg) &&
+            colors_equal(a?.bg, b?.bg) &&
+            colors_equal(a?.underline_color, b?.underline_color)
+        );
     }
 
     private static bool colors_equal(Color? a, Color? b) {
@@ -37,8 +75,9 @@ public class Glyph.Style : Object {
     }
 
     // `Color.sgr` returns null for subclasses created through introspection, which cannot implement it
-    private static string color_sgr(Color? color, bool background, Terminal terminal) {
-        return color?.sgr(background, terminal) ?? (background ? "49" : "39");
+    // `base_code` is 38 for the text, 48 for the background and 58 for the underline
+    private static string color_sgr(Color? color, int base_code, Terminal terminal) {
+        return color?.sgr(base_code, terminal) ?? "%d".printf(base_code + 1);
     }
 
     internal static string sgr(Style? style, Terminal terminal) {
@@ -47,14 +86,36 @@ public class Glyph.Style : Object {
         if (Attributes.BOLD in attributes) sb.append(";1");
         if (Attributes.DIM in attributes) sb.append(";2");
         if (Attributes.ITALIC in attributes) sb.append(";3");
-        if (Attributes.UNDERLINE in attributes) sb.append(";4");
         if (Attributes.BLINK in attributes) sb.append(";5");
         if (Attributes.REVERSE in attributes) sb.append(";7");
         if (Attributes.STRIKETHROUGH in attributes) sb.append(";9");
+        switch (style?.underline ?? Underline.NONE) {
+            case Underline.SINGLE:
+                sb.append(";4");
+                break;
+            case Underline.DOUBLE:
+                sb.append(";4:2");
+                break;
+            case Underline.CURLY:
+                sb.append(";4:3");
+                break;
+            case Underline.DOTTED:
+                sb.append(";4:4");
+                break;
+            case Underline.DASHED:
+                sb.append(";4:5");
+                break;
+            default:
+                break;
+        }
         sb.append_c(';');
-        sb.append(color_sgr(style?.fg, false, terminal));
+        sb.append(color_sgr(style?.fg, 38, terminal));
         sb.append_c(';');
-        sb.append(color_sgr(style?.bg, true, terminal));
+        sb.append(color_sgr(style?.bg, 48, terminal));
+        if (style?.underline_color != null && terminal.color_profile != ColorProfile.NO_COLOR) {
+            sb.append_c(';');
+            sb.append(color_sgr(style.underline_color, 58, terminal));
+        }
         sb.append_c('m');
         return sb.str;
     }

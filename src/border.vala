@@ -13,7 +13,9 @@ public class Glyph.Border : Object {
     public string bottom_right { get; construct; }
     public Style? style { get; construct; }
 
-    public Border() {}
+    public Border(Style? style = null) {
+        Object(style: style);
+    }
 
     construct {
         top = top ?? " ";
@@ -54,7 +56,7 @@ public class Glyph.Border : Object {
         );
     }
 
-    public Border.@double(Style? style = null) {
+    public Border.double(Style? style = null) {
         Object(
             style: style,
             top: "═",
@@ -79,6 +81,57 @@ public class Glyph.Border : Object {
             top_right: "┓",
             bottom_left: "┗",
             bottom_right: "┛"
+        );
+    }
+
+    /**
+     * `+-|` only, for terminals and fonts without box drawing characters.
+     */
+    public Border.ascii(Style? style = null) {
+        Object(
+            style: style,
+            top: "-",
+            bottom: "-",
+            left: "|",
+            right: "|",
+            top_left: "+",
+            top_right: "+",
+            bottom_left: "+",
+            bottom_right: "+"
+        );
+    }
+
+    /**
+     * Half blocks along the outer edge of the border, ▛▀▜.
+     */
+    public Border.outer_half_block(Style? style = null) {
+        Object(
+            style: style,
+            top: "▀",
+            bottom: "▄",
+            left: "▌",
+            right: "▐",
+            top_left: "▛",
+            top_right: "▜",
+            bottom_left: "▙",
+            bottom_right: "▟"
+        );
+    }
+
+    /**
+     * Half blocks along the inner edge of the border, next to the content, ▗▄▖.
+     */
+    public Border.inner_half_block(Style? style = null) {
+        Object(
+            style: style,
+            top: "▄",
+            bottom: "▀",
+            left: "▐",
+            right: "▌",
+            top_left: "▗",
+            top_right: "▖",
+            bottom_left: "▝",
+            bottom_right: "▘"
         );
     }
 }

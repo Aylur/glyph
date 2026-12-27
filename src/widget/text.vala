@@ -125,7 +125,11 @@ public class Glyph.Text : Widget {
     }
 
     private void on_span_changed(Object span, ParamSpec pspec) {
-        if (pspec.name == "content" || pspec.name == "style") invalidate();
+        if (pspec.name == "content" || pspec.name == "style") {
+            invalidate();
+        } else if (pspec.name == "link") {
+            queue_draw();
+        }
     }
 
     private void invalidate() {
@@ -191,7 +195,9 @@ public class Glyph.Text : Widget {
             var line = text_lines[y];
             var columns = place(line, block_width);
             for (int i = 0; i < line.clusters.length; i++) {
-                canvas.set_cell(columns[i], y, line.clusters[i], line.styles[i]);
+                var run = line.runs[i];
+                var link = run >= 0 && run < spans.length ? spans[run].link : null;
+                canvas.set_linked_cell(columns[i], y, line.clusters[i], line.styles[i], link);
             }
         }
     }

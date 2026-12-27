@@ -6,10 +6,15 @@ namespace Glyph {
         public string? grapheme;
         public int width;
         public Style? style;
+        // the URL of a hyperlink (OSC 8) the cell is part of
+        public string? link;
 
         public bool equal(Cell other) {
             return (
-                grapheme == other.grapheme && width == other.width && Style.same(style, other.style)
+                grapheme == other.grapheme &&
+                width == other.width &&
+                link == other.link &&
+                Style.same(style, other.style)
             );
         }
     }
@@ -37,16 +42,23 @@ namespace Glyph {
 
         public void clear() {
             for (int i = 0; i < cells.length; i++) {
-                cells[i] = { " ", 1, null };
+                cells[i] = { " ", 1, null, null };
             }
         }
 
-        public void set(int x, int y, string grapheme, int grapheme_width, Style? style) {
+        public void set(
+            int x,
+            int y,
+            string grapheme,
+            int grapheme_width,
+            Style? style,
+            string? link = null
+        ) {
             if (x < 0 || y < 0 || x + grapheme_width > width || y >= height) return;
 
-            cells[y * width + x] = { grapheme, grapheme_width, style };
+            cells[y * width + x] = { grapheme, grapheme_width, style, link };
             for (int i = 1; i < grapheme_width; i++) {
-                cells[y * width + x + i] = { null, 0, style };
+                cells[y * width + x + i] = { null, 0, style, link };
             }
         }
 
@@ -59,6 +71,7 @@ namespace Glyph {
             var full = previous == null || previous.width != width || previous.height != height;
             Style? current_style = null;
             var style_written = false;
+            string? current_link = null;
             int cursor_x = -1, cursor_y = -1;
 
             for (int y = 0; y < height; y++) {
@@ -75,6 +88,10 @@ namespace Glyph {
                         current_style = cell.style;
                         style_written = true;
                     }
+                    if (cell.link != current_link) {
+                        sb.append_printf("\x1b]8;;%s\x1b\\", cell.link ?? "");
+                        current_link = cell.link;
+                    }
                     // a terminal advancing less than `cell.width` for a cluster of several
                     // characters would leave the rest of its cells as they were, so they are erased
                     if (cell.width > 1 && cell.grapheme.char_count() > 1) {
@@ -87,6 +104,10 @@ namespace Glyph {
                     cursor_y = y;
                 }
             }
+
+            // a link left open would carry over to whatever the terminal writes next
+            if (current_link != null)
+                sb.append("\x1b]8;;\x1b\\");
         }
     }
 }

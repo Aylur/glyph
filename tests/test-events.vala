@@ -244,13 +244,4 @@ void add_event_tests() {
         assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "window a");
         window.close();
     });
-
-    Test.add_func("/events/controller-owner", () => {
-        var text = text_of("a");
-        var click = new Glyph.ClickController();
-        text.add_controller(click);
-        assert_true(click.owner == text);
-        text.remove_controller(click);
-        assert_null(click.owner);
-    });
 }

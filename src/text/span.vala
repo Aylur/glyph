@@ -13,6 +13,12 @@ public class Glyph.Span : Object, EventTarget {
     public Style? style { get; set; }
 
     /**
+     * A URL the span links to, which terminals supporting hyperlinks (OSC 8)
+     * open on click. Null for no link.
+     */
+    public string? link { get; set; }
+
+    /**
      * The text this span is part of.
      */
     public Text? parent {

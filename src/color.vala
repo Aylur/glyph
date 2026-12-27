@@ -31,9 +31,10 @@ public abstract class Glyph.Color : Object {
     [GIR (visible=false)]
     internal abstract bool equal(Color other);
 
-    // the terminal decides how the color is written: its color profile and palette
+    // `base_code` is 38 for the text, 48 for the background and 58 for the underline; the
+    // terminal decides how the color is written: its color profile and palette
     [GIR (visible=false)]
-    internal abstract string sgr(bool background, Terminal terminal);
+    internal abstract string sgr(int base_code, Terminal terminal);
 
     // xterm's default colors for the first 16 palette slots, used to pick the nearest
     // one since the actual colors depend on the user's theme
@@ -119,20 +120,23 @@ public abstract class Glyph.Color : Object {
         return best;
     }
 
-    internal static string index_sgr(int index, bool background, Terminal terminal) {
+    internal static string index_sgr(int index, int base_code, Terminal terminal) {
         switch (terminal.color_profile) {
             case ColorProfile.NO_COLOR:
-                return background ? "49" : "39";
+                return "%d".printf(base_code + 1);
             case ColorProfile.ANSI:
                 if (index >= 16) {
                     int r, g, b;
                     palette_rgb(index, out r, out g, out b);
                     index = nearest_16(r, g, b, terminal);
                 }
-                var base_code = background ? 40 : 30;
-                return "%d".printf(index < 8 ? base_code + index : base_code + 60 + index - 8);
+                // underlines have no 16 color codes of their own
+                if (base_code == 58)
+                    return "58;5;%d".printf(index);
+                var first = base_code == 48 ? 40 : 30;
+                return "%d".printf(index < 8 ? first + index : first + 60 + index - 8);
             default:
-                return "%d;5;%d".printf(background ? 48 : 38, index);
+                return "%d;5;%d".printf(base_code, index);
         }
     }
 }
@@ -179,16 +183,16 @@ public class Glyph.RgbColor : Color {
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
     }
 
-    internal override string sgr(bool background, Terminal terminal) {
+    internal override string sgr(int base_code, Terminal terminal) {
         switch (terminal.color_profile) {
             case ColorProfile.TRUE_COLOR:
-                return "%d;2;%u;%u;%u".printf(background ? 48 : 38, red, green, blue);
+                return "%d;2;%u;%u;%u".printf(base_code, red, green, blue);
             case ColorProfile.ANSI256:
-                return index_sgr(nearest_256(red, green, blue), background, terminal);
+                return index_sgr(nearest_256(red, green, blue), base_code, terminal);
             case ColorProfile.ANSI:
-                return index_sgr(nearest_16(red, green, blue, terminal), background, terminal);
+                return index_sgr(nearest_16(red, green, blue, terminal), base_code, terminal);
             default:
-                return background ? "49" : "39";
+                return "%d".printf(base_code + 1);
         }
     }
 }
@@ -213,8 +217,8 @@ public class Glyph.PaletteColor : Color {
         return palette != null && palette.index == index;
     }
 
-    internal override string sgr(bool background, Terminal terminal) {
-        return index_sgr(index, background, terminal);
+    internal override string sgr(int base_code, Terminal terminal) {
+        return index_sgr(index, base_code, terminal);
     }
 }
 

@@ -78,12 +78,25 @@ public class Glyph.Input : Widget, Editable {
         return root != null && root.terminal.grapheme_clusters;
     }
 
+    // the width of every cluster, with tabs reaching to the next tab stop
+    private int[] widths() {
+        var graphemes = graphemes();
+        var widths = new int[clusters.length];
+        var x = 0;
+        for (int i = 0; i < clusters.length; i++) {
+            widths[i] = clusters[i] == "\t"
+                ? tab_advance(x)
+                : cluster_width(clusters[i], graphemes);
+            x += widths[i];
+        }
+        return widths;
+    }
+
     // column where the cluster at `index` starts
     private int column(int index) {
-        var graphemes = graphemes();
+        var widths = widths();
         var x = 0;
-        for (int i = 0; i < index && i < clusters.length; i++)
-            x += cluster_width(clusters[i], graphemes);
+        for (int i = 0; i < index && i < widths.length; i++) x += widths[i];
         return x;
     }
 
@@ -238,11 +251,11 @@ public class Glyph.Input : Widget, Editable {
 
         var b = border == null ? 0 : 1;
         var target = x - b - padding.left + scroll;
-        var graphemes = graphemes();
+        var widths = widths();
         var column = 0;
         var index = 0;
         while (index < clusters.length) {
-            var width = cluster_width(clusters[index], graphemes);
+            var width = widths[index];
             // a click on the right half of a cluster goes after it
             if (target < column + (width + 1) / 2)
                 break;
@@ -301,14 +314,17 @@ public class Glyph.Input : Widget, Editable {
         // no empty space on the right while there is text scrolled off on the left
         scroll = int.max(0, int.min(scroll, end + 1 - width));
 
-        var graphemes = graphemes();
+        var widths = widths();
         var x = 0;
-        foreach (var cluster in clusters) {
-            var cluster_width = cluster_width(cluster, graphemes);
-            if (x >= scroll && x + cluster_width <= scroll + width) {
-                canvas.set_cell(x - scroll, 0, cluster, style);
+        for (int i = 0; i < clusters.length; i++) {
+            if (x >= scroll && x + widths[i] <= scroll + width) {
+                if (clusters[i] == "\t") {
+                    canvas.fill(x - scroll, 0, widths[i], 1, " ", style);
+                } else {
+                    canvas.set_cell(x - scroll, 0, clusters[i], style);
+                }
             }
-            x += cluster_width;
+            x += widths[i];
         }
     }
 

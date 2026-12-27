@@ -85,6 +85,8 @@ internal class Glyph.TextLayout {
         var start = 0;
         var paragraph_start = 0;
         var run = 0;
+        // column within the paragraph, for tab stops
+        var column = 0;
         foreach (var cluster in split_graphemes(text)) {
             var end = start + cluster.length;
             while (run < run_ends.length - 1 && start >= run_ends[run]) run++;
@@ -93,6 +95,24 @@ internal class Glyph.TextLayout {
                 paragraph_starts += paragraph_start;
                 paragraph_ends += clusters.length;
                 paragraph_start = clusters.length;
+                column = 0;
+                start = end;
+                continue;
+            }
+
+            // a tab becomes the spaces up to the next tab stop, so wrapping treats it like them
+            if (cluster == "\t") {
+                var spaces = tab_advance(column);
+                for (int i = 0; i < spaces; i++) {
+                    clusters += " ";
+                    widths += 1;
+                    styles += run_styles[run];
+                    runs += run;
+                    breakable +=
+                        i == spaces - 1 && line_breaks[end - 1] != Unibreak.LINEBREAK_NOBREAK;
+                }
+                widest_cluster = int.max(widest_cluster, 1);
+                column += spaces;
                 start = end;
                 continue;
             }
@@ -104,6 +124,7 @@ internal class Glyph.TextLayout {
             runs += run;
             breakable += line_breaks[end - 1] != Unibreak.LINEBREAK_NOBREAK;
             widest_cluster = int.max(widest_cluster, cluster_width);
+            column += cluster_width;
             start = end;
         }
 

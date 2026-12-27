@@ -57,7 +57,12 @@ public class Glyph.Canvas : Object {
         put(x, y, grapheme, cluster_width(grapheme, buffer.graphemes), style);
     }
 
-    private void put(int x, int y, string grapheme, int width, Style? style) {
+    // a cell that is part of the hyperlink to `link`
+    internal void set_linked_cell(int x, int y, string grapheme, Style? style, string? link) {
+        put(x, y, grapheme, cluster_width(grapheme, buffer.graphemes), style, link);
+    }
+
+    private void put(int x, int y, string grapheme, int width, Style? style, string? link = null) {
         // clusters without width, such as a lone zero width joiner (U+200D), have no cell to go into
         if (width == 0)
             return;
@@ -65,7 +70,7 @@ public class Glyph.Canvas : Object {
         var abs_x = origin_x + x;
         var abs_y = origin_y + y;
         if (visible(abs_x, abs_y, width)) {
-            buffer.set(abs_x, abs_y, grapheme, width, style);
+            buffer.set(abs_x, abs_y, grapheme, width, style, link);
         }
     }
 

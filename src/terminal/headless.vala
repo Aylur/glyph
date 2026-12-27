@@ -65,6 +65,15 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
+     * The URL of the hyperlink (OSC 8) the cell at `x`, `y` is part of, null for none.
+     */
+    public string? get_link(int x, int y) {
+        var screen = device.screen;
+        if (x < 0 || y < 0 || x >= screen.width || y >= screen.height) return null;
+        return screen.cells[y * screen.width + x].link;
+    }
+
+    /**
      * The style of the cell at `x`, `y`, null for the terminal's default style.
      */
     public Style? get_style(int x, int y) {
@@ -100,6 +109,8 @@ internal class Glyph.HeadlessDevice : Device {
     public int cursor_y = 0;
     private Style? style = null;
     private bool graphemes = false;
+    // the hyperlink (OSC 8) text is currently written into
+    private string? link = null;
     public bool cursor_visible = true;
     private uint reply_source = 0;
 
@@ -128,6 +139,17 @@ internal class Glyph.HeadlessDevice : Device {
                 if (end >= data.length) return;
                 csi(data.substring(start, end - start), data[end]);
                 i = end + 1;
+                continue;
+            }
+
+            if (data[i] == 0x1b && i + 1 < data.length && data[i + 1] == ']') {
+                var start = i + 2;
+                var end = start;
+                while (end < data.length && data[end] != 0x07 && data[end] != 0x1b) end++;
+                if (end >= data.length) return;
+                osc(data.substring(start, end - start));
+                // terminated by BEL or by ESC \
+                i = data[end] == 0x07 ? end + 1 : end + 2;
                 continue;
             }
 
@@ -169,8 +191,14 @@ internal class Glyph.HeadlessDevice : Device {
             return;
         }
 
-        screen.set(cursor_x, cursor_y, cluster, width, style);
+        screen.set(cursor_x, cursor_y, cluster, width, style, link);
         cursor_x += width;
+    }
+
+    // OSC 8 ; params ; url opens a hyperlink, an empty url closes it
+    private void osc(string content) {
+        var fields = content.split(";", 3);
+        if (fields.length == 3 && fields[0] == "8") link = fields[2] != "" ? fields[2] : null;
     }
 
     private void csi(string params, char final) {
@@ -193,7 +221,7 @@ internal class Glyph.HeadlessDevice : Device {
             case 'J':
                 if (number(fields, 0) == 2) {
                     for (int i = 0; i < screen.cells.length; i++)
-                        screen.cells[i] = { " ", 1, style };
+                        screen.cells[i] = { " ", 1, style, link };
                 }
                 break;
             case 'm':
@@ -221,13 +249,16 @@ internal class Glyph.HeadlessDevice : Device {
         var fg = style?.fg;
         var bg = style?.bg;
         var attributes = style?.attributes ?? Attributes.NONE;
+        var underline = style?.underline ?? Underline.NONE;
+        var underline_color = style?.underline_color;
 
         for (int i = 0; i < fields.length; i++) {
             var code = int.parse(fields[i]);
             switch (code) {
                 case 0:
-                    fg = bg = null;
+                    fg = bg = underline_color = null;
                     attributes = Attributes.NONE;
+                    underline = Underline.NONE;
                     break;
                 case 1:
                     attributes |= Attributes.BOLD;
@@ -239,7 +270,24 @@ internal class Glyph.HeadlessDevice : Device {
                     attributes |= Attributes.ITALIC;
                     break;
                 case 4:
-                    attributes |= Attributes.UNDERLINE;
+                    // 4:0 to 4:5 select the underline style, 4 alone is a single underline
+                    var parts = fields[i].split(":");
+                    var kind = parts.length > 1 ? int.parse(parts[1]) : 1;
+                    Underline[] kinds = {
+                        Underline.NONE,
+                        Underline.SINGLE,
+                        Underline.DOUBLE,
+                        Underline.CURLY,
+                        Underline.DOTTED,
+                        Underline.DASHED,
+                    };
+                    underline = kind >= 0 && kind < kinds.length ? kinds[kind] : Underline.SINGLE;
+                    break;
+                case 24:
+                    underline = Underline.NONE;
+                    break;
+                case 59:
+                    underline_color = null;
                     break;
                 case 5:
                     attributes |= Attributes.BLINK;
@@ -298,6 +346,7 @@ internal class Glyph.HeadlessDevice : Device {
                     break;
                 case 38:
                 case 48:
+                case 58:
                     Color? color = null;
                     if (i + 2 < fields.length && fields[i + 1] == "5") {
                         color = new PaletteColor((uint8)int.parse(fields[i + 2]));
@@ -312,15 +361,21 @@ internal class Glyph.HeadlessDevice : Device {
                     }
                     if (code == 38) {
                         fg = color;
-                    } else {
+                    } else if (code == 48) {
                         bg = color;
+                    } else {
+                        underline_color = color;
                     }
                     break;
             }
         }
 
-        style = fg == null && bg == null && attributes == Attributes.NONE
-            ? null
-            : new Style(fg, bg, attributes);
+        var plain =
+            fg == null &&
+            bg == null &&
+            attributes == Attributes.NONE &&
+            underline == Underline.NONE &&
+            underline_color == null;
+        style = plain ? null : new Style(fg, bg, attributes, underline, underline_color);
     }
 }

@@ -1,4 +1,11 @@
 namespace Glyph {
+    internal const int TAB_WIDTH = 8;
+
+    // cells a tab at `column` takes to reach the next tab stop
+    internal int tab_advance(int column) {
+        return TAB_WIDTH - column % TAB_WIDTH;
+    }
+
     internal int char_width(unichar c) {
         if (c.iszerowidth()) return 0;
         if (c.iswide()) return 2;

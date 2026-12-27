@@ -5,7 +5,7 @@ Glyph.Terminal terminal_with(Glyph.ColorProfile profile) {
 }
 
 string sgr_of(Glyph.Color color, Glyph.ColorProfile profile, bool background = false) {
-    return color.sgr(background, terminal_with(profile));
+    return color.sgr(background ? 48 : 38, terminal_with(profile));
 }
 
 void add_color_tests() {
