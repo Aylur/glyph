@@ -33,6 +33,8 @@ string describe_event(Object event) {
                 return "reply:mode:%d:%d".printf(reply.mode, reply.value);
             case Glyph.InputParser.ReplyKind.VERSION:
                 return "reply:version:" + reply.text;
+            case Glyph.InputParser.ReplyKind.CURSOR_POSITION:
+                return "reply:cursor:%d,%d".printf(reply.mode, reply.value);
         }
     }
     assert_not_reached();
@@ -140,5 +142,8 @@ void add_input_tests() {
             "\x1bP>|kitty(0.35.2)\x1b\\\x1b[?62;22c",
             "reply:version:kitty(0.35.2) reply:da"
         );
+
+        // cursor position reports are told apart from a modified F3 by their row
+        assert_parses("\x1b[2;3R\x1b[1;5R\x1bOR", "reply:cursor:2,3 ctrl+f3 f3");
     });
 }

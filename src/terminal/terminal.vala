@@ -19,10 +19,19 @@ public class Glyph.Terminal : Object {
     // ignore what they do not support
     private const string ENABLE_INPUT = "\x1b[>3u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
 
-    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027)
-    // and XTVERSION, followed by primary device attributes which every terminal answers, so its
-    // reply marks the end of detection
-    private const string QUERIES = "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q\x1b[c";
+    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027),
+    // XTVERSION, and the cursor position after printing a joined emoji on the second row,
+    // which shows whether the terminal clusters graphemes without mode 2027; followed by
+    // primary device attributes which every terminal answers, so its reply marks the end
+    private const string QUERIES =
+        "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q" +
+        "\x1b[2;1H" +
+        GRAPHEME_PROBE +
+        "\x1b[6n\x1b[2K" +
+        "\x1b[c";
+
+    // man, woman and girl joined into one family emoji: 2 cells as a cluster, 6 otherwise
+    private const string GRAPHEME_PROBE = "\xf0\x9f\x91\xa8\xe2\x80\x8d\xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x91\xa7";
 
     // how long to wait for the device attributes reply before giving up on detection
     private const uint DETECTION_TIMEOUT_MS = 1000;
@@ -57,8 +66,9 @@ public class Glyph.Terminal : Object {
     public bool synchronized_output { get; private set; }
 
     /**
-     * Whether the terminal segments grapheme clusters (mode 2027). Glyph turns the
-     * mode on when the terminal supports it and measures text the same way.
+     * Whether the terminal segments grapheme clusters, either through mode 2027,
+     * which Glyph turns on when supported, or on its own. Glyph measures text the
+     * same way.
      */
     public bool grapheme_clusters { get; private set; }
 
@@ -235,8 +245,13 @@ public class Glyph.Terminal : Object {
                         write("\x1b[?2027h");
                         enabled_graphemes = true;
                     }
-                    grapheme_clusters = supported;
+                    grapheme_clusters = grapheme_clusters || supported;
                 }
+                break;
+            case InputParser.ReplyKind.CURSOR_POSITION:
+                // the probe starts in column 1, so a cluster advanced to column 3
+                if (reply.mode == 2 && reply.value == 3)
+                    grapheme_clusters = true;
                 break;
             case InputParser.ReplyKind.VERSION:
                 program = reply.text;

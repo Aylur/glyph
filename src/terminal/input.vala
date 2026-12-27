@@ -17,6 +17,7 @@ internal class Glyph.InputParser {
         KITTY_KEYBOARD,
         MODE,
         VERSION,
+        CURSOR_POSITION,
     }
 
     /**
@@ -343,6 +344,15 @@ internal class Glyph.InputParser {
                 key = Key.F2;
                 break;
             case 'R':
+                // a cursor position report, which only differs from a modified F3
+                // (CSI 1 ; modifiers R) by not being on the first row
+                if (fields.length == 2 && number != 1) {
+                    var reply = new Reply(ReplyKind.CURSOR_POSITION);
+                    reply.mode = number;
+                    reply.value = field(fields, 1, 0, 1);
+                    events.add(reply);
+                    return;
+                }
                 key = Key.F3;
                 break;
             case 'S':

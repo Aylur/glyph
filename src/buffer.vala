@@ -73,8 +73,15 @@ namespace Glyph {
                         current_style = cell.style;
                         style_written = true;
                     }
+                    // a terminal advancing less than `cell.width` for a cluster of several
+                    // characters would leave the rest of its cells as they were, so they are erased
+                    if (cell.width > 1 && cell.grapheme.char_count() > 1) {
+                        sb.append_printf("\x1b[%dX", cell.width);
+                    }
                     sb.append(cell.grapheme);
-                    cursor_x = x + cell.width;
+                    // terminals disagree on how far a cluster of several characters advances,
+                    // such as joined emoji, so the next cell is positioned explicitly
+                    cursor_x = cell.grapheme.char_count() > 1 ? -1 : x + cell.width;
                     cursor_y = y;
                 }
             }

@@ -55,6 +55,45 @@ void add_text_tests() {
         assert_true(terminal.take_output().contains("\x1b[?2027l"));
     });
 
+    Test.add_func("/text/cluster-repositions-cursor", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 1);
+        var text = text_of(FAMILY + "ab");
+        var window = present(terminal, text);
+
+        // the cell after the cluster gets its own cursor move, at column 7 in this mode
+        assert_true(terminal.take_output().contains("\x1b[1;7H"));
+        window.close();
+    });
+
+    Test.add_func("/text/grapheme-probe", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 2);
+        var text = text_of(FAMILY + "x");
+        text.halign = Glyph.Align.START;
+        var window = present(terminal, text);
+
+        // the probe goes on the second row before the device attributes query
+        var output = terminal.take_output();
+        assert_true(output.contains("\x1b[2;1H" + FAMILY + "\x1b[6n"));
+        assert_cmpint(text.width, CompareOperator.EQ, 7);
+
+        // a terminal answering column 3 clusters graphemes without mode 2027
+        terminal.send("\x1b[2;3R");
+        settle();
+        assert_true(terminal.grapheme_clusters);
+        assert_cmpint(text.width, CompareOperator.EQ, 3);
+        assert_false(terminal.take_output().contains("\x1b[?2027h"));
+        window.close();
+    });
+
+    Test.add_func("/text/cluster-erased-first", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 1);
+        var window = present(terminal, text_of(FAMILY));
+
+        // erased in case the terminal draws the cluster narrower than 6 cells
+        assert_true(terminal.take_output().contains("\x1b[6X" + FAMILY));
+        window.close();
+    });
+
     Test.add_func("/text/line-breaking", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 3);
         var text = wrapping_text("foo-bar baz");
