@@ -23,13 +23,19 @@ internal class Glyph.Dispatcher {
         EventTarget target = root.focus_widget;
         if (root.focus_widget == null || root.focus_widget.get_root() != root) target = root;
 
-        propagate(path_to(target), (controller, phase, is_target) => {
+        var handled = propagate(path_to(target), (controller, phase, is_target) => {
             var keys = controller as KeyController;
             if (keys == null || !keys.handles(phase, is_target)) return false;
             return event.action == KeyAction.RELEASE
                 ? keys.key_released(event)
                 : keys.key_pressed(event);
         });
+
+        var moves_focus =
+            event.key == Key.TAB &&
+            event.action != KeyAction.RELEASE &&
+            (event.modifiers & ~Modifiers.SHIFT & ~Modifiers.CAPS_LOCK & ~Modifiers.NUM_LOCK) == 0;
+        if (!handled && moves_focus) move_focus(Modifiers.SHIFT in event.modifiers);
     }
 
     public void mouse(MouseEvent event) {
@@ -100,20 +106,72 @@ internal class Glyph.Dispatcher {
     );
 
     // `path` goes from the root down to the target
-    private static void propagate(EventTarget[] path, Handler handler) {
-        if (path.length == 0) return;
+    // returns whether a handler stopped the event
+    private static bool propagate(EventTarget[] path, Handler handler) {
+        if (path.length == 0) return false;
         var target = path[path.length - 1];
 
         foreach (var item in path) {
             foreach (var controller in item.get_controllers()) {
-                if (handler(controller, PropagationPhase.CAPTURE, item == target)) return;
+                if (handler(controller, PropagationPhase.CAPTURE, item == target)) return true;
             }
         }
 
         for (int i = path.length - 1; i >= 0; i--) {
             foreach (var controller in path[i].get_controllers()) {
-                if (handler(controller, PropagationPhase.BUBBLE, path[i] == target)) return;
+                if (handler(controller, PropagationPhase.BUBBLE, path[i] == target)) return true;
             }
+        }
+        return false;
+    }
+
+    public void focus_changed(Widget? old_focus, Widget? new_focus) {
+        EventTarget[] old_path = old_focus != null ? path_to(old_focus) : new EventTarget[] {};
+        EventTarget[] new_path = new_focus != null ? path_to(new_focus) : new EventTarget[] {};
+
+        for (int i = old_path.length - 1; i >= 0; i--) {
+            if (contains(new_path, old_path[i])) continue;
+            foreach (var controller in old_path[i].get_controllers()) {
+                (controller as FocusController)?.leave();
+            }
+        }
+        foreach (var item in new_path) {
+            if (contains(old_path, item)) continue;
+            foreach (var controller in item.get_controllers()) {
+                (controller as FocusController)?.enter();
+            }
+        }
+    }
+
+    // to the next focusable widget in tree order, or the previous one with `backwards`
+    private void move_focus(bool backwards) {
+        var chain = new GenericArray<Widget>();
+        collect_focusable(root, chain);
+        if (chain.length == 0) return;
+
+        var current = -1;
+        for (int i = 0; i < chain.length; i++) {
+            if (chain[i] == root.focus_widget) current = i;
+        }
+
+        int next;
+        if (current < 0) {
+            next = backwards ? chain.length - 1 : 0;
+        } else {
+            next = (current + (backwards ? chain.length - 1 : 1)) % chain.length;
+        }
+        chain[next].grab_focus();
+    }
+
+    private static void collect_focusable(Widget widget, GenericArray<Widget> chain) {
+        if (!widget.visible) return;
+        if (widget.focusable) chain.add(widget);
+
+        var container = widget as Container;
+        if (container == null) return;
+        for (var child = container.get_first_child(); child !=
+        null; child = container.get_next_child(child)) {
+            collect_focusable(child, chain);
         }
     }
 

@@ -72,6 +72,15 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
+     * Where the cursor is, and whether it is shown.
+     */
+    public bool get_cursor(out int x, out int y) {
+        x = device.cursor_x;
+        y = device.cursor_y;
+        return device.cursor_visible;
+    }
+
+    /**
      * Everything written since the last call, for asserting on the escape sequences themselves.
      */
     public string take_output() {
@@ -85,10 +94,11 @@ internal class Glyph.HeadlessDevice : Device {
     public Buffer screen = new Buffer(0, 0);
     public StringBuilder output = new StringBuilder();
 
-    private int cursor_x = 0;
-    private int cursor_y = 0;
+    public int cursor_x = 0;
+    public int cursor_y = 0;
     private Style? style = null;
     private bool graphemes = false;
+    public bool cursor_visible = true;
     private uint reply_source = 0;
 
     public HeadlessDevice(Terminal terminal) {
@@ -164,6 +174,10 @@ internal class Glyph.HeadlessDevice : Device {
     private void csi(string params, char final) {
         if (params == "?2027" && (final == 'h' || final == 'l')) {
             graphemes = final == 'h';
+            return;
+        }
+        if (params == "?25" && (final == 'h' || final == 'l')) {
+            cursor_visible = final == 'h';
             return;
         }
         if (params.has_prefix("?") || params.has_prefix(">") || params.has_prefix("<")) return;

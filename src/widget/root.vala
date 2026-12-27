@@ -31,6 +31,7 @@ public abstract class Glyph.Root : Widget, Container {
     private Surface? surface;
     private Dispatcher dispatcher;
     private bool presented = false;
+    private Widget? _focus_widget;
 
     public Terminal terminal { get; construct; }
 
@@ -38,7 +39,22 @@ public abstract class Glyph.Root : Widget, Container {
      * The widget key events are sent to, the root itself when null or when the
      * widget is not part of this root.
      */
-    public Widget? focus_widget { get; set; }
+    [CCode (notify=false)]
+    public Widget? focus_widget {
+        get { return _focus_widget; }
+        set {
+            if (_focus_widget == value) return;
+
+            var old = _focus_widget;
+            _focus_widget = value;
+            old?.set_has_focus(false);
+            value?.set_has_focus(true);
+            dispatcher.focus_changed(old, value);
+            notify_property("focus-widget");
+            // the cursor follows the focus
+            queue_draw();
+        }
+    }
 
     public Widget? child {
         get { return _child; }
@@ -172,7 +188,21 @@ public abstract class Glyph.Root : Widget, Container {
         var sb = new StringBuilder("\x1b[?2026h");
         if (full_redraw) surface.clear_frame(sb);
         back.diff(full_redraw ? null : front, sb, surface.move_cursor);
-        sb.append("\x1b[0m\x1b[?2026l");
+        sb.append("\x1b[0m");
+
+        int cursor_x = 0, cursor_y = 0;
+        var focus = focus_widget;
+        if (
+            focus != null &&
+            focus.get_root() == this &&
+            focus.cursor_position(out cursor_x, out cursor_y)
+        ) {
+            surface.move_cursor(sb, x + cursor_x, y + cursor_y);
+            sb.append("\x1b[?25h");
+        } else {
+            sb.append("\x1b[?25l");
+        }
+        sb.append("\x1b[?2026l");
 
         terminal.write(sb.str);
 

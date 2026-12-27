@@ -4,6 +4,7 @@ tests = executable(
   sources + files(
     'main.vala',
     'test-events.vala',
+    'test-focus.vala',
     'test-headless.vala',
     'test-input.vala',
     'test-pick.vala',

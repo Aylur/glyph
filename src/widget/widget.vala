@@ -23,6 +23,7 @@ public abstract class Glyph.Widget : Object, EventTarget {
     private unowned Container? _parent;
 
     private GenericArray<EventController> controllers = new GenericArray<EventController>();
+    private bool _has_focus = false;
 
     private Edges _margin = new Edges.uniform(0);
     private Edges _padding = new Edges.uniform(0);
@@ -60,6 +61,18 @@ public abstract class Glyph.Widget : Object, EventTarget {
      */
     public int height_request { get; set; default = -1; }
 
+    /**
+     * Whether the widget can take keyboard focus, see [method@Widget.grab_focus].
+     */
+    public bool focusable { get; set; }
+
+    /**
+     * Whether the widget is the focus widget of its [class@Root].
+     */
+    public bool has_focus {
+        get { return _has_focus; }
+    }
+
     public bool hexpand { get; set; }
     public bool vexpand { get; set; }
 
@@ -93,11 +106,70 @@ public abstract class Glyph.Widget : Object, EventTarget {
         set {
             if (_parent == value) return;
 
+            release_focus(get_root());
             _parent?.queue_resize();
             _parent = value;
             _parent?.queue_resize();
             notify_property("parent");
         }
+    }
+
+    /**
+     * Makes this widget the focus widget of its [class@Root]. Fails when the
+     * widget is not focusable, not shown or not part of a root.
+     */
+    public bool grab_focus() {
+        var root = get_root();
+        if (root == null || !focusable || !is_drawn()) return false;
+
+        root.focus_widget = this;
+        return true;
+    }
+
+    internal void set_has_focus(bool focus) {
+        if (_has_focus == focus) return;
+        _has_focus = focus;
+        notify_property("has-focus");
+    }
+
+    // focus inside a widget that is removed or hidden goes back to the root
+    private void release_focus(Root? root) {
+        var focus = root?.focus_widget;
+        if (focus != null && (focus == this || is_ancestor_of(focus))) root.focus_widget = null;
+    }
+
+    internal bool is_ancestor_of(Widget widget) {
+        for (var parent = widget.parent; parent != null; parent = ((Widget)parent).parent) {
+            if ((Widget)parent == this) return true;
+        }
+        return false;
+    }
+
+    // visible along with all of its ancestors
+    internal bool is_drawn() {
+        for (Widget? widget = this; widget != null; widget = widget.parent) {
+            if (!widget.visible) return false;
+        }
+        return true;
+    }
+
+    // the cursor of an Editable relative to the border box of the root, false when there is none
+    internal bool cursor_position(out int x, out int y) {
+        x = y = 0;
+        int cursor_x = 0, cursor_y = 0;
+        var editable = this as Editable;
+        if (editable == null || !editable.get_cursor_position(out cursor_x, out cursor_y))
+            return false;
+
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        if (cursor_x < 0 || cursor_y < 0 || cursor_x >= content_width || cursor_y >= content_height)
+            return false;
+
+        var root = get_root();
+        if (root == null) return false;
+        translate_coordinates(root, content_x + cursor_x, content_y + cursor_y, out x, out y);
+        return true;
     }
 
     public void add_controller(EventController controller) {
@@ -151,6 +223,7 @@ public abstract class Glyph.Widget : Object, EventTarget {
                 case "halign":
                 case "valign":
                 case "visible":
+                    if (!visible) release_focus(get_root());
                     queue_resize();
                     break;
             }
