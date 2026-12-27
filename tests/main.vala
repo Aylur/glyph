@@ -12,5 +12,6 @@ void main(string[] args) {
     add_frame_tests();
     add_animation_tests();
     add_inline_tests();
+    add_print_tests();
     Test.run();
 }

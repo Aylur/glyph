@@ -93,31 +93,10 @@ public class Glyph.Static : Widget, Container {
 
     // the lines `widget` takes at the width of the terminal, each ending in a newline
     private static string render(Widget widget, Terminal terminal) {
-        if (!widget.visible) return "";
-
-        var width = terminal.columns;
-        int minimum, natural;
-        widget.measure(Orientation.VERTICAL, width, out minimum, out natural);
-        if (natural <= 0) return "";
-
-        widget.allocate(0, 0, width, natural);
-        var buffer = new Buffer(width, natural);
-        buffer.graphemes = terminal.grapheme_clusters;
-        buffer.terminal = terminal;
-        widget.draw(new Canvas(buffer).sub(widget.x, widget.y, widget.width, widget.height));
-
         var sb = new StringBuilder();
-        var line = new Buffer(width, 1);
-        line.graphemes = buffer.graphemes;
-        line.terminal = terminal;
-        var blank = new Buffer(width, 1);
-        for (int y = 0; y < natural; y++) {
-            for (int x = 0; x < width; x++) line.cells[x] = buffer.cells[y * width + x];
-            // only cells differing from a blank line are written, so there are no trailing spaces
-            line.diff(blank, sb, (sb, x, y) => sb.append_printf("\x1b[%dG", x + 1));
-            // reset before the line feed, which fills a new line with the current background
-            sb.append("\x1b[0m\r\n");
-        }
+        // reset before the line feed, which fills a new line with the current background
+        foreach (var line in Terminal.render_lines(widget, terminal.columns, terminal))
+            sb.append(line + "\r\n");
         return sb.str;
     }
 

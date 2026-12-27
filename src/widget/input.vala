@@ -74,8 +74,8 @@ public class Glyph.Input : Widget, Editable {
     }
 
     private bool graphemes() {
-        var root = get_root();
-        return root != null && root.terminal.grapheme_clusters;
+        var terminal = get_terminal();
+        return terminal != null && terminal.grapheme_clusters;
     }
 
     // the width of every cluster, with tabs reaching to the next tab stop

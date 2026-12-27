@@ -171,7 +171,10 @@ public class Glyph.Terminal : Object {
     internal signal void pasted(string text);
 
     construct {
-        device = new TtyDevice(this);
+        var tty = new TtyDevice(this);
+        device = tty;
+        // known before entering, for output that never enters, see `print()`
+        tty.update_size();
         color_profile = detect_color_profile(
             Environment.get_variable("NO_COLOR"),
             Environment.get_variable("COLORTERM"),
@@ -232,6 +235,78 @@ public class Glyph.Terminal : Object {
         write(DISABLE_INPUT + "\x1b[0m\x1b[?25h" + (fullscreen ? "\x1b[?1049l" : ""));
         device.close();
         active = false;
+    }
+
+    /**
+     * Draws `widget` once as text with escape sequences for its styles and
+     * links, for output that is not interactive or for debugging. The widget
+     * takes its natural size, at most as wide as the terminal. Lines are
+     * separated by a newline, without one at the end.
+     *
+     * The terminal decides the colors and how wide text is, and does not need
+     * to be entered. The widget can be part of another tree, even one on
+     * screen, which is laid out again on its next frame.
+     */
+    public string print(Widget widget) {
+        // widgets measure for this terminal instead of the one of their root
+        widget.set_printing(this);
+        int minimum, natural;
+        widget.measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+        var lines = render_lines(widget, int.min(natural, columns), this);
+        widget.set_printing(null);
+
+        widget.queue_resize();
+        return string.joinv("\n", lines);
+    }
+
+    // `widget` drawn at `width` and its natural height, a line per row, each ending in the
+    // default style and without trailing spaces
+    internal static string[] render_lines(Widget widget, int width, Terminal terminal) {
+        if (!widget.visible || width <= 0) return {};
+
+        int minimum, natural;
+        widget.measure(Orientation.VERTICAL, width, out minimum, out natural);
+        if (natural <= 0) return {};
+
+        widget.allocate(0, 0, width, natural);
+        var buffer = new Buffer(width, natural);
+        buffer.graphemes = terminal.grapheme_clusters;
+        buffer.terminal = terminal;
+        widget.draw(new Canvas(buffer).sub(widget.x, widget.y, widget.width, widget.height));
+
+        string[] lines = {};
+        Cell blank = { " ", 1, null, null };
+        for (int y = 0; y < natural; y++) {
+            // the line ends after its last cell that is not a plain space
+            var end = 0;
+            for (int x = 0; x < width; x++) {
+                unowned Cell cell = buffer.cells[y * width + x];
+                if (cell.grapheme != null && !cell.equal(blank)) end = x + cell.width;
+            }
+
+            var line = new Buffer(end, 1);
+            line.graphemes = buffer.graphemes;
+            line.terminal = terminal;
+            var styled = false;
+            for (int x = 0; x < end; x++) {
+                line.cells[x] = buffer.cells[y * width + x];
+                styled = styled || line.cells[x].style != null;
+            }
+
+            var sb = new StringBuilder();
+            // positioned only after a cluster of several characters, whose width terminals disagree on
+            line.diff(
+                null,
+                sb,
+                (sb, x, y) => {
+                    if (x > 0) sb.append_printf("\x1b[%dG", x + 1);
+                },
+                true
+            );
+            if (styled) sb.append("\x1b[0m");
+            lines += sb.str;
+        }
+        return lines;
     }
 
     /**

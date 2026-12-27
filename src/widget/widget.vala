@@ -21,6 +21,8 @@ public enum Glyph.Align {
 
 public abstract class Glyph.Widget : Object, EventTarget {
     private unowned Container? _parent;
+    // set on the top of the tree while `Terminal.print()` draws a widget in it
+    private unowned Terminal? printing;
 
     private GenericArray<EventController> controllers = new GenericArray<EventController>();
     private bool _has_focus = false;
@@ -434,6 +436,22 @@ public abstract class Glyph.Widget : Object, EventTarget {
         return true;
     }
 
+    // the terminal the widget is measured and drawn for
+    internal Terminal? get_terminal() {
+        unowned var top = get_top();
+        return top.printing ?? (top as Root)?.terminal;
+    }
+
+    internal void set_printing(Terminal? terminal) {
+        get_top().printing = terminal;
+    }
+
+    private unowned Widget get_top() {
+        unowned Widget widget = this;
+        while (widget._parent != null) widget = (Widget)widget._parent;
+        return widget;
+    }
+
     /**
      * Schedules a new layout pass and redraw.
      */
@@ -452,8 +470,6 @@ public abstract class Glyph.Widget : Object, EventTarget {
      * The root of the tree this widget is in, null if it is not attached to one.
      */
     public Root? get_root() {
-        unowned Widget widget = this;
-        while (widget._parent != null) widget = (Widget)widget._parent;
-        return widget as Root;
+        return get_top() as Root;
     }
 }

@@ -84,7 +84,7 @@ internal class Glyph.TtyDevice : Device {
         });
     }
 
-    private void update_size() {
+    public void update_size() {
         // struct winsize is four ushorts: rows, columns, xpixel, ypixel
         ushort ws[4] = {};
         if (Posix.ioctl(OUT, (int)TIOCGWINSZ, ws) == 0 && ws[1] > 0) {

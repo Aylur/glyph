@@ -139,8 +139,8 @@ public class Glyph.Text : Widget {
     }
 
     private TextLayout get_layout() {
-        var root = get_root();
-        var graphemes = root != null && root.terminal.grapheme_clusters;
+        var terminal = get_terminal();
+        var graphemes = terminal != null && terminal.grapheme_clusters;
         if (text_layout != null && text_layout.graphemes == graphemes) return text_layout;
 
         string[] texts = {};
