@@ -21,12 +21,11 @@ internal abstract class Glyph.Surface {
 }
 
 public abstract class Glyph.Root : Widget, Container {
-    // the frame on screen and the one being drawn, swapped after every frame
     private Buffer front = new Buffer(0, 0);
     private Buffer back = new Buffer(0, 0);
     private bool full_redraw = true;
-    private uint frame_source = 0;
     private bool needs_layout = true;
+    private bool needs_paint = true;
     private Widget? _child;
     private Surface? surface;
     private Dispatcher dispatcher;
@@ -100,6 +99,7 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.key_pressed.connect(on_key);
         terminal.key_released.connect(on_key);
         terminal.mouse_event.connect(on_mouse);
+        terminal.frame_clock.paint.connect(on_paint);
         terminal.resized.connect(on_resized);
         // widths of graphemes change with the mode, so everything is measured and drawn again
         terminal.notify["grapheme-clusters"].connect(() => on_resized());
@@ -142,10 +142,6 @@ public abstract class Glyph.Root : Widget, Container {
      * Stops drawing and restores the terminal.
      */
     public void close() {
-        if (frame_source > 0) {
-            Source.remove(frame_source);
-            frame_source = 0;
-        }
         surface?.leave();
         presented = false;
         dispatcher.reset();
@@ -159,16 +155,14 @@ public abstract class Glyph.Root : Widget, Container {
 
     internal void schedule_frame(bool layout) {
         needs_layout = needs_layout || layout;
-        if (frame_source > 0 || !terminal.active) return;
+        needs_paint = true;
+        if (terminal.active) terminal.frame_clock.request_frame();
+    }
 
-        frame_source = Idle.add(
-            () => {
-                frame_source = 0;
-                render();
-                return Source.REMOVE;
-            },
-            Priority.DEFAULT_IDLE
-        );
+    private void on_paint() {
+        if (!presented || !needs_paint) return;
+        needs_paint = false;
+        render();
     }
 
     private void render() {
@@ -243,6 +237,7 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.key_pressed.disconnect(on_key);
         terminal.key_released.disconnect(on_key);
         terminal.mouse_event.disconnect(on_mouse);
+        terminal.frame_clock.paint.disconnect(on_paint);
         close();
         child = null;
         base.dispose();

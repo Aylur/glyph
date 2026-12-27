@@ -9,5 +9,6 @@ void main(string[] args) {
     add_editing_tests();
     add_color_tests();
     add_styling_tests();
+    add_frame_tests();
     Test.run();
 }

@@ -42,6 +42,7 @@ sources = [config] + files(
   'text/span.vala',
   'text/unibreak.vala',
   'text/width.vala',
+  'terminal/clock.vala',
   'terminal/event.vala',
   'terminal/headless.vala',
   'terminal/parser.vala',

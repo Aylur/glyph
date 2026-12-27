@@ -10,6 +10,10 @@ public class Glyph.Terminal : Object {
     private Device device;
     private uint flush_source = 0;
     private InputParser parser = new InputParser();
+    private FrameClock _frame_clock = new FrameClock();
+
+    // whether Glyph turned mode 2027 on, so it is turned off again in `leave()`
+    private bool enabled_graphemes = false;
 
     // how long to wait for the rest of an escape sequence before taking ESC as the Escape key
     private const uint ESCAPE_TIMEOUT_MS = 50;
@@ -82,9 +86,6 @@ public class Glyph.Terminal : Object {
      */
     public bool grapheme_clusters { get; private set; }
 
-    // whether Glyph turned mode 2027 on, so it is turned off again in `leave()`
-    private bool enabled_graphemes = false;
-
     /**
      * Name and version as reported through XTVERSION, such as `kitty(0.35.2)`.
      */
@@ -117,6 +118,13 @@ public class Glyph.Terminal : Object {
      * [method@Terminal.get_palette_color].
      */
     public signal void palette_changed();
+
+    /**
+     * Paces the frames drawn on this terminal and runs tick callbacks for animations.
+     */
+    public FrameClock frame_clock {
+        get { return _frame_clock; }
+    }
 
     public signal void resized();
 
