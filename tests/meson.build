@@ -3,6 +3,7 @@ tests = executable(
   'glyph-tests',
   sources + files(
     'main.vala',
+    'test-colors.vala',
     'test-editing.vala',
     'test-events.vala',
     'test-focus.vala',

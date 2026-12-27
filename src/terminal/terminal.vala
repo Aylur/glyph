@@ -80,6 +80,28 @@ public class Glyph.Terminal : Object {
      */
     public string? program { get; private set; }
 
+    /**
+     * How many colors the terminal shows, detected from `NO_COLOR`, `COLORTERM`,
+     * `TERM` and `TERM_PROGRAM`. Set it to override the detection.
+     */
+    public ColorProfile color_profile { get; set; default = ColorProfile.TRUE_COLOR; }
+
+    /**
+     * The default background color, as reported by the terminal.
+     */
+    public RgbColor? background_color { get; private set; }
+
+    /**
+     * The default foreground color, as reported by the terminal.
+     */
+    public RgbColor? foreground_color { get; private set; }
+
+    /**
+     * Whether the background is dark, which decides how an [class@AdaptiveColor]
+     * is drawn. Assumed true until the terminal reports its background.
+     */
+    public bool dark_background { get; private set; default = true; }
+
     public signal void resized();
 
     /**
@@ -120,6 +142,12 @@ public class Glyph.Terminal : Object {
 
     construct {
         device = new TtyDevice(this);
+        color_profile = detect_color_profile(
+            Environment.get_variable("NO_COLOR"),
+            Environment.get_variable("COLORTERM"),
+            Environment.get_variable("TERM"),
+            Environment.get_variable("TERM_PROGRAM")
+        );
     }
 
     // called by subclasses from their `construct` block
@@ -253,6 +281,17 @@ public class Glyph.Terminal : Object {
                 if (reply.mode == 2 && reply.value == 3)
                     grapheme_clusters = true;
                 break;
+            case InputParser.ReplyKind.COLOR:
+                var color = parse_color(reply.text);
+                if (color == null) break;
+                if (reply.mode == 10) {
+                    foreground_color = color;
+                } else {
+                    background_color = color;
+                    var luminance = 0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue;
+                    dark_background = luminance < 128;
+                }
+                break;
             case InputParser.ReplyKind.VERSION:
                 program = reply.text;
                 break;
@@ -262,6 +301,64 @@ public class Glyph.Terminal : Object {
                 detected = true;
                 break;
         }
+    }
+
+    internal static ColorProfile detect_color_profile(
+        string? no_color,
+        string? colorterm,
+        string? term,
+        string? term_program
+    ) {
+        // https://no-color.org: any value other than empty disables colors
+        if (no_color != null && no_color != "")
+            return ColorProfile.NO_COLOR;
+        if (term == "dumb") return ColorProfile.NO_COLOR;
+
+        if (colorterm == "truecolor" || colorterm == "24bit") return ColorProfile.TRUE_COLOR;
+
+        switch (term_program) {
+            case "iTerm.app":
+            case "WezTerm":
+            case "ghostty":
+            case "vscode":
+                return ColorProfile.TRUE_COLOR;
+            case "Apple_Terminal":
+                return ColorProfile.ANSI256;
+        }
+
+        if (term != null) {
+            string[] truecolor = {
+                "xterm-kitty",
+                "xterm-ghostty",
+                "wezterm",
+                "alacritty",
+                "foot",
+                "contour",
+            };
+            foreach (var name in truecolor) {
+                if (term.has_prefix(name)) return ColorProfile.TRUE_COLOR;
+            }
+            if (term.contains("256color")) return ColorProfile.ANSI256;
+        }
+        return ColorProfile.ANSI;
+    }
+
+    // `rgb:R/G/B` with 1 to 4 hex digits per channel, as used by OSC 10 and 11
+    internal static RgbColor? parse_color(string spec) {
+        if (!spec.has_prefix("rgb:")) return null;
+        var channels = spec.substring(4).split("/");
+        if (channels.length != 3) return null;
+
+        uint8 values[3];
+        for (int i = 0; i < 3; i++) {
+            var digits = channels[i];
+            if (digits.length < 1 || digits.length > 4) return null;
+            uint64 value;
+            if (!uint64.try_parse("0x" + digits, out value)) return null;
+            var max = (1 << (4 * digits.length)) - 1;
+            values[i] = (uint8)Math.round(value * 255.0 / max);
+        }
+        return new RgbColor(values[0], values[1], values[2]);
     }
 
     public override void dispose() {

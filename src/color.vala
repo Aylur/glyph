@@ -1,11 +1,131 @@
 /**
+ * How many colors a terminal can show. Colors are converted to the nearest
+ * one the profile has when drawn.
+ */
+public enum Glyph.ColorProfile {
+    /**
+     * No colors, only attributes such as bold, for example when `NO_COLOR` is set.
+     */
+    NO_COLOR,
+
+    /**
+     * The 16 colors of the terminal's theme.
+     */
+    ANSI,
+
+    /**
+     * The 256 color palette.
+     */
+    ANSI256,
+
+    /**
+     * 24-bit RGB colors.
+     */
+    TRUE_COLOR,
+}
+
+/**
  * A terminal color. Immutable; null where a color is accepted means the terminal's default.
  */
 public abstract class Glyph.Color : Object {
     public abstract bool equal(Color other);
 
+    // `dark` is whether the terminal background is dark
     [GIR (visible=false)]
-    internal abstract string sgr(bool background);
+    internal abstract string sgr(bool background, ColorProfile profile, bool dark);
+
+    // xterm's default colors for the first 16 palette slots, used to pick the nearest
+    // one since the actual colors depend on the user's theme
+    private const uint32[] ANSI_RGB = {
+        0x000000,
+        0xcd0000,
+        0x00cd00,
+        0xcdcd00,
+        0x0000ee,
+        0xcd00cd,
+        0x00cdcd,
+        0xe5e5e5,
+        0x7f7f7f,
+        0xff0000,
+        0x00ff00,
+        0xffff00,
+        0x5c5cff,
+        0xff00ff,
+        0x00ffff,
+        0xffffff,
+    };
+
+    private const int[] CUBE_LEVELS = { 0, 95, 135, 175, 215, 255 };
+
+    internal static void palette_rgb(int index, out int r, out int g, out int b) {
+        if (index < 16) {
+            r = (int)(ANSI_RGB[index] >> 16) & 0xff;
+            g = (int)(ANSI_RGB[index] >> 8) & 0xff;
+            b = (int)ANSI_RGB[index] & 0xff;
+        } else if (index < 232) {
+            var cube = index - 16;
+            r = CUBE_LEVELS[cube / 36];
+            g = CUBE_LEVELS[(cube / 6) % 6];
+            b = CUBE_LEVELS[cube % 6];
+        } else {
+            r = g = b = 8 + (index - 232) * 10;
+        }
+    }
+
+    private static int distance(int r1, int g1, int b1, int r2, int g2, int b2) {
+        return (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
+    }
+
+    private static int nearest_level(int value) {
+        var best = 0;
+        for (int i = 1; i < CUBE_LEVELS.length; i++) {
+            if ((value - CUBE_LEVELS[i]).abs() < (value - CUBE_LEVELS[best]).abs()) best = i;
+        }
+        return best;
+    }
+
+    // the nearest slot of the color cube or the gray ramp, leaving out the themed first 16
+    internal static int nearest_256(int r, int g, int b) {
+        var cube = 16 + nearest_level(r) * 36 + nearest_level(g) * 6 + nearest_level(b);
+        var gray = 232 + (((r + g + b) / 3 - 8 + 5) / 10).clamp(0, 23);
+
+        int cr, cg, cb, gr, gg, gb;
+        palette_rgb(cube, out cr, out cg, out cb);
+        palette_rgb(gray, out gr, out gg, out gb);
+        return distance(r, g, b, gr, gg, gb) < distance(r, g, b, cr, cg, cb) ? gray : cube;
+    }
+
+    internal static int nearest_16(int r, int g, int b) {
+        var best = 0;
+        var best_distance = int.MAX;
+        for (int i = 0; i < 16; i++) {
+            int pr, pg, pb;
+            palette_rgb(i, out pr, out pg, out pb);
+            var d = distance(r, g, b, pr, pg, pb);
+            if (d < best_distance) {
+                best = i;
+                best_distance = d;
+            }
+        }
+        return best;
+    }
+
+    internal static string index_sgr(int index, bool background, ColorProfile profile) {
+        switch (profile) {
+            case ColorProfile.NO_COLOR:
+                return background ? "49" : "39";
+            case ColorProfile.ANSI:
+                if (index >= 16) {
+                    int r, g, b;
+                    palette_rgb(index, out r, out g, out b);
+                    index = nearest_16(r, g, b);
+                }
+                var base_code = background ? 40 : 30;
+                return "%d".printf(index < 8 ? base_code + index : base_code + 60 + index - 8);
+            default:
+                return "%d;5;%d".printf(background ? 48 : 38, index);
+        }
+    }
 }
 
 public class Glyph.RgbColor : Color {
@@ -50,8 +170,17 @@ public class Glyph.RgbColor : Color {
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
     }
 
-    internal override string sgr(bool background) {
-        return "%d;2;%u;%u;%u".printf(background ? 48 : 38, red, green, blue);
+    internal override string sgr(bool background, ColorProfile profile, bool dark) {
+        switch (profile) {
+            case ColorProfile.TRUE_COLOR:
+                return "%d;2;%u;%u;%u".printf(background ? 48 : 38, red, green, blue);
+            case ColorProfile.ANSI256:
+                return index_sgr(nearest_256(red, green, blue), background, profile);
+            case ColorProfile.ANSI:
+                return index_sgr(nearest_16(red, green, blue), background, profile);
+            default:
+                return background ? "49" : "39";
+        }
     }
 }
 
@@ -75,8 +204,31 @@ public class Glyph.PaletteColor : Color {
         return palette != null && palette.index == index;
     }
 
-    internal override string sgr(bool background) {
-        return "%d;5;%u".printf(background ? 48 : 38, index);
+    internal override string sgr(bool background, ColorProfile profile, bool dark) {
+        return index_sgr(index, background, profile);
+    }
+}
+
+/**
+ * A color that depends on whether the terminal has a light or a dark
+ * background, see [property@Terminal:dark-background].
+ */
+public class Glyph.AdaptiveColor : Color {
+    public Color light { get; construct; }
+    public Color dark { get; construct; }
+
+    public AdaptiveColor(Color light, Color dark) {
+        Object(light: light, dark: dark);
+    }
+
+    public override bool equal(Color other) {
+        var adaptive = other as AdaptiveColor;
+        return adaptive != null && adaptive.light.equal(light) && adaptive.dark.equal(dark);
+    }
+
+    internal override string sgr(bool background, ColorProfile profile, bool dark) {
+        var color = dark ? this.dark : light;
+        return color?.sgr(background, profile, dark) ?? (background ? "49" : "39");
     }
 }
 

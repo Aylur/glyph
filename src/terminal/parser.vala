@@ -18,6 +18,7 @@ internal class Glyph.InputParser {
         MODE,
         VERSION,
         CURSOR_POSITION,
+        COLOR,
     }
 
     /**
@@ -249,7 +250,7 @@ internal class Glyph.InputParser {
         return 3;
     }
 
-    // OSC, DCS, APC, PM and SOS strings, of which only the XTVERSION reply is used
+    // OSC, DCS, APC, PM and SOS strings, of which only the XTVERSION and color replies are used
     private int skip_string(uint pos, bool force, GenericArray<Object> events) {
         for (var i = pos + 2; i < buffer.len; i++) {
             uint end;
@@ -261,14 +262,22 @@ internal class Glyph.InputParser {
                 continue;
             }
 
-            if (at(pos + 1) == 'P') {
-                var sb = new StringBuilder();
-                for (var j = pos + 2; j < i; j++) sb.append_c((char)at(j));
-                if (sb.str.has_prefix(">|")) {
-                    var reply = new Reply(ReplyKind.VERSION);
-                    reply.text = sb.str.substring(2).make_valid();
-                    events.add(reply);
-                }
+            var sb = new StringBuilder();
+            for (var j = pos + 2; j < i; j++) sb.append_c((char)at(j));
+            var content = sb.str.make_valid();
+
+            if (at(pos + 1) == 'P' && content.has_prefix(">|")) {
+                var reply = new Reply(ReplyKind.VERSION);
+                reply.text = content.substring(2);
+                events.add(reply);
+            } else if (
+                at(pos + 1) == ']' && (content.has_prefix("10;") || content.has_prefix("11;"))
+            ) {
+                // OSC 10 and 11: the foreground and background color
+                var reply = new Reply(ReplyKind.COLOR);
+                reply.mode = int.parse(content);
+                reply.text = content.substring(3);
+                events.add(reply);
             }
             return (int)(end - pos);
         }

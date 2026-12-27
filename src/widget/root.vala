@@ -103,6 +103,9 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.resized.connect(on_resized);
         // widths of graphemes change with the mode, so everything is measured and drawn again
         terminal.notify["grapheme-clusters"].connect(() => on_resized());
+        // every color is written again for the new profile or background
+        terminal.notify["color-profile"].connect(() => on_resized());
+        terminal.notify["dark-background"].connect(() => on_resized());
     }
 
     private void on_key(KeyEvent event) {
@@ -183,6 +186,8 @@ public abstract class Glyph.Root : Widget, Container {
             back.clear();
         }
         back.graphemes = terminal.grapheme_clusters;
+        back.profile = terminal.color_profile;
+        back.dark = terminal.dark_background;
         draw(new Canvas(back).sub(x, y, width, height));
 
         var sb = new StringBuilder("\x1b[?2026h");

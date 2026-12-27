@@ -35,6 +35,8 @@ string describe_event(Object event) {
                 return "reply:version:" + reply.text;
             case Glyph.InputParser.ReplyKind.CURSOR_POSITION:
                 return "reply:cursor:%d,%d".printf(reply.mode, reply.value);
+            case Glyph.InputParser.ReplyKind.COLOR:
+                return "reply:color:%d:%s".printf(reply.mode, reply.text);
         }
     }
     assert_not_reached();
@@ -130,7 +132,11 @@ void add_input_tests() {
 
     Test.add_func("/input/focus-and-replies", () => {
         assert_parses("\x1b[I\x1b[O", "focus:true focus:false");
-        assert_parses("\x1b]11;rgb:0000/0000/0000\x1b\\x", "x");
+        assert_parses("\x1b]11;rgb:0000/0000/0000\x1b\\x", "reply:color:11:rgb:0000/0000/0000 x");
+        assert_parses(
+            "\x1b]10;rgb:ff/80/00\x07\x1b]4;1;rgb:0/0/0\x07",
+            "reply:color:10:rgb:ff/80/00"
+        );
     });
 
     Test.add_func("/input/query-replies", () => {

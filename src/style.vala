@@ -41,11 +41,16 @@ public class Glyph.Style : Object {
     }
 
     // `Color.sgr` returns null for subclasses created through introspection, which cannot implement it
-    private static string color_sgr(Color? color, bool background) {
-        return color?.sgr(background) ?? (background ? "49" : "39");
+    private static string color_sgr(
+        Color? color,
+        bool background,
+        ColorProfile profile,
+        bool dark
+    ) {
+        return color?.sgr(background, profile, dark) ?? (background ? "49" : "39");
     }
 
-    internal static string sgr(Style? style) {
+    internal static string sgr(Style? style, ColorProfile profile, bool dark) {
         var attributes = style?.attributes ?? Attributes.NONE;
         var sb = new StringBuilder("\x1b[0");
         if (Attributes.BOLD in attributes) sb.append(";1");
@@ -56,9 +61,9 @@ public class Glyph.Style : Object {
         if (Attributes.REVERSE in attributes) sb.append(";7");
         if (Attributes.STRIKETHROUGH in attributes) sb.append(";9");
         sb.append_c(';');
-        sb.append(color_sgr(style?.fg, false));
+        sb.append(color_sgr(style?.fg, false, profile, dark));
         sb.append_c(';');
-        sb.append(color_sgr(style?.bg, true));
+        sb.append(color_sgr(style?.bg, true, profile, dark));
         sb.append_c('m');
         return sb.str;
     }
