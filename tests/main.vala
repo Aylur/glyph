@@ -6,5 +6,6 @@ void main(string[] args) {
     add_pick_tests();
     add_event_tests();
     add_focus_tests();
+    add_editing_tests();
     Test.run();
 }
