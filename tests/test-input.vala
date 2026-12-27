@@ -22,6 +22,19 @@ string describe_event(Object event) {
     if (event is Glyph.InputParser.Paste) return "paste:" + ((Glyph.InputParser.Paste)event).text;
     if (event is Glyph.InputParser.Focus)
         return "focus:" + ((Glyph.InputParser.Focus)event).focused.to_string();
+    if (event is Glyph.InputParser.Reply) {
+        var reply = (Glyph.InputParser.Reply)event;
+        switch (reply.kind) {
+            case Glyph.InputParser.ReplyKind.DEVICE_ATTRIBUTES:
+                return "reply:da";
+            case Glyph.InputParser.ReplyKind.KITTY_KEYBOARD:
+                return "reply:kitty:%d".printf(reply.value);
+            case Glyph.InputParser.ReplyKind.MODE:
+                return "reply:mode:%d:%d".printf(reply.mode, reply.value);
+            case Glyph.InputParser.ReplyKind.VERSION:
+                return "reply:version:" + reply.text;
+        }
+    }
     assert_not_reached();
 }
 
@@ -115,6 +128,17 @@ void add_input_tests() {
 
     Test.add_func("/input/focus-and-replies", () => {
         assert_parses("\x1b[I\x1b[O", "focus:true focus:false");
-        assert_parses("\x1b[?1u\x1b]11;rgb:0000/0000/0000\x1b\\x", "x");
+        assert_parses("\x1b]11;rgb:0000/0000/0000\x1b\\x", "x");
+    });
+
+    Test.add_func("/input/query-replies", () => {
+        assert_parses(
+            "\x1b[?1u\x1b[?2026;2$y\x1b[?2027;0$y",
+            "reply:kitty:1 reply:mode:2026:2 reply:mode:2027:0"
+        );
+        assert_parses(
+            "\x1bP>|kitty(0.35.2)\x1b\\\x1b[?62;22c",
+            "reply:version:kitty(0.35.2) reply:da"
+        );
     });
 }

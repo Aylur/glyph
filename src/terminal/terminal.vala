@@ -17,6 +17,16 @@ public class Glyph.Terminal : Object {
     // kitty keyboard protocol with "disambiguate escape codes", SGR mouse with any-event
     // tracking, bracketed paste and focus reporting; terminals ignore what they do not support
     private const string ENABLE_INPUT = "\x1b[>1u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
+    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027)
+    // and XTVERSION, followed by primary device attributes which every terminal answers, so its
+    // reply marks the end of detection
+    private const string QUERIES = "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q\x1b[c";
+
+    // how long to wait for the device attributes reply before giving up on detection
+    private const uint DETECTION_TIMEOUT_MS = 1000;
+
+    private uint detection_source = 0;
+
     private const string DISABLE_INPUT = "\x1b[?1004l\x1b[?2004l\x1b[?1006l\x1b[?1003l\x1b[?1000l\x1b[<u";
 
     public int columns { get; private set; default = 80; }
@@ -27,6 +37,32 @@ public class Glyph.Terminal : Object {
      * Whether the terminal window has focus, for terminals that report it.
      */
     public bool focused { get; private set; default = true; }
+
+    /**
+     * Whether capability detection finished, either because the terminal answered
+     * or it did not within a second. Capability properties are false until then.
+     */
+    public bool detected { get; private set; }
+
+    /**
+     * Whether the terminal implements the kitty keyboard protocol.
+     */
+    public bool kitty_keyboard { get; private set; }
+
+    /**
+     * Whether the terminal supports synchronized output (mode 2026).
+     */
+    public bool synchronized_output { get; private set; }
+
+    /**
+     * Whether the terminal can segment grapheme clusters (mode 2027).
+     */
+    public bool grapheme_clusters { get; private set; }
+
+    /**
+     * Name and version as reported through XTVERSION, such as `kitty(0.35.2)`.
+     */
+    public string? program { get; private set; }
 
     public signal void resized();
 
@@ -84,6 +120,15 @@ public class Glyph.Terminal : Object {
         device.open();
         active = true;
         write("\x1b[?1049h\x1b[?25l\x1b[2J" + ENABLE_INPUT);
+
+        if (!detected) {
+            write(QUERIES);
+            detection_source = Timeout.add(DETECTION_TIMEOUT_MS, () => {
+                detection_source = 0;
+                detected = true;
+                return Source.REMOVE;
+            });
+        }
     }
 
     /**
@@ -93,7 +138,8 @@ public class Glyph.Terminal : Object {
         if (!active) return;
 
         if (flush_source > 0) Source.remove(flush_source);
-        flush_source = 0;
+        if (detection_source > 0) Source.remove(detection_source);
+        flush_source = detection_source = 0;
         parser.reset();
 
         write(DISABLE_INPUT + "\x1b[0m\x1b[?25h\x1b[?1049l");
@@ -153,7 +199,31 @@ public class Glyph.Terminal : Object {
                 pasted(((InputParser.Paste)event).text);
             } else if (event is InputParser.Focus) {
                 focused = ((InputParser.Focus)event).focused;
+            } else if (event is InputParser.Reply) {
+                handle_reply((InputParser.Reply)event);
             }
+        }
+    }
+
+    private void handle_reply(InputParser.Reply reply) {
+        switch (reply.kind) {
+            case InputParser.ReplyKind.KITTY_KEYBOARD:
+                kitty_keyboard = true;
+                break;
+            case InputParser.ReplyKind.MODE:
+                // 1 set, 2 reset, 3 permanently set; 0 unknown and 4 permanently reset
+                var supported = reply.value >= 1 && reply.value <= 3;
+                if (reply.mode == 2026) synchronized_output = supported;
+                if (reply.mode == 2027) grapheme_clusters = supported;
+                break;
+            case InputParser.ReplyKind.VERSION:
+                program = reply.text;
+                break;
+            case InputParser.ReplyKind.DEVICE_ATTRIBUTES:
+                if (detection_source > 0) Source.remove(detection_source);
+                detection_source = 0;
+                detected = true;
+                break;
         }
     }
 

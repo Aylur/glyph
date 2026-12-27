@@ -12,6 +12,27 @@ internal class Glyph.InputParser {
         public bool focused;
     }
 
+    internal enum ReplyKind {
+        DEVICE_ATTRIBUTES,
+        KITTY_KEYBOARD,
+        MODE,
+        VERSION,
+    }
+
+    /**
+     * The terminal's answer to a query, see [method@Terminal.enter].
+     */
+    internal class Reply : Object {
+        public ReplyKind kind;
+        public int mode;
+        public int value;
+        public string text;
+
+        public Reply(ReplyKind kind) {
+            this.kind = kind;
+        }
+    }
+
     private const string PASTE_END = "\x1b[201~";
 
     private ByteArray buffer = new ByteArray();
@@ -227,11 +248,28 @@ internal class Glyph.InputParser {
         return 3;
     }
 
-    // OSC, DCS, APC, PM and SOS: replies to queries Glyph does not send yet, so they are dropped
+    // OSC, DCS, APC, PM and SOS strings, of which only the XTVERSION reply is used
     private int skip_string(uint pos, bool force, GenericArray<Object> events) {
         for (var i = pos + 2; i < buffer.len; i++) {
-            if (at(i) == 0x07) return (int)(i - pos + 1);
-            if (at(i) == 0x1b && i + 1 < buffer.len && at(i + 1) == '\\') return (int)(i - pos + 2);
+            uint end;
+            if (at(i) == 0x07) {
+                end = i + 1;
+            } else if (at(i) == 0x1b && i + 1 < buffer.len && at(i + 1) == '\\') {
+                end = i + 2;
+            } else {
+                continue;
+            }
+
+            if (at(pos + 1) == 'P') {
+                var sb = new StringBuilder();
+                for (var j = pos + 2; j < i; j++) sb.append_c((char)at(j));
+                if (sb.str.has_prefix(">|")) {
+                    var reply = new Reply(ReplyKind.VERSION);
+                    reply.text = sb.str.substring(2).make_valid();
+                    events.add(reply);
+                }
+            }
+            return (int)(end - pos);
         }
         return force ? give_up(pos, events) : 0;
     }
@@ -266,9 +304,12 @@ internal class Glyph.InputParser {
             return;
         }
 
-        // replies to queries such as device attributes or kitty keyboard flags
-        if (params.has_prefix("?") || params.has_prefix(">") || params.has_prefix("="))
+        if (params.has_prefix("?")) {
+            var reply = query_reply(params.substring(1), final);
+            if (reply != null) events.add(reply);
             return;
+        }
+        if (params.has_prefix(">") || params.has_prefix("=")) return;
 
         var fields = params.split(";");
         var number = field(fields, 0, 0, 1);
@@ -336,6 +377,29 @@ internal class Glyph.InputParser {
         }
 
         if (key != null) events.add(named(key, modifiers, action));
+    }
+
+    private static Reply? query_reply(string params, char final) {
+        switch (final) {
+            case 'c':
+                return new Reply(ReplyKind.DEVICE_ATTRIBUTES);
+            case 'u':
+                var reply = new Reply(ReplyKind.KITTY_KEYBOARD);
+                reply.value = int.parse(params);
+                return reply;
+            case 'y':
+                // DECRQM: CSI ? mode ; value $ y
+                if (!params.has_suffix("$"))
+                    return null;
+                var fields = params.substring(0, params.length - 1).split(";");
+                if (fields.length != 2) return null;
+                var reply = new Reply(ReplyKind.MODE);
+                reply.mode = int.parse(fields[0]);
+                reply.value = int.parse(fields[1]);
+                return reply;
+            default:
+                return null;
+        }
     }
 
     private static int field(string[] fields, int index, int sub, int fallback) {

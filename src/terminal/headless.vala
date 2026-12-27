@@ -88,13 +88,18 @@ internal class Glyph.HeadlessDevice : Device {
     private int cursor_x = 0;
     private int cursor_y = 0;
     private Style? style = null;
+    private uint reply_source = 0;
 
     public HeadlessDevice(Terminal terminal) {
         base(terminal);
     }
 
     public override void open() throws TerminalError {}
-    public override void close() {}
+
+    public override void close() {
+        if (reply_source > 0) Source.remove(reply_source);
+        reply_source = 0;
+    }
 
     // Understands the subset of escape sequences Glyph writes: cursor
     // positioning, clearing the screen and SGR. Everything else is ignored.
@@ -152,6 +157,17 @@ internal class Glyph.HeadlessDevice : Device {
                 break;
             case 'm':
                 sgr(fields);
+                break;
+            case 'c':
+                // answer primary device attributes like a terminal without any optional
+                // capability, so capability detection finishes; replies arrive asynchronously
+                if (reply_source == 0) {
+                    reply_source = Idle.add(() => {
+                        reply_source = 0;
+                        terminal.receive("\x1b[?62c".data, true);
+                        return Source.REMOVE;
+                    });
+                }
                 break;
         }
     }

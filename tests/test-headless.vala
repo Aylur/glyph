@@ -87,6 +87,21 @@ void add_headless_tests() {
         window.close();
     });
 
+    Test.add_func("/headless/detection", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 1);
+        var window = present(terminal, new Glyph.Text(""));
+        assert_true(terminal.detected);
+        assert_false(terminal.kitty_keyboard);
+        assert_null(terminal.program);
+
+        terminal.send("\x1b[?1u\x1b[?2026;2$y\x1bP>|test(1.0)\x1b\\");
+        assert_true(terminal.kitty_keyboard);
+        assert_true(terminal.synchronized_output);
+        assert_false(terminal.grapheme_clusters);
+        assert_cmpstr(terminal.program, CompareOperator.EQ, "test(1.0)");
+        window.close();
+    });
+
     Test.add_func("/headless/input", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         string[] keys = {};
