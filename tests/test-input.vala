@@ -36,6 +36,7 @@ string describe_event(Object event) {
             case Glyph.InputParser.ReplyKind.CURSOR_POSITION:
                 return "reply:cursor:%d,%d".printf(reply.mode, reply.value);
             case Glyph.InputParser.ReplyKind.COLOR:
+                if (reply.mode == 4) return "reply:palette:%d:%s".printf(reply.value, reply.text);
                 return "reply:color:%d:%s".printf(reply.mode, reply.text);
         }
     }
@@ -135,7 +136,7 @@ void add_input_tests() {
         assert_parses("\x1b]11;rgb:0000/0000/0000\x1b\\x", "reply:color:11:rgb:0000/0000/0000 x");
         assert_parses(
             "\x1b]10;rgb:ff/80/00\x07\x1b]4;1;rgb:0/0/0\x07",
-            "reply:color:10:rgb:ff/80/00"
+            "reply:color:10:rgb:ff/80/00 reply:palette:1:rgb:0/0/0"
         );
     });
 

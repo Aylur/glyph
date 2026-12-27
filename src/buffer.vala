@@ -21,8 +21,8 @@ namespace Glyph {
 
         // whether the terminal segments grapheme clusters (mode 2027), which decides cell widths
         public bool graphemes;
-        public ColorProfile profile = ColorProfile.TRUE_COLOR;
-        public bool dark = true;
+        // decides how colors are written
+        public unowned Terminal? terminal;
 
         public Buffer(int width, int height) {
             resize(width, height);
@@ -71,7 +71,7 @@ namespace Glyph {
                         move_cursor(sb, x, y);
                     }
                     if (!style_written || !Style.same(cell.style, current_style)) {
-                        sb.append(Style.sgr(cell.style, profile, dark));
+                        sb.append(Style.sgr(cell.style, terminal));
                         current_style = cell.style;
                         style_written = true;
                     }

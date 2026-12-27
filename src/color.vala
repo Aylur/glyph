@@ -30,9 +30,9 @@ public enum Glyph.ColorProfile {
 public abstract class Glyph.Color : Object {
     public abstract bool equal(Color other);
 
-    // `dark` is whether the terminal background is dark
+    // the terminal decides how the color is written: its color profile, background and palette
     [GIR (visible=false)]
-    internal abstract string sgr(bool background, ColorProfile profile, bool dark);
+    internal abstract string sgr(bool background, Terminal terminal);
 
     // xterm's default colors for the first 16 palette slots, used to pick the nearest
     // one since the actual colors depend on the user's theme
@@ -95,12 +95,20 @@ public abstract class Glyph.Color : Object {
         return distance(r, g, b, gr, gg, gb) < distance(r, g, b, cr, cg, cb) ? gray : cube;
     }
 
-    internal static int nearest_16(int r, int g, int b) {
+    // reported theme colors are used where known, xterm's defaults elsewhere
+    internal static int nearest_16(int r, int g, int b, Terminal terminal) {
         var best = 0;
         var best_distance = int.MAX;
         for (int i = 0; i < 16; i++) {
             int pr, pg, pb;
-            palette_rgb(i, out pr, out pg, out pb);
+            var reported = terminal.get_palette_color(i);
+            if (reported != null) {
+                pr = reported.red;
+                pg = reported.green;
+                pb = reported.blue;
+            } else {
+                palette_rgb(i, out pr, out pg, out pb);
+            }
             var d = distance(r, g, b, pr, pg, pb);
             if (d < best_distance) {
                 best = i;
@@ -110,15 +118,15 @@ public abstract class Glyph.Color : Object {
         return best;
     }
 
-    internal static string index_sgr(int index, bool background, ColorProfile profile) {
-        switch (profile) {
+    internal static string index_sgr(int index, bool background, Terminal terminal) {
+        switch (terminal.color_profile) {
             case ColorProfile.NO_COLOR:
                 return background ? "49" : "39";
             case ColorProfile.ANSI:
                 if (index >= 16) {
                     int r, g, b;
                     palette_rgb(index, out r, out g, out b);
-                    index = nearest_16(r, g, b);
+                    index = nearest_16(r, g, b, terminal);
                 }
                 var base_code = background ? 40 : 30;
                 return "%d".printf(index < 8 ? base_code + index : base_code + 60 + index - 8);
@@ -170,14 +178,14 @@ public class Glyph.RgbColor : Color {
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
     }
 
-    internal override string sgr(bool background, ColorProfile profile, bool dark) {
-        switch (profile) {
+    internal override string sgr(bool background, Terminal terminal) {
+        switch (terminal.color_profile) {
             case ColorProfile.TRUE_COLOR:
                 return "%d;2;%u;%u;%u".printf(background ? 48 : 38, red, green, blue);
             case ColorProfile.ANSI256:
-                return index_sgr(nearest_256(red, green, blue), background, profile);
+                return index_sgr(nearest_256(red, green, blue), background, terminal);
             case ColorProfile.ANSI:
-                return index_sgr(nearest_16(red, green, blue), background, profile);
+                return index_sgr(nearest_16(red, green, blue, terminal), background, terminal);
             default:
                 return background ? "49" : "39";
         }
@@ -204,8 +212,8 @@ public class Glyph.PaletteColor : Color {
         return palette != null && palette.index == index;
     }
 
-    internal override string sgr(bool background, ColorProfile profile, bool dark) {
-        return index_sgr(index, background, profile);
+    internal override string sgr(bool background, Terminal terminal) {
+        return index_sgr(index, background, terminal);
     }
 }
 
@@ -226,9 +234,9 @@ public class Glyph.AdaptiveColor : Color {
         return adaptive != null && adaptive.light.equal(light) && adaptive.dark.equal(dark);
     }
 
-    internal override string sgr(bool background, ColorProfile profile, bool dark) {
-        var color = dark ? this.dark : light;
-        return color?.sgr(background, profile, dark) ?? (background ? "49" : "39");
+    internal override string sgr(bool background, Terminal terminal) {
+        var color = terminal.dark_background ? dark : light;
+        return color?.sgr(background, terminal) ?? (background ? "49" : "39");
     }
 }
 

@@ -278,6 +278,16 @@ internal class Glyph.InputParser {
                 reply.mode = int.parse(content);
                 reply.text = content.substring(3);
                 events.add(reply);
+            } else if (at(pos + 1) == ']' && content.has_prefix("4;")) {
+                // OSC 4: a palette color, `4;index;color`
+                var fields = content.split(";", 3);
+                if (fields.length == 3) {
+                    var reply = new Reply(ReplyKind.COLOR);
+                    reply.mode = 4;
+                    reply.value = int.parse(fields[1]);
+                    reply.text = fields[2];
+                    events.add(reply);
+                }
             }
             return (int)(end - pos);
         }

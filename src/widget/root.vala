@@ -108,6 +108,7 @@ public abstract class Glyph.Root : Widget, Container {
         terminal.notify["dark-background"].connect(() => on_resized());
         // the grapheme probe may have drawn over the frame on screen
         terminal.notify["detected"].connect(() => on_resized());
+        terminal.palette_changed.connect(on_resized);
     }
 
     private void on_key(KeyEvent event) {
@@ -188,8 +189,7 @@ public abstract class Glyph.Root : Widget, Container {
             back.clear();
         }
         back.graphemes = terminal.grapheme_clusters;
-        back.profile = terminal.color_profile;
-        back.dark = terminal.dark_background;
+        back.terminal = terminal;
         draw(new Canvas(back).sub(x, y, width, height));
 
         var sb = new StringBuilder("\x1b[?2026h");

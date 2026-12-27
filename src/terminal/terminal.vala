@@ -19,10 +19,17 @@ public class Glyph.Terminal : Object {
     // ignore what they do not support
     private const string ENABLE_INPUT = "\x1b[>3u\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?2004h\x1b[?1004h";
 
-    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027)
-    // and XTVERSION, followed by primary device attributes which every terminal answers, so
-    // its reply marks the end
-    private const string QUERIES = "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q\x1b[c";
+    // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027),
+    // XTVERSION, and the foreground, background and 16 palette colors, followed by primary
+    // device attributes which every terminal answers, so its reply marks the end
+    private const string QUERIES =
+        "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q" +
+        "\x1b]10;?\x1b\\\x1b]11;?\x1b\\" +
+        "\x1b]4;0;?\x1b\\\x1b]4;1;?\x1b\\\x1b]4;2;?\x1b\\\x1b]4;3;?\x1b\\" +
+        "\x1b]4;4;?\x1b\\\x1b]4;5;?\x1b\\\x1b]4;6;?\x1b\\\x1b]4;7;?\x1b\\" +
+        "\x1b]4;8;?\x1b\\\x1b]4;9;?\x1b\\\x1b]4;10;?\x1b\\\x1b]4;11;?\x1b\\" +
+        "\x1b]4;12;?\x1b\\\x1b]4;13;?\x1b\\\x1b]4;14;?\x1b\\\x1b]4;15;?\x1b\\" +
+        "\x1b[c";
 
     // Terminals without mode 2027 may still cluster graphemes on their own, which only shows
     // in how far the cursor advances over 👨‍👩‍👧 (👨 U+200D 👩 U+200D 👧): 2 cells as a cluster
@@ -32,6 +39,9 @@ public class Glyph.Terminal : Object {
     private const string GRAPHEME_PROBE = "\x1b[2;1H" + "👨\u200d👩\u200d👧" + "\x1b[6n\x1b[2K\x1b[c";
 
     private bool probing = false;
+
+    // the 16 theme colors, null until the terminal reports them
+    private RgbColor?[] palette = new RgbColor?[16];
 
     // how long to wait for the device attributes reply before giving up on detection
     private const uint DETECTION_TIMEOUT_MS = 1000;
@@ -101,6 +111,12 @@ public class Glyph.Terminal : Object {
      * is drawn. Assumed true until the terminal reports its background.
      */
     public bool dark_background { get; private set; default = true; }
+
+    /**
+     * Emitted when the terminal reports one of its 16 theme colors, see
+     * [method@Terminal.get_palette_color].
+     */
+    public signal void palette_changed();
 
     public signal void resized();
 
@@ -285,7 +301,11 @@ public class Glyph.Terminal : Object {
             case InputParser.ReplyKind.COLOR:
                 var color = parse_color(reply.text);
                 if (color == null) break;
-                if (reply.mode == 10) {
+                if (reply.mode == 4) {
+                    if (reply.value < 0 || reply.value >= 16) break;
+                    palette[reply.value] = color;
+                    palette_changed();
+                } else if (reply.mode == 10) {
                     foreground_color = color;
                 } else {
                     background_color = color;
@@ -309,6 +329,14 @@ public class Glyph.Terminal : Object {
                 detected = true;
                 break;
         }
+    }
+
+    /**
+     * One of the 16 theme colors as the terminal reported it, null when it did not.
+     */
+    public RgbColor? get_palette_color(int index) {
+        if (index < 0 || index >= palette.length) return null;
+        return palette[index];
     }
 
     internal static ColorProfile detect_color_profile(
