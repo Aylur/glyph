@@ -78,13 +78,14 @@ public class Glyph.Box : Widget, Container {
         return orientation == Orientation.HORIZONTAL ? child.hexpand : child.vexpand;
     }
 
-    private int[] distribute(Widget[] children, int size) {
+    // `cross` is the size on the other axis, -1 if unknown
+    private int[] distribute(Widget[] children, int size, int cross) {
         var sizes = new int[children.length];
         var naturals = new int[children.length];
         var available = size - spacing * int.max(0, children.length - 1);
 
         for (int i = 0; i < children.length; i++) {
-            children[i].measure(orientation, -1, out sizes[i], out naturals[i]);
+            children[i].measure(orientation, cross, out sizes[i], out naturals[i]);
             available -= sizes[i];
         }
 
@@ -138,7 +139,7 @@ public class Glyph.Box : Widget, Container {
             return;
         }
 
-        int[]? sizes = for_size >= 0 ? distribute(children, for_size) : null;
+        int[]? sizes = for_size >= 0 ? distribute(children, for_size, -1) : null;
         for (int i = 0; i < children.length; i++) {
             int cmin, cnat;
             children[i].measure(measured, sizes != null ? sizes[i] : -1, out cmin, out cnat);
@@ -150,7 +151,7 @@ public class Glyph.Box : Widget, Container {
     protected override void allocate_content(int width, int height) {
         var children = visible_children();
         var horizontal = orientation == Orientation.HORIZONTAL;
-        var sizes = distribute(children, horizontal ? width : height);
+        var sizes = distribute(children, horizontal ? width : height, horizontal ? height : width);
 
         int pos = 0;
         for (int i = 0; i < children.length; i++) {

@@ -1,3 +1,24 @@
+public enum Glyph.Align {
+    /**
+     * Take all the space given.
+     */
+    FILL,
+    START,
+    CENTER,
+    END;
+
+    internal int offset(int extra) {
+        switch (this) {
+            case CENTER:
+                return extra / 2;
+            case END:
+                return extra;
+            default:
+                return 0;
+        }
+    }
+}
+
 public abstract class Glyph.Widget : Object {
     private unowned Container? _parent;
 
@@ -39,6 +60,16 @@ public abstract class Glyph.Widget : Object {
 
     public bool hexpand { get; set; }
     public bool vexpand { get; set; }
+
+    /**
+     * How the widget is placed horizontally when it is given more width than it needs.
+     */
+    public Align halign { get; set; default = Align.FILL; }
+
+    /**
+     * How the widget is placed vertically when it is given more height than it needs.
+     */
+    public Align valign { get; set; default = Align.FILL; }
     public bool visible { get; set; default = true; }
 
     /**
@@ -77,6 +108,8 @@ public abstract class Glyph.Widget : Object {
                 case "height-request":
                 case "hexpand":
                 case "vexpand":
+                case "halign":
+                case "valign":
                 case "visible":
                     queue_resize();
                     break;
@@ -85,8 +118,12 @@ public abstract class Glyph.Widget : Object {
     }
 
     private int box_extra(Orientation orientation) {
+        return _margin.along(orientation) + border_and_padding(orientation);
+    }
+
+    private int border_and_padding(Orientation orientation) {
         var borders = border == null ? 0 : 2;
-        return _margin.along(orientation) + borders + _padding.along(orientation);
+        return borders + _padding.along(orientation);
     }
 
     /**
@@ -119,16 +156,40 @@ public abstract class Glyph.Widget : Object {
 
     /**
      * Assigns the margin box of this widget relative to its parent's content box.
+     * Unless [property@Widget:halign] and [property@Widget:valign] are
+     * [enum@Glyph.Align.FILL], the widget takes its natural size within it.
      */
     public void allocate(int x, int y, int width, int height) {
-        this.x = x + margin.left;
-        this.y = y + margin.top;
-        this.width = int.max(0, width - margin.horizontal());
-        this.height = int.max(0, height - margin.vertical());
+        var available_width = int.max(0, width - margin.horizontal());
+        var available_height = int.max(0, height - margin.vertical());
+
+        var border_width = available_width;
+        if (halign != Align.FILL) {
+            int minimum, natural;
+            measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+            border_width = int.min(available_width, natural - margin.horizontal());
+        }
+
+        var border_height = available_height;
+        if (valign != Align.FILL) {
+            int minimum, natural;
+            measure(
+                Orientation.VERTICAL,
+                border_width + margin.horizontal(),
+                out minimum,
+                out natural
+            );
+            border_height = int.min(available_height, natural - margin.vertical());
+        }
+
+        this.x = x + margin.left + halign.offset(available_width - border_width);
+        this.y = y + margin.top + valign.offset(available_height - border_height);
+        this.width = border_width;
+        this.height = border_height;
 
         allocate_content(
-            int.max(0, width - box_extra(Orientation.HORIZONTAL)),
-            int.max(0, height - box_extra(Orientation.VERTICAL))
+            int.max(0, border_width - border_and_padding(Orientation.HORIZONTAL)),
+            int.max(0, border_height - border_and_padding(Orientation.VERTICAL))
         );
     }
 

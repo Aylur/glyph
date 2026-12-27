@@ -13,7 +13,7 @@ public enum Glyph.Modifiers {
 
 /**
  * Keys without a character. Keys that produce a character are
- * [enum@Key.CHARACTER] with the character in [property@KeyEvent:codepoint].
+ * [enum@Glyph.Key.CHARACTER] with the character in [property@KeyEvent:codepoint].
  */
 public enum Glyph.Key {
     CHARACTER,
@@ -61,7 +61,7 @@ public class Glyph.KeyEvent : Object {
     public Key key { get; construct; }
 
     /**
-     * The character of a [enum@Key.CHARACTER] key, 0 otherwise. Control
+     * The character of a [enum@Glyph.Key.CHARACTER] key, 0 otherwise. Control
      * characters are reported as their letter with [flags@Modifiers.CTRL].
      */
     public uint codepoint { get; construct; }
