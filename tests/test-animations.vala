@@ -1,6 +1,9 @@
 Glyph.TimedAnimation timed(Glyph.FrameClock clock, uint duration, Log values) {
-    var target = new Glyph.CallbackAnimationTarget((value) => values.add("%.1f".printf(value)));
-    return new Glyph.TimedAnimation(clock, 0, 10, duration, target);
+    var animation = new Glyph.TimedAnimation(clock, 0, 10, duration);
+    animation.notify["value"].connect((object, pspec) => {
+        values.add("%.1f".printf(((Glyph.Animation)object).value));
+    });
+    return animation;
 }
 
 void add_animation_tests() {
@@ -48,7 +51,7 @@ void add_animation_tests() {
         assert_true(animation.state == Glyph.AnimationState.FINISHED);
         assert_cmpfloat(animation.value, CompareOperator.EQ, 10);
         assert_cmpint(done, CompareOperator.EQ, 1);
-        // the callback saw every value, rising from start to end
+        // the handler saw every value, rising from start to end
         assert_cmpstr(values.entries[0], CompareOperator.EQ, "0.0");
         assert_cmpstr(values.entries[values.entries.length - 1], CompareOperator.EQ, "10.0");
         assert_cmpint(values.entries.length, CompareOperator.GT, 3);
@@ -113,19 +116,19 @@ void add_animation_tests() {
         assert_cmpfloat(animation.value, CompareOperator.EQ, 10);
     });
 
-    Test.add_func("/animations/replay-from-callback", () => {
+    Test.add_func("/animations/replay-from-handler", () => {
         var terminal = new Glyph.HeadlessTerminal(1, 1);
         var replayed = false;
         var animation = new Glyph.TimedAnimation(terminal.frame_clock, 0, 10, 20);
-        animation.target = new Glyph.CallbackAnimationTarget((value) => {
-            if (value < 10 || replayed) return;
+        animation.notify["value"].connect(() => {
+            if (animation.value < 10 || replayed) return;
             replayed = true;
             animation.play();
         });
         var done = 0;
         animation.done.connect(() => done++);
 
-        // played again from the callback of its last value, it is not finished yet
+        // played again from the handler of its last value, it is not finished yet
         animation.play();
         while (!replayed) MainContext.default().iteration(true);
         assert_true(animation.state == Glyph.AnimationState.PLAYING);

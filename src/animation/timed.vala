@@ -16,20 +16,8 @@ public class Glyph.TimedAnimation : Animation {
      */
     public CubicBezier? easing { get; set; }
 
-    public TimedAnimation(
-        FrameClock clock,
-        double value_from,
-        double value_to,
-        uint duration,
-        AnimationTarget? target = null
-    ) {
-        Object(
-            clock: clock,
-            value_from: value_from,
-            value_to: value_to,
-            duration: duration,
-            target: target
-        );
+    public TimedAnimation(FrameClock clock, double value_from, double value_to, uint duration) {
+        Object(clock: clock, value_from: value_from, value_to: value_to, duration: duration);
     }
 
     construct {

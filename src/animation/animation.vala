@@ -21,15 +21,14 @@ public abstract class Glyph.Animation : Object {
 
     public FrameClock clock { get; construct; }
 
-    /**
-     * What the value is applied to, null for nothing.
-     */
-    public AnimationTarget? target { get; set; }
-
     public AnimationState state {
         get { return _state; }
     }
 
+    /**
+     * The current value. Playing and resetting the animation notify about it
+     * even when it stays the same, so that its first value is always applied.
+     */
     public double value {
         get { return _value; }
     }
@@ -56,7 +55,7 @@ public abstract class Glyph.Animation : Object {
         stop_ticking();
         paused_at = 0;
         set_state(AnimationState.PLAYING);
-        set_value(calculate_value(0));
+        rewind();
         start_ticking();
     }
 
@@ -88,7 +87,12 @@ public abstract class Glyph.Animation : Object {
         stop_ticking();
         paused_at = 0;
         set_state(AnimationState.IDLE);
-        set_value(calculate_value(0));
+        rewind();
+    }
+
+    private void rewind() {
+        _value = calculate_value(0);
+        notify_property("value");
     }
 
     private void start_ticking() {
@@ -131,11 +135,9 @@ public abstract class Glyph.Animation : Object {
     }
 
     private void set_value(double value) {
-        if (_value != value) {
-            _value = value;
-            notify_property("value");
-        }
-        target?.set_value(value);
+        if (_value == value) return;
+        _value = value;
+        notify_property("value");
     }
 
     public override void dispose() {
