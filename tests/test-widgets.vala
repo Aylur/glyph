@@ -63,6 +63,74 @@ void add_widget_tests() {
         window.close();
     });
 
+    Test.add_func("/meter/value", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 1);
+        var meter = new Glyph.Meter(0.625);
+        var window = present(terminal, meter);
+        assert_screen(terminal, "██▌");
+
+        meter.value = 7;
+        settle();
+        assert_screen(terminal, "████");
+        meter.value = -1;
+        settle();
+        assert_screen(terminal, "");
+        meter.value = double.NAN;
+        settle();
+        assert_screen(terminal, "");
+
+        // other characters fill whole cells
+        meter.min_value = 10;
+        meter.max_value = 20;
+        meter.value = 16;
+        meter.fill = "#";
+        meter.track = "-";
+        settle();
+        assert_screen(terminal, "##--");
+        window.close();
+    });
+
+    Test.add_func("/meter/style-cell", () => {
+        var terminal = new Glyph.HeadlessTerminal(1, 4);
+        var red = new Glyph.PaletteColor(1);
+        var green = new Glyph.PaletteColor(2);
+        var blue = new Glyph.PaletteColor(4);
+        var meter = new Glyph.Meter(0.625);
+        meter.orientation = Glyph.Orientation.VERTICAL;
+        meter.style = new Glyph.Style(green);
+        meter.track_style = new Glyph.Style(null, blue);
+        meter.style_cell.connect((cell, length) => {
+            assert_cmpint(length, CompareOperator.EQ, 4);
+            return cell == 0 ? new Glyph.Style(red) : null;
+        });
+        var window = present(terminal, meter);
+
+        // counted from the bottom, with `style` where the handler returns null
+        assert_screen(terminal, "\n▄\n█\n█");
+        assert_true(terminal.get_style(0, 3).fg.equal(red));
+        assert_true(terminal.get_style(0, 2).fg.equal(green));
+        // the partial block is drawn on the track
+        assert_true(Glyph.Style.same(terminal.get_style(0, 1), new Glyph.Style(green, blue)));
+        window.close();
+    });
+
+    Test.add_func("/meter/label", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 1);
+        var green = new Glyph.PaletteColor(2);
+        var meter = new Glyph.Meter(0.5);
+        meter.style = new Glyph.Style(green);
+        var overlay = new Glyph.Overlay();
+        overlay.append(meter);
+        overlay.append(text_of("abcd"));
+        var window = present(terminal, overlay);
+
+        // the filled part goes on behind text laid over it
+        assert_screen(terminal, "abcd");
+        assert_true(terminal.get_style(1, 0).bg.equal(green));
+        assert_null(terminal.get_style(2, 0));
+        window.close();
+    });
+
     Test.add_func("/overlay/covers", () => {
         var terminal = new Glyph.HeadlessTerminal(8, 2);
         var blue = new Glyph.PaletteColor(4);

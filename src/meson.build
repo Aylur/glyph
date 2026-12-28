@@ -59,6 +59,7 @@ sources = [config] + files(
   'widget/editable.vala',
   'widget/inline.vala',
   'widget/input.vala',
+  'widget/meter.vala',
   'widget/overlay.vala',
   'widget/root.vala',
   'widget/separator.vala',
