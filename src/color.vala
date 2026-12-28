@@ -36,6 +36,12 @@ public abstract class Glyph.Color : Object {
     [GIR (visible=false)]
     internal abstract string sgr(int base_code, Terminal terminal);
 
+    // null when it is not known how the color looks
+    [GIR (visible=false)]
+    internal virtual RgbColor? to_rgb(Terminal? terminal) {
+        return null;
+    }
+
     // xterm's default colors for the first 16 palette slots, used to pick the nearest
     // one since the actual colors depend on the user's theme
     private const uint32[] ANSI_RGB = {
@@ -162,25 +168,64 @@ public class Glyph.RgbColor : Color {
     }
 
     /**
-     * Linear interpolation towards `other`: 0 returns this color, 1 returns `other`.
-     * `amount` is clamped to that range.
+     * A color between this one and `other`: 0 returns this color, 1 returns `other`.
+     * `amount` is clamped to that range. Colors are mixed in the OKLab color space,
+     * where even steps look even.
      */
     public RgbColor mix(RgbColor other, double amount) {
         var t = amount.clamp(0, 1);
+        double l1, a1, b1, l2, a2, b2;
+        to_oklab(out l1, out a1, out b1);
+        other.to_oklab(out l2, out a2, out b2);
+        return from_oklab(l1 + (l2 - l1) * t, a1 + (a2 - a1) * t, b1 + (b2 - b1) * t);
+    }
+
+    // the constants are from https://bottosson.github.io/posts/oklab/
+    private void to_oklab(out double l, out double a, out double b) {
+        var red = to_linear(this.red);
+        var green = to_linear(this.green);
+        var blue = to_linear(this.blue);
+
+        var lms_l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+        var lms_m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+        var lms_s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+
+        l = 0.2104542553 * lms_l + 0.7936177850 * lms_m - 0.0040720468 * lms_s;
+        a = 1.9779984951 * lms_l - 2.4285922050 * lms_m + 0.4505937099 * lms_s;
+        b = 0.0259040371 * lms_l + 0.7827717662 * lms_m - 0.8086757660 * lms_s;
+    }
+
+    private static RgbColor from_oklab(double l, double a, double b) {
+        var lms_l = Math.pow(l + 0.3963377774 * a + 0.2158037573 * b, 3);
+        var lms_m = Math.pow(l - 0.1055613458 * a - 0.0638541728 * b, 3);
+        var lms_s = Math.pow(l - 0.0894841775 * a - 1.2914855480 * b, 3);
+
         return new RgbColor(
-            mix_channel(red, other.red, t),
-            mix_channel(green, other.green, t),
-            mix_channel(blue, other.blue, t)
+            from_linear(4.0767416621 * lms_l - 3.3077115913 * lms_m + 0.2309699292 * lms_s),
+            from_linear(-1.2684380046 * lms_l + 2.6097574011 * lms_m - 0.3413193965 * lms_s),
+            from_linear(-0.0041960863 * lms_l - 0.7034186147 * lms_m + 1.7076147010 * lms_s)
         );
     }
 
-    private static uint8 mix_channel(uint8 from, uint8 to, double t) {
-        return (uint8)Math.round(from + ((int)to - (int)from) * t);
+    // channels are stored with the sRGB gamma curve, but light adds up without it
+    private static double to_linear(uint8 channel) {
+        var value = channel / 255.0;
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    // clamped, since not every OKLab color can be shown in sRGB
+    private static uint8 from_linear(double light) {
+        var value = light <= 0.0031308 ? light * 12.92 : 1.055 * Math.pow(light, 1 / 2.4) - 0.055;
+        return (uint8)Math.round(value.clamp(0, 1) * 255);
     }
 
     internal override bool equal(Color other) {
         var rgb = other as RgbColor;
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
+    }
+
+    internal override RgbColor? to_rgb(Terminal? terminal) {
+        return this;
     }
 
     internal override string sgr(int base_code, Terminal terminal) {
@@ -217,8 +262,97 @@ public class Glyph.PaletteColor : Color {
         return palette != null && palette.index == index;
     }
 
+    internal override RgbColor? to_rgb(Terminal? terminal) {
+        var reported = terminal?.get_palette_color(index);
+        if (reported != null) return reported;
+
+        int r, g, b;
+        palette_rgb(index, out r, out g, out b);
+        return new RgbColor((uint8)r, (uint8)g, (uint8)b);
+    }
+
     internal override string sgr(int base_code, Terminal terminal) {
         return index_sgr(index, base_code, terminal);
+    }
+}
+
+/**
+ * Colors blending into each other along a line at any angle.
+ *
+ * The gradient spans the whole [class@Canvas] it is drawn on: the content box of
+ * a widget, or its border box for a [class@Border].
+ */
+public class Glyph.GradientColor : Color {
+    private const double EPSILON = 1e-6;
+
+    private Color[] colors = {};
+
+    /**
+     * The direction in degrees, counterclockwise: 0 is from left to right, 45
+     * from the bottom left to the top right and 90 from bottom to top.
+     */
+    public double angle { get; construct; }
+
+    /**
+     * A gradient through `colors`, which are spaced evenly. Colors of the
+     * terminal's theme look like the terminal reported them.
+     */
+    public GradientColor(Color[] colors, double angle = 0) {
+        Object(angle: angle);
+        this.colors = colors;
+    }
+
+    // the color of the cell at `x`, `y` of an area of the given size
+    internal Color? at(int x, int y, int width, int height, Terminal? terminal) {
+        if (colors.length == 0) return null;
+
+        // in pixels, since cells are taller than wide and angles would look off
+        var cell_width = terminal?.cell_width ?? Terminal.DEFAULT_CELL_WIDTH;
+        var cell_height = terminal?.cell_height ?? Terminal.DEFAULT_CELL_HEIGHT;
+        var across = Math.cos(angle * Math.PI / 180) * cell_width;
+        var up = Math.sin(angle * Math.PI / 180) * cell_height;
+
+        // between the corners furthest apart in that direction, which get the first and last color
+        var length = (width - 1) * across.abs() + (height - 1) * up.abs();
+        var distance = (x - (width - 1) / 2.0) * across - (y - (height - 1) / 2.0) * up;
+        var amount = length > EPSILON ? (distance / length + 0.5).clamp(0, 1) : 0;
+
+        var position = amount * (colors.length - 1);
+        // sines and cosines are not exact
+        if ((position - Math.round(position)).abs() < EPSILON)
+            position = Math.round(position);
+        var index = (int)position;
+        // drawn as it is where nothing is mixed in, so that theme colors stay the terminal's own
+        if (position == index)
+            return plain(colors[index], terminal);
+
+        var from = colors[index].to_rgb(terminal);
+        var to = colors[index + 1].to_rgb(terminal);
+        return from != null && to != null ? from.mix(to, position - index) : from ?? to;
+    }
+
+    private static Color? plain(Color color, Terminal? terminal) {
+        return (color is GradientColor) ? color.to_rgb(terminal) : color;
+    }
+
+    internal override RgbColor? to_rgb(Terminal? terminal) {
+        return colors.length > 0 ? colors[0].to_rgb(terminal) : null;
+    }
+
+    internal override bool equal(Color other) {
+        var gradient = other as GradientColor;
+        if (gradient == null || gradient.angle != angle || gradient.colors.length != colors.length)
+            return false;
+
+        for (int i = 0; i < colors.length; i++) {
+            if (!colors[i].equal(gradient.colors[i])) return false;
+        }
+        return true;
+    }
+
+    // canvases draw the color of each cell instead
+    internal override string sgr(int base_code, Terminal terminal) {
+        return to_rgb(terminal)?.sgr(base_code, terminal) ?? "%d".printf(base_code + 1);
     }
 }
 

@@ -8,7 +8,111 @@ string sgr_of(Glyph.Color color, Glyph.ColorProfile profile, bool background = f
     return color.sgr(background ? 48 : 38, terminal_with(profile));
 }
 
+void assert_rgb(Glyph.Color? color, uint hex) {
+    assert_nonnull(color);
+    assert_true(color.equal(new Glyph.RgbColor.hex(hex)));
+}
+
 void add_color_tests() {
+    Test.add_func("/colors/mix", () => {
+        // even steps of lightness, and no gray between opposite colors
+        var black = new Glyph.RgbColor.hex(0x000000);
+        assert_rgb(black.mix(new Glyph.RgbColor.hex(0xffffff), 0.5), 0x636363);
+        var blue = new Glyph.RgbColor.hex(0x0000ff);
+        var yellow = new Glyph.RgbColor.hex(0xffff00);
+        assert_rgb(blue.mix(yellow, 0.5), 0x6cabc7);
+
+        assert_rgb(blue.mix(yellow, -1), 0x0000ff);
+        assert_rgb(blue.mix(yellow, 2), 0xffff00);
+    });
+
+    Test.add_func("/colors/gradient", () => {
+        var terminal = new Glyph.HeadlessTerminal(7, 5);
+        var gradient = new Glyph.GradientColor(
+            {
+                new Glyph.RgbColor.hex(0x000000),
+                new Glyph.RgbColor.hex(0x640000),
+                new Glyph.RgbColor.hex(0x640064),
+            }
+        );
+        var text = new Glyph.Text();
+        var span = new Glyph.Span();
+        span.content = "abcde";
+        span.style = new Glyph.Style(gradient);
+        text.append_span(span);
+        text.border = new Glyph.Border.single(new Glyph.Style(new Glyph.GradientColor(
+            { new Glyph.RgbColor.hex(0), new Glyph.RgbColor.hex(0xffffff) },
+            270
+        )));
+        var window = present(terminal, text);
+
+        // over the content box, and the border over all 5 rows
+        assert_rgb(terminal.get_style(1, 1).fg, 0x000000);
+        assert_rgb(terminal.get_style(2, 1).fg, 0x220000);
+        assert_rgb(terminal.get_style(3, 1).fg, 0x640000);
+        assert_rgb(terminal.get_style(5, 1).fg, 0x640064);
+        assert_rgb(terminal.get_style(0, 1).fg, 0x222222);
+        assert_rgb(terminal.get_style(6, 4).fg, 0xffffff);
+        window.close();
+    });
+
+    Test.add_func("/colors/gradient-scrolled", () => {
+        var terminal = new Glyph.HeadlessTerminal(1, 2);
+        var line = new Glyph.Separator(Glyph.Orientation.VERTICAL);
+        line.height_request = 5;
+        line.style = new Glyph.Style(new Glyph.GradientColor(
+            { new Glyph.RgbColor.hex(0), new Glyph.RgbColor.hex(0xffffff) },
+            270
+        ));
+        var viewport = new Glyph.Viewport();
+        viewport.child = line;
+        var window = present(terminal, viewport);
+        viewport.scroll_y = 2;
+        settle();
+        // stays with the widget rather than what is visible of it
+        assert_rgb(terminal.get_style(0, 0).fg, 0x636363);
+        assert_rgb(terminal.get_style(0, 1).fg, 0xaeaeae);
+        window.close();
+    });
+
+    Test.add_func("/colors/gradient-angle", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 3);
+        var text = new Glyph.Text();
+        var span = new Glyph.Span();
+        span.content = "aaaaa\nbbbbb\nccccc";
+        span.style = new Glyph.Style(new Glyph.GradientColor(
+            { new Glyph.RgbColor.hex(0), new Glyph.RgbColor.hex(0xffffff) },
+            45
+        ));
+        text.append_span(span);
+        var window = present(terminal, text);
+        assert_rgb(terminal.get_style(0, 2).fg, 0x000000);
+        assert_rgb(terminal.get_style(4, 0).fg, 0xffffff);
+        // 5 by 3 cells are a square of pixels from center to center
+        assert_rgb(terminal.get_style(0, 0).fg, 0x636363);
+        assert_rgb(terminal.get_style(2, 1).fg, 0x636363);
+        assert_rgb(terminal.get_style(4, 2).fg, 0x636363);
+        window.close();
+    });
+
+    Test.add_func("/colors/gradient-palette", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 1);
+        var line = new Glyph.Separator();
+        line.grapheme = " ";
+        line.style = new Glyph.Style(
+            null,
+            new Glyph.GradientColor({ new Glyph.PaletteColor(4), new Glyph.PaletteColor(2) })
+        );
+        var window = present(terminal, line);
+        terminal.send("\x1b]4;4;rgb:00/00/64\x1b\\\x1b]4;2;rgb:00/64/00\x1b\\");
+        settle();
+        // the ends stay theme colors, what is between them follows the reported ones
+        assert_true(terminal.get_style(0, 0).bg.equal(new Glyph.PaletteColor(4)));
+        assert_rgb(terminal.get_style(1, 0).bg, 0x004049);
+        assert_true(terminal.get_style(2, 0).bg.equal(new Glyph.PaletteColor(2)));
+        window.close();
+    });
+
     Test.add_func("/colors/downsampling", () => {
         var red = new Glyph.RgbColor(255, 0, 0);
         assert_cmpstr(
