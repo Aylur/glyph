@@ -163,6 +163,134 @@ void add_widget_tests() {
         window.close();
     });
 
+    Test.add_func("/viewport/scroll", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 3);
+        var viewport = new Glyph.Viewport();
+        viewport.child = column({ "1", "2", "3", "4", "5", "6", "7", "8" });
+        viewport.focusable = true;
+        var window = present(terminal, viewport);
+        viewport.grab_focus();
+        assert_screen(terminal, "1\n2\n3");
+        assert_cmpint(viewport.max_scroll_y, CompareOperator.EQ, 5);
+
+        terminal.send(mouse(65, 0, 0));
+        settle();
+        assert_screen(terminal, "4\n5\n6");
+        assert_true(((Glyph.Text)window.pick(0, 0)).get_spans()[0].content == "4");
+
+        // stops at the end, also when set past it
+        terminal.send(mouse(65, 0, 0));
+        settle();
+        assert_screen(terminal, "6\n7\n8");
+        terminal.send("\x1b[H");
+        viewport.scroll_y = int.MAX;
+        settle();
+        assert_screen(terminal, "6\n7\n8");
+        assert_cmpint(viewport.scroll_y, CompareOperator.EQ, 5);
+
+        terminal.send("\x1b[5~");
+        settle();
+        assert_screen(terminal, "4\n5\n6");
+
+        // printing shows all of it and leaves it where it was
+        assert_cmpstr(terminal.print(viewport), CompareOperator.EQ, "1\n2\n3\n4\n5\n6\n7\n8");
+        settle();
+        assert_screen(terminal, "4\n5\n6");
+
+        // content getting shorter scrolls back
+        viewport.child = column({ "a", "b", "c", "d" });
+        settle();
+        assert_screen(terminal, "b\nc\nd");
+        window.close();
+    });
+
+    Test.add_func("/viewport/horizontal", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 2);
+        var viewport = new Glyph.Viewport();
+        var text = wrapping_text("ab cd 日ef");
+        viewport.child = text;
+        var window = present(terminal, viewport);
+        assert_screen(terminal, "ab\ncd");
+
+        // no longer as narrow as the viewport, so the text does not wrap
+        viewport.hscroll = true;
+        settle();
+        assert_screen(terminal, "ab c\n");
+
+        // half of 日 is out of view, so none of it is drawn
+        viewport.scroll_x = 7;
+        settle();
+        assert_cmpint(viewport.scroll_x, CompareOperator.EQ, 6);
+        viewport.scroll_x = 3;
+        settle();
+        assert_screen(terminal, "cd\n");
+        window.close();
+    });
+
+    Test.add_func("/viewport/scroll-to", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 3);
+        var viewport = new Glyph.Viewport();
+        viewport.border = new Glyph.Border.single(null, Glyph.Sides.TOP);
+        var box = column({ "1", "2", "3" });
+        var first = new Glyph.Input("first");
+        var last = new Glyph.Input("last");
+        box.prepend(first);
+        box.append(last);
+        viewport.child = box;
+        var window = present(terminal, viewport);
+
+        int x, y;
+        first.grab_focus();
+        settle();
+        assert_true(terminal.get_cursor(out x, out y));
+        assert_cmpint(y, CompareOperator.EQ, 1);
+
+        // the cursor goes away with the input
+        terminal.send(mouse(65, 0, 1));
+        settle();
+        assert_screen(terminal, "──────\n3\nlast");
+        assert_false(terminal.get_cursor(out x, out y));
+
+        terminal.send(mouse(64, 0, 1));
+        last.grab_focus();
+        viewport.scroll_to(last);
+        settle();
+        assert_screen(terminal, "──────\n3\nlast");
+        assert_true(terminal.get_cursor(out x, out y));
+        assert_cmpint(y, CompareOperator.EQ, 2);
+
+        // before it was ever laid out
+        var added = text_of("added");
+        box.append(added);
+        viewport.scroll_to(added);
+        settle();
+        assert_screen(terminal, "──────\nlast\nadded");
+        window.close();
+    });
+
+    Test.add_func("/viewport/nested", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 2);
+        var inner = new Glyph.Viewport();
+        inner.hscroll = true;
+        inner.child = text_of("abcdef");
+        var box = column({ "1", "2", "3" });
+        box.prepend(inner);
+        var outer = new Glyph.Viewport();
+        outer.child = box;
+        var window = present(terminal, outer);
+        assert_screen(terminal, "abc\n1");
+
+        terminal.send(mouse(67, 0, 0));
+        settle();
+        assert_screen(terminal, "def\n1");
+
+        // the inner one has nothing to scroll this way, so the outer one does
+        terminal.send(mouse(65, 0, 0));
+        settle();
+        assert_screen(terminal, "2\n3");
+        window.close();
+    });
+
     Test.add_func("/spinner/spins", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 1);
         var spinner = new Glyph.Spinner({ "a", "bb" });

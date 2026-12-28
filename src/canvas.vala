@@ -41,6 +41,11 @@ public class Glyph.Canvas : Object {
         return canvas;
     }
 
+    // whether nothing drawn on it shows
+    internal bool is_clipped() {
+        return clip_width == 0 || clip_height == 0;
+    }
+
     private bool visible(int abs_x, int abs_y, int cell_width) {
         return (
             abs_x >= clip_x &&

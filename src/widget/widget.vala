@@ -170,6 +170,28 @@ public abstract class Glyph.Widget : Object, EventTarget {
 
         var root = get_root();
         if (root == null) return false;
+
+        // scrolled out of view
+        for (var parent = this.parent; parent != null; parent = ((Widget)parent).parent) {
+            var container = (Widget)parent;
+            translate_coordinates(
+                container,
+                content_x + cursor_x,
+                content_y + cursor_y,
+                out x,
+                out y
+            );
+            int inner_x, inner_y, inner_width, inner_height;
+            container.content_box(out inner_x, out inner_y, out inner_width, out inner_height);
+            if (
+                x < inner_x ||
+                y < inner_y ||
+                x >= inner_x + inner_width ||
+                y >= inner_y + inner_height
+            )
+                return false;
+        }
+
         translate_coordinates(root, content_x + cursor_x, content_y + cursor_y, out x, out y);
         return true;
     }
@@ -341,7 +363,8 @@ public abstract class Glyph.Widget : Object, EventTarget {
             critical("snapshot_child called on a widget that is not a child");
             return;
         }
-        child.draw(canvas.sub(child.x, child.y, child.width, child.height));
+        var border_box = canvas.sub(child.x, child.y, child.width, child.height);
+        if (!border_box.is_clipped()) child.draw(border_box);
     }
 
     internal void draw(Canvas border_box) {
@@ -448,6 +471,10 @@ public abstract class Glyph.Widget : Object, EventTarget {
 
     internal void set_printing(Terminal? terminal) {
         get_top().printing = terminal;
+    }
+
+    internal bool is_printing() {
+        return get_top().printing != null;
     }
 
     private unowned Widget get_top() {

@@ -66,6 +66,7 @@ sources = [config] + files(
   'widget/spinner.vala',
   'widget/static.vala',
   'widget/text.vala',
+  'widget/viewport.vala',
   'widget/widget.vala',
   'widget/window.vala',
   'border.vala',
