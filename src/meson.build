@@ -31,6 +31,7 @@ deps = pkgconfig_deps + [
 
 sources = [config] + files(
   'animation/animation.vala',
+  'application.vala',
   'animation/bezier.vala',
   'animation/timed.vala',
   'event/click.vala',

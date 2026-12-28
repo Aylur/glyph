@@ -13,5 +13,6 @@ void main(string[] args) {
     add_animation_tests();
     add_inline_tests();
     add_print_tests();
+    add_application_tests();
     Test.run();
 }

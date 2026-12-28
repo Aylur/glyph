@@ -42,7 +42,20 @@ public abstract class Glyph.Root : Widget, Container {
     private bool presented = false;
     private Widget? _focus_widget;
 
-    public Terminal terminal { get; construct; }
+    private Terminal _terminal;
+
+    /**
+     * The terminal to draw on, the one of [property@Root:application] when not set.
+     */
+    public Terminal terminal {
+        get { return _terminal; }
+        construct { _terminal = value; }
+    }
+
+    /**
+     * The application this root is part of, which runs while it is open.
+     */
+    public Application? application { get; construct; }
 
     /**
      * The widget key events are sent to, the root itself when null or when the
@@ -105,6 +118,7 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     construct {
+        if (_terminal == null && application != null) _terminal = application.terminal;
         dispatcher = new Dispatcher(this);
         terminal.key_pressed.connect(on_key);
         terminal.key_released.connect(on_key);
@@ -144,6 +158,7 @@ public abstract class Glyph.Root : Widget, Container {
             return;
         }
         if (presented) return;
+        application?.presenting(this);
         if (terminal.active)
             throw new TerminalError.FAILED("another root is presented on the terminal");
 
@@ -152,12 +167,19 @@ public abstract class Glyph.Root : Widget, Container {
         presented = true;
         full_redraw = true;
         schedule_frame(true);
+        application?.presented(this);
     }
 
     /**
      * Stops drawing and restores the terminal.
      */
     public void close() {
+        if (presented) terminal.leave();
+        application?.closed(this);
+    }
+
+    // stops drawing while the root stays open in its application
+    internal void suspend() {
         if (presented) terminal.leave();
     }
 
