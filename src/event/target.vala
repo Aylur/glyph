@@ -3,7 +3,7 @@
  * [class@Span]s inside a [class@Text].
  */
 public interface Glyph.EventTarget : Object {
-    public abstract EventController[] get_controllers();
+    public abstract List<EventController> get_controllers();
     public abstract void add_controller(EventController controller);
     public abstract void remove_controller(EventController controller);
 

@@ -45,8 +45,8 @@ public class Glyph.Span : Object, EventTarget {
         EventController.detach(controllers, controller);
     }
 
-    public EventController[] get_controllers() {
-        return controllers.data;
+    public List<EventController> get_controllers() {
+        return to_list<EventController>(controllers);
     }
 
     public EventTarget? get_event_parent() {

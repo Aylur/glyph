@@ -37,12 +37,9 @@ public class Glyph.Button : Widget, Container {
 
     public signal void clicked();
 
-    public Button() {
-        Object();
-    }
-
     construct {
         focusable = true;
+        layout_manager = new BinLayout();
 
         var click = new ClickController();
         click.button = MouseButton.LEFT;
@@ -62,7 +59,7 @@ public class Glyph.Button : Widget, Container {
         add_controller(keys);
     }
 
-    public void insert_child(Widget? after, Widget child) {
+    public void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
@@ -70,20 +67,10 @@ public class Glyph.Button : Widget, Container {
         if (_child == child) this.child = null;
     }
 
-    public Widget? get_first_child() {
-        return _child;
-    }
-
-    public Widget? get_last_child() {
-        return _child;
-    }
-
-    public Widget? get_next_child(Widget child) {
-        return null;
-    }
-
-    public Widget? get_prev_child(Widget child) {
-        return null;
+    public List<Widget> get_children() {
+        var children = new List<Widget>();
+        if (_child != null) children.append(_child);
+        return children;
     }
 
     private bool on_pressed(MouseEvent event, int x, int y) {
@@ -117,27 +104,6 @@ public class Glyph.Button : Widget, Container {
         if (event.action == KeyAction.PRESS)
             clicked();
         return true;
-    }
-
-    protected override void measure_content(
-        Orientation orientation,
-        int for_size,
-        out int minimum,
-        out int natural
-    ) {
-        if (_child != null) {
-            _child.measure(orientation, for_size, out minimum, out natural);
-        } else {
-            minimum = natural = 0;
-        }
-    }
-
-    protected override void allocate_content(int width, int height) {
-        _child?.allocate(0, 0, width, height);
-    }
-
-    protected override void snapshot(Canvas canvas) {
-        if (_child != null) snapshot_child(_child, canvas);
     }
 
     public override void dispose() {

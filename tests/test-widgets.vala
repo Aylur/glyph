@@ -10,6 +10,30 @@ Glyph.Button button_with(string label) {
 }
 
 void add_widget_tests() {
+    Test.add_func("/box/insert", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 1);
+        var box = new Glyph.Box();
+        var a = text_of("a");
+        var b = text_of("b");
+        box.insert_child(b);
+        box.insert_child(a, b);
+        box.insert_child(text_of("c"));
+        var window = present(terminal, box);
+        assert_screen(terminal, "abc");
+
+        // moves within the box, forwards, backwards and to the end
+        box.insert_child(a, box.get_children().last().data);
+        settle();
+        assert_screen(terminal, "bac");
+        box.insert_child(a, b);
+        settle();
+        assert_screen(terminal, "abc");
+        box.insert_child(a);
+        settle();
+        assert_screen(terminal, "bca");
+        window.close();
+    });
+
     Test.add_func("/button/mouse", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
         var button = button_with("ok");

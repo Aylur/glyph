@@ -97,12 +97,12 @@ void add_headless_tests() {
         box.append(text_of("a"));
         box.append(text_of("bbb"));
         box.append(text_of("c"));
-        box.get_first_child().hexpand = true;
+        box.get_children().nth_data(0).hexpand = true;
         var window = present(terminal, box);
 
         // 11 cells without the gaps, the ones left over go to the first children
         assert_screen(terminal, "a    bbb  c");
-        assert_cmpint(box.get_last_child().width, CompareOperator.EQ, 3);
+        assert_cmpint(box.get_children().last().data.width, CompareOperator.EQ, 3);
 
         // as wide as the widest child for each of them
         box.halign = Glyph.Align.START;
@@ -112,7 +112,7 @@ void add_headless_tests() {
 
         // hidden children get no share
         box.halign = Glyph.Align.FILL;
-        box.get_first_child().visible = false;
+        box.get_children().nth_data(0).visible = false;
         settle();
         assert_screen(terminal, "bbb    c");
         window.close();

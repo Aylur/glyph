@@ -53,6 +53,35 @@ public abstract class Glyph.Widget : Object, EventTarget {
     }
     public Border? border { get; set; }
 
+    private LayoutManager? _layout_manager;
+    // the settings of this widget in the layout of its parent
+    internal LayoutChild? layout_child;
+
+    /**
+     * Measures and places the children, instead of the widget doing so itself. A
+     * layout manager can only be set on one widget.
+     *
+     * Setting it on a widget that comes with one replaces its layout, so
+     * properties such as [property@Box:spacing] have no effect anymore.
+     */
+    [CCode (notify=false)]
+    public LayoutManager? layout_manager {
+        get { return _layout_manager; }
+        set {
+            if (_layout_manager == value) return;
+            if (value != null && value.widget != null) {
+                critical("layout_manager: already set on %s", value.widget.get_type().name());
+                return;
+            }
+
+            _layout_manager?.set_owner(null);
+            _layout_manager = value;
+            _layout_manager?.set_owner(this);
+            queue_resize();
+            notify_property("layout-manager");
+        }
+    }
+
     /**
      * Minimum width of the border box, -1 if unset.
      */
@@ -204,8 +233,8 @@ public abstract class Glyph.Widget : Object, EventTarget {
         EventController.detach(controllers, controller);
     }
 
-    public EventController[] get_controllers() {
-        return controllers.data;
+    public List<EventController> get_controllers() {
+        return to_list<EventController>(controllers);
     }
 
     public EventTarget? get_event_parent() {
@@ -228,10 +257,6 @@ public abstract class Glyph.Widget : Object, EventTarget {
         int local_x, local_y;
         translate_coordinates(picked, x, y, out local_x, out local_y);
         return picked.pick_target(local_x, local_y);
-    }
-
-    internal Widget? get_prev_sibling() {
-        return _parent?.get_prev_child(this);
     }
 
     construct {
@@ -284,7 +309,11 @@ public abstract class Glyph.Widget : Object, EventTarget {
         var opposite_extra = box_extra(orientation.opposite());
         var content_for_size = for_size < 0 ? -1 : int.max(0, for_size - opposite_extra);
 
-        measure_content(orientation, content_for_size, out minimum, out natural);
+        if (_layout_manager != null) {
+            _layout_manager.measure(this, orientation, content_for_size, out minimum, out natural);
+        } else {
+            measure_content(orientation, content_for_size, out minimum, out natural);
+        }
         minimum = int.max(0, minimum) + extra;
         natural = int.max(minimum, natural + extra);
 
@@ -329,14 +358,18 @@ public abstract class Glyph.Widget : Object, EventTarget {
         this.width = border_width;
         this.height = border_height;
 
-        allocate_content(
-            int.max(0, border_width - border_and_padding(Orientation.HORIZONTAL)),
-            int.max(0, border_height - border_and_padding(Orientation.VERTICAL))
-        );
+        var content_width = int.max(0, border_width - border_and_padding(Orientation.HORIZONTAL));
+        var content_height = int.max(0, border_height - border_and_padding(Orientation.VERTICAL));
+        if (_layout_manager != null) {
+            _layout_manager.allocate(this, content_width, content_height);
+        } else {
+            allocate_content(content_width, content_height);
+        }
     }
 
     /**
-     * Measures the content box, excluding margin, border and padding.
+     * Measures the content box, excluding margin, border and padding. Not used
+     * when there is a [property@Widget:layout-manager].
      */
     protected virtual void measure_content(
         Orientation orientation,
@@ -349,14 +382,20 @@ public abstract class Glyph.Widget : Object, EventTarget {
 
     /**
      * Lays out children inside a content box of the given size
-     * by calling [method@Widget.allocate] on each of them.
+     * by calling [method@Widget.allocate] on each of them. Not used when there is
+     * a [property@Widget:layout-manager].
      */
     protected virtual void allocate_content(int width, int height) {}
 
     /**
-     * Draws the content box.
+     * Draws the content box. Unless overridden, a [iface@Container] draws its
+     * children.
      */
-    protected virtual void snapshot(Canvas canvas) {}
+    protected virtual void snapshot(Canvas canvas) {
+        var container = this as Container;
+        if (container == null) return;
+        foreach (var child in container.get_children()) snapshot_child(child, canvas);
+    }
 
     protected void snapshot_child(Widget child, Canvas canvas) {
         if ((Widget?)child._parent != this) {
@@ -412,8 +451,9 @@ public abstract class Glyph.Widget : Object, EventTarget {
             return this;
         }
 
-        for (var child = container.get_last_child(); child !=
-        null; child = child.get_prev_sibling()) {
+        var children = container.get_children();
+        for (unowned List<Widget>? item = children.last(); item != null; item = item.prev) {
+            var child = item.data;
             var picked = child.pick(inner_x - child.x, inner_y - child.y);
             if (picked != null) return picked;
         }
@@ -502,5 +542,10 @@ public abstract class Glyph.Widget : Object, EventTarget {
      */
     public Root? get_root() {
         return get_top() as Root;
+    }
+
+    public override void dispose() {
+        layout_manager = null;
+        base.dispose();
     }
 }

@@ -1,0 +1,170 @@
+string bounds(Glyph.Widget widget) {
+    return "%d,%d %dx%d".printf(widget.x, widget.y, widget.width, widget.height);
+}
+
+// a box with `layout` holding a text for each of `labels`
+Glyph.Box laid_out(Glyph.LayoutManager layout, string[] labels) {
+    var box = new Glyph.Box();
+    box.layout_manager = layout;
+    foreach (var label in labels) box.append(text_of(label));
+    return box;
+}
+
+Glyph.Widget nth_child(Glyph.Box box, int index) {
+    return box.get_children().nth_data(index);
+}
+
+void attach(
+    Glyph.GridLayout grid,
+    Glyph.Widget child,
+    int column,
+    int row,
+    int column_span = 1,
+    int row_span = 1
+) {
+    var cell = (Glyph.GridLayoutChild)grid.get_layout_child(child);
+    cell.column = column;
+    cell.row = row;
+    cell.column_span = column_span;
+    cell.row_span = row_span;
+}
+
+void add_layout_tests() {
+    Test.add_func("/layout/center", () => {
+        var terminal = new Glyph.HeadlessTerminal(15, 1);
+        var layout = new Glyph.CenterLayout();
+        var box = laid_out(layout, { "a", "mid", "right", "unplaced" });
+        layout.start_widget = nth_child(box, 0);
+        layout.center_widget = nth_child(box, 1);
+        layout.end_widget = nth_child(box, 2);
+        nth_child(box, 3).visible = false;
+        var window = present(terminal, box);
+        assert_screen(terminal, "a     mid right");
+
+        // pushed off center by the end
+        terminal.resize(11, 1);
+        settle();
+        assert_screen(terminal, "a  midright");
+
+        layout.center_widget.hexpand = true;
+        terminal.resize(15, 1);
+        settle();
+        assert_cmpstr(bounds(layout.center_widget), CompareOperator.EQ, "5,0 5x1");
+
+        // no longer a child
+        box.remove(layout.end_widget);
+        settle();
+        assert_cmpstr(bounds(layout.center_widget), CompareOperator.EQ, "1,0 13x1");
+        window.close();
+    });
+
+    Test.add_func("/layout/fixed", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 4);
+        var layout = new Glyph.FixedLayout();
+        var box = laid_out(layout, { "one", "two" });
+        box.halign = Glyph.Align.START;
+        box.valign = Glyph.Align.START;
+        var first = (Glyph.FixedLayoutChild)layout.get_layout_child(nth_child(box, 0));
+        var second = (Glyph.FixedLayoutChild)layout.get_layout_child(nth_child(box, 1));
+        first.x = 4;
+        second.y = 2;
+        var window = present(terminal, box);
+        assert_screen(terminal, "    one\n\ntwo\n");
+        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 7x3");
+
+        second.x = 6;
+        second.y = 1;
+        settle();
+        assert_screen(terminal, "    one\n      two\n\n");
+        window.close();
+    });
+
+    Test.add_func("/layout/grid", () => {
+        var terminal = new Glyph.HeadlessTerminal(16, 5);
+        var grid = new Glyph.GridLayout();
+        grid.column_spacing = 1;
+        var box = laid_out(grid, { "a", "bbb", "cc", "d", "a wide one" });
+        attach(grid, nth_child(box, 0), 0, 0);
+        attach(grid, nth_child(box, 1), 1, 0);
+        attach(grid, nth_child(box, 2), 0, 1);
+        // columns 2 and 3 and row 2 are empty
+        attach(grid, nth_child(box, 3), 4, 1);
+        attach(grid, nth_child(box, 4), 0, 3, 2);
+        box.halign = Glyph.Align.START;
+        var window = present(terminal, box);
+        // the first two columns are widened evenly to 4 and 5 for the last child
+        assert_screen(terminal, "a    bbb\ncc         d\na wide one\n\n");
+        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 12x5");
+
+        // now only the column that expands is
+        nth_child(box, 1).hexpand = true;
+        box.halign = Glyph.Align.FILL;
+        settle();
+        assert_screen(terminal, "a  bbb\ncc             d\na wide one\n\n");
+        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "3,0 11x1");
+        assert_cmpstr(bounds(nth_child(box, 4)), CompareOperator.EQ, "0,2 14x1");
+        window.close();
+    });
+
+    Test.add_func("/layout/grid-homogeneous", () => {
+        var terminal = new Glyph.HeadlessTerminal(11, 4);
+        var grid = new Glyph.GridLayout();
+        grid.column_spacing = 1;
+        grid.column_homogeneous = true;
+        grid.row_homogeneous = true;
+        var box = laid_out(grid, { "a", "b", "one two three" });
+        attach(grid, nth_child(box, 0), -1, 0);
+        attach(grid, nth_child(box, 1), 0, 0);
+        attach(grid, nth_child(box, 2), 1, 0, 1, 2);
+        ((Glyph.Text)nth_child(box, 2)).wrap = true;
+        var window = present(terminal, box);
+        assert_cmpstr(bounds(nth_child(box, 0)), CompareOperator.EQ, "0,0 3x2");
+        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "4,0 3x2");
+        assert_cmpstr(bounds(nth_child(box, 2)), CompareOperator.EQ, "8,0 3x4");
+        // rows are measured for the width of the columns, where the last child takes 4 lines
+        int minimum, natural;
+        box.measure(Glyph.Orientation.VERTICAL, 11, out minimum, out natural);
+        assert_cmpint(natural, CompareOperator.EQ, 4);
+        window.close();
+    });
+
+    Test.add_func("/layout/overlay-measure", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 2);
+        var overlay = new Glyph.Overlay();
+        overlay.halign = Glyph.Align.START;
+        var label = text_of("label");
+        overlay.append(text_of("ab"));
+        overlay.append(label);
+        var window = present(terminal, overlay);
+        assert_cmpint(overlay.width, CompareOperator.EQ, 2);
+
+        var layout = (Glyph.OverlayLayout)overlay.layout_manager;
+        ((Glyph.OverlayLayoutChild)layout.get_layout_child(label)).measure = true;
+        settle();
+        assert_cmpint(overlay.width, CompareOperator.EQ, 5);
+        window.close();
+    });
+
+    Test.add_func("/layout/replace", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 2);
+        var box = laid_out(new Glyph.FixedLayout(), { "ab", "c" });
+        var child = nth_child(box, 1);
+        var fixed_layout = box.layout_manager;
+        ((Glyph.FixedLayoutChild)fixed_layout.get_layout_child(child)).x = 5;
+        var window = present(terminal, box);
+        assert_screen(terminal, "ab   c\n");
+
+        // settings belong to the layout they were made for
+        box.layout_manager = new Glyph.GridLayout();
+        attach((Glyph.GridLayout)box.layout_manager, child, 0, 1);
+        settle();
+        assert_screen(terminal, "ab\nc");
+
+        // free to be used by another widget
+        assert_null(fixed_layout.widget);
+        box.layout_manager = fixed_layout;
+        settle();
+        assert_screen(terminal, "cb\n");
+        window.close();
+    });
+}

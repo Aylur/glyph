@@ -169,8 +169,7 @@ internal class Glyph.Dispatcher {
 
         var container = widget as Container;
         if (container == null) return;
-        for (var child = container.get_first_child(); child !=
-        null; child = container.get_next_child(child)) {
+        foreach (var child in container.get_children()) {
             collect_focusable(child, chain);
         }
     }

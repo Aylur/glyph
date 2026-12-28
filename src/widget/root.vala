@@ -94,7 +94,7 @@ public abstract class Glyph.Root : Widget, Container {
         }
     }
 
-    public void insert_child(Widget? after, Widget child) {
+    public void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
@@ -102,24 +102,15 @@ public abstract class Glyph.Root : Widget, Container {
         if (_child == child) this.child = null;
     }
 
-    public Widget? get_first_child() {
-        return _child;
-    }
-
-    public Widget? get_last_child() {
-        return _child;
-    }
-
-    public Widget? get_next_child(Widget child) {
-        return null;
-    }
-
-    public Widget? get_prev_child(Widget child) {
-        return null;
+    public List<Widget> get_children() {
+        var children = new List<Widget>();
+        if (_child != null) children.append(_child);
+        return children;
     }
 
     construct {
         if (_terminal == null) _terminal = application?.terminal ?? new Terminal();
+        layout_manager = new BinLayout();
         dispatcher = new Dispatcher(this);
         terminal.key_pressed.connect(on_key);
         terminal.key_released.connect(on_key);
@@ -284,27 +275,6 @@ public abstract class Glyph.Root : Widget, Container {
         back = front;
         front = drawn;
         full_redraw = false;
-    }
-
-    protected override void allocate_content(int width, int height) {
-        _child?.allocate(0, 0, width, height);
-    }
-
-    protected override void snapshot(Canvas canvas) {
-        if (_child != null) snapshot_child(_child, canvas);
-    }
-
-    protected override void measure_content(
-        Orientation orientation,
-        int for_size,
-        out int minimum,
-        out int natural
-    ) {
-        if (_child != null) {
-            _child.measure(orientation, for_size, out minimum, out natural);
-        } else {
-            minimum = natural = 0;
-        }
     }
 
     public override void dispose() {

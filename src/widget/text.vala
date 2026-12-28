@@ -57,10 +57,6 @@ public class Glyph.Text : Widget {
      */
     public int max_width_chars { get; set; default = -1; }
 
-    public Text() {
-        Object();
-    }
-
     construct {
         notify.connect((pspec) => {
             switch (pspec.name) {

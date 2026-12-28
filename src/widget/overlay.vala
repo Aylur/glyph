@@ -9,25 +9,25 @@
 public class Glyph.Overlay : Widget, Container {
     private GenericArray<Widget> children = new GenericArray<Widget>();
 
-    public Overlay() {
-        Object();
+    construct {
+        layout_manager = new OverlayLayout();
     }
 
     /**
      * Adds `child` on top of the others.
      */
     public void append(Widget child) {
-        insert_child(get_last_child(), child);
+        insert_child(child);
     }
 
     public void remove(Widget child) {
         remove_child(child);
     }
 
-    public void insert_child(Widget? after, Widget child) {
-        if (child == after) return;
-        if (after != null && after.parent != this) {
-            critical("insert_child: `after` is not a child of this overlay");
+    public void insert_child(Widget child, Widget? before = null) {
+        if (child == before) return;
+        if (before != null && before.parent != this) {
+            critical("insert_child: `before` is not a child of this overlay");
             return;
         }
 
@@ -39,9 +39,9 @@ public class Glyph.Overlay : Widget, Container {
             child.parent?.remove_child(child);
         }
 
-        uint index = 0;
-        if (after != null) children.find(after, out index);
-        children.insert(after == null ? 0 : (int)index + 1, keep_alive);
+        uint index = children.length;
+        if (before != null) children.find(before, out index);
+        children.insert((int)index, keep_alive);
         keep_alive.parent = this;
         queue_resize();
     }
@@ -54,49 +54,8 @@ public class Glyph.Overlay : Widget, Container {
         children.remove(child);
     }
 
-    public Widget? get_first_child() {
-        return children.length > 0 ? children[0] : null;
-    }
-
-    public Widget? get_last_child() {
-        return children.length > 0 ? children[children.length - 1] : null;
-    }
-
-    public Widget? get_next_child(Widget child) {
-        uint index;
-        if (!children.find(child, out index) || index + 1 >= children.length) return null;
-        return children[index + 1];
-    }
-
-    public Widget? get_prev_child(Widget child) {
-        uint index;
-        if (!children.find(child, out index) || index == 0) return null;
-        return children[index - 1];
-    }
-
-    protected override void measure_content(
-        Orientation orientation,
-        int for_size,
-        out int minimum,
-        out int natural
-    ) {
-        if (children.length > 0) {
-            children[0].measure(orientation, for_size, out minimum, out natural);
-        } else {
-            minimum = natural = 0;
-        }
-    }
-
-    protected override void allocate_content(int width, int height) {
-        foreach (var child in children) {
-            if (child.visible) child.allocate(0, 0, width, height);
-        }
-    }
-
-    protected override void snapshot(Canvas canvas) {
-        foreach (var child in children) {
-            snapshot_child(child, canvas);
-        }
+    public List<Widget> get_children() {
+        return to_list<Widget>(children);
     }
 
     public override void dispose() {

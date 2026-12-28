@@ -67,7 +67,7 @@ void add_print_tests() {
         // a widget on screen prints at its natural size, for another terminal
         var narrow = new Glyph.HeadlessTerminal(4, 1);
         assert_cmpstr(narrow.print(box), CompareOperator.EQ, "+--+\n|on|\n|tw|\n+--+");
-        assert_cmpstr(terminal.print(box.get_first_child()), CompareOperator.EQ, "one");
+        assert_cmpstr(terminal.print(box.get_children().nth_data(0)), CompareOperator.EQ, "one");
 
         // and the frame is laid out again as it was
         settle();

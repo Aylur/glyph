@@ -84,10 +84,6 @@ public class Glyph.Viewport : Widget, Container {
         }
     }
 
-    public Viewport() {
-        Object();
-    }
-
     construct {
         notify["hscroll"].connect(() => queue_resize());
         notify["vscroll"].connect(() => queue_resize());
@@ -110,7 +106,7 @@ public class Glyph.Viewport : Widget, Container {
         queue_resize();
     }
 
-    public void insert_child(Widget? after, Widget child) {
+    public void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
@@ -118,20 +114,10 @@ public class Glyph.Viewport : Widget, Container {
         if (_child == child) this.child = null;
     }
 
-    public Widget? get_first_child() {
-        return _child;
-    }
-
-    public Widget? get_last_child() {
-        return _child;
-    }
-
-    public Widget? get_next_child(Widget child) {
-        return null;
-    }
-
-    public Widget? get_prev_child(Widget child) {
-        return null;
+    public List<Widget> get_children() {
+        var children = new List<Widget>();
+        if (_child != null) children.append(_child);
+        return children;
     }
 
     private bool update_scroll_x(int value) {
@@ -276,10 +262,6 @@ public class Glyph.Viewport : Widget, Container {
         if (position < scroll) return position;
         if (position + size > scroll + view) return int.min(position, position + size - view);
         return scroll;
-    }
-
-    protected override void snapshot(Canvas canvas) {
-        if (_child != null) snapshot_child(_child, canvas);
     }
 
     public override void dispose() {

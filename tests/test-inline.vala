@@ -39,8 +39,8 @@ void add_inline_tests() {
         settle();
         assert_screen(terminal, "$ run\none\ntwo\nthree\n");
 
-        box.remove_child(box.get_last_child());
-        box.remove_child(box.get_last_child());
+        box.remove_child(box.get_children().last().data);
+        box.remove_child(box.get_children().last().data);
         settle();
         assert_screen(terminal, "$ run\none\n\n\n");
 

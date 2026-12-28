@@ -11,6 +11,8 @@ NAMESPACES = {
     "glib": "http://www.gtk.org/introspection/glib/1.0",
 }
 
+LISTS = ("GLib.List", "GLib.SList")
+
 
 # valac fails on gi-docgen compliant markdown and gi-docgen removes valadoc's
 # ulink, so comments use the valadoc notation which is turned into markdown here
@@ -33,7 +35,9 @@ def fix_properties(root: ET.Element):
                 continue
 
             returned = getter.find("return-value", NAMESPACES)
-            is_array = prop.find("array", NAMESPACES) is not None
+            type = prop.find("type", NAMESPACES)
+            is_list = type is not None and type.get("name") in LISTS
+            is_array = is_list or prop.find("array", NAMESPACES) is not None
             is_nullable = returned is not None and returned.get("nullable") == "1"
             if is_array or is_nullable:
                 prop.set("getter", name)
