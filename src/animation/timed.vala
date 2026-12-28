@@ -21,10 +21,15 @@ public class Glyph.TimedAnimation : Animation {
         double value_from,
         double value_to,
         uint duration,
-        owned AnimationCallback? callback = null
+        AnimationTarget? target = null
     ) {
-        Object(clock: clock, value_from: value_from, value_to: value_to, duration: duration);
-        set_callback((owned)callback);
+        Object(
+            clock: clock,
+            value_from: value_from,
+            value_to: value_to,
+            duration: duration,
+            target: target
+        );
     }
 
     construct {

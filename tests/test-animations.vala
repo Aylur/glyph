@@ -1,7 +1,6 @@
 Glyph.TimedAnimation timed(Glyph.FrameClock clock, uint duration, Log values) {
-    return new Glyph.TimedAnimation(clock, 0, 10, duration, (animation) => {
-        values.add("%.1f".printf(animation.value));
-    });
+    var target = new Glyph.CallbackAnimationTarget((value) => values.add("%.1f".printf(value)));
+    return new Glyph.TimedAnimation(clock, 0, 10, duration, target);
 }
 
 void add_animation_tests() {
@@ -117,8 +116,9 @@ void add_animation_tests() {
     Test.add_func("/animations/replay-from-callback", () => {
         var terminal = new Glyph.HeadlessTerminal(1, 1);
         var replayed = false;
-        var animation = new Glyph.TimedAnimation(terminal.frame_clock, 0, 10, 20, (animation) => {
-            if (animation.value < 10 || replayed) return;
+        var animation = new Glyph.TimedAnimation(terminal.frame_clock, 0, 10, 20);
+        animation.target = new Glyph.CallbackAnimationTarget((value) => {
+            if (value < 10 || replayed) return;
             replayed = true;
             animation.play();
         });

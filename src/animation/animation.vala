@@ -6,16 +6,10 @@ public enum Glyph.AnimationState {
 }
 
 /**
- * Called with the animation whenever its value changes, see [method@Animation.set_callback].
- */
-public delegate void Glyph.AnimationCallback(Animation animation);
-
-/**
  * A value changing over time, driven by a [class@FrameClock]. Subclasses
  * decide how long it takes and which value it has at each point in time.
  */
 public abstract class Glyph.Animation : Object {
-    private AnimationCallback? callback;
     private uint tick_id = 0;
     // frame time the animation started at, adjusted for pauses; -1 until the first frame
     private int64 start_time = -1;
@@ -26,6 +20,11 @@ public abstract class Glyph.Animation : Object {
     private double _value = 0;
 
     public FrameClock clock { get; construct; }
+
+    /**
+     * What the value is applied to, null for nothing.
+     */
+    public AnimationTarget? target { get; set; }
 
     public AnimationState state {
         get { return _state; }
@@ -39,13 +38,6 @@ public abstract class Glyph.Animation : Object {
      * Emitted when the animation finished playing.
      */
     public signal void done();
-
-    /**
-     * Sets the function called whenever the value changes, null for none.
-     */
-    public void set_callback(owned AnimationCallback? callback) {
-        this.callback = (owned)callback;
-    }
 
     /**
      * How long the animation takes in milliseconds.
@@ -143,7 +135,7 @@ public abstract class Glyph.Animation : Object {
             _value = value;
             notify_property("value");
         }
-        if (callback != null) callback(this);
+        target?.set_value(value);
     }
 
     public override void dispose() {

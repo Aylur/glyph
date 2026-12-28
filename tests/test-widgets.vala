@@ -63,6 +63,38 @@ void add_widget_tests() {
         window.close();
     });
 
+    Test.add_func("/overlay/covers", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 2);
+        var blue = new Glyph.PaletteColor(4);
+        var red = new Glyph.PaletteColor(1);
+        var below = text_of("abcdef");
+        below.style = new Glyph.Style(null, blue);
+        var above = text_of("XY");
+        above.style = new Glyph.Style(red);
+        above.halign = Glyph.Align.END;
+        var tall = text_of("1\n2\n3");
+        tall.halign = Glyph.Align.START;
+
+        var overlay = new Glyph.Overlay();
+        overlay.halign = Glyph.Align.START;
+        overlay.valign = Glyph.Align.START;
+        overlay.append(below);
+        overlay.append(above);
+        overlay.append(tall);
+        var window = present(terminal, overlay);
+
+        // as large as the first child, which stays visible around the others
+        assert_screen(terminal, "1bcdXY\n");
+        assert_cmpint(overlay.height, CompareOperator.EQ, 1);
+
+        // text without a background keeps the one it covers
+        assert_true(Glyph.Style.same(terminal.get_style(4, 0), new Glyph.Style(red, blue)));
+
+        assert_true(window.pick(5, 0) == above);
+        assert_true(window.pick(2, 0) == below);
+        window.close();
+    });
+
     Test.add_func("/spinner/spins", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 1);
         var spinner = new Glyph.Spinner({ "a", "bb" });

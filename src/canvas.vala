@@ -70,8 +70,16 @@ public class Glyph.Canvas : Object {
         var abs_x = origin_x + x;
         var abs_y = origin_y + y;
         if (visible(abs_x, abs_y, width)) {
-            buffer.set(abs_x, abs_y, grapheme, width, style, link);
+            buffer.set(abs_x, abs_y, grapheme, width, over(abs_x, abs_y, style), link);
         }
+    }
+
+    // `style` with the background already drawn at the cell when it has none
+    private Style? over(int abs_x, int abs_y, Style? style) {
+        var below = buffer.cells[abs_y * buffer.width + abs_x].style?.bg;
+        if (below == null || style?.bg != null) return style;
+        if (style == null) return new Style(null, below);
+        return new Style(style.fg, below, style.attributes, style.underline, style.underline_color);
     }
 
     /**
