@@ -9,6 +9,7 @@ project(
     meson.project_source_root() / 'package.json',
     check: true,
   ).stdout().strip(),
+  license: 'LGPL-2.1-or-later',
   meson_version: '>= 0.62.0',
   default_options: [
     'warning_level=2',

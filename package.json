@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Gnim renderer for the Glyph TUI toolkit",
+  "license": "LGPL-2.1-or-later",
   "type": "module",
   "scripts": {
     "types": "gnim types -d ./dist/share/gir-1.0",

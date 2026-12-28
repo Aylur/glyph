@@ -35,6 +35,7 @@
           inherit version;
           description = "A TUI toolkit for the GObject ecosystem";
           authors = "Aylur";
+          license = "LGPL-2.1-or-later";
           dependencies = ["GObject-2.0"];
         };
 
@@ -68,6 +69,8 @@
           mkdir -p $out/share/doc/glyph
           mv ${girName}/* $out/share/doc/glyph
         '';
+
+        meta.license = pkgs.lib.licenses.lgpl21Plus;
       };
     });
 
