@@ -205,6 +205,14 @@ internal class Glyph.HeadlessDevice : Device {
                 continue;
             }
 
+            // kitty graphics, which are not interpreted
+            if (data[i] == 0x1b && i + 1 < data.length && data[i + 1] == '_') {
+                var end = data.index_of("\x1b\\", i);
+                if (end < 0) return;
+                i = end + 2;
+                continue;
+            }
+
             if (data[i] == 0x1b) {
                 if (i + 1 < data.length) escape(data[i + 1]);
                 i += 2;

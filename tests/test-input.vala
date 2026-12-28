@@ -35,6 +35,8 @@ string describe_event(Object event) {
                 return "reply:version:" + reply.text;
             case Glyph.InputParser.ReplyKind.CURSOR_POSITION:
                 return "reply:cursor:%d,%d".printf(reply.mode, reply.value);
+            case Glyph.InputParser.ReplyKind.GRAPHICS:
+                return "reply:graphics:" + reply.text;
             case Glyph.InputParser.ReplyKind.COLOR:
                 if (reply.mode == 4) return "reply:palette:%d:%s".printf(reply.value, reply.text);
                 return "reply:color:%d:%s".printf(reply.mode, reply.text);

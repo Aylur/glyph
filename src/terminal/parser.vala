@@ -19,6 +19,7 @@ internal class Glyph.InputParser {
         VERSION,
         CURSOR_POSITION,
         COLOR,
+        GRAPHICS,
     }
 
     /**
@@ -254,7 +255,8 @@ internal class Glyph.InputParser {
         return 3;
     }
 
-    // OSC, DCS, APC, PM and SOS strings, of which only the XTVERSION and color replies are used
+    // OSC, DCS, APC, PM and SOS strings, of which only the XTVERSION, color
+    // and kitty graphics replies are used
     private int skip_string(uint pos, bool force, GenericArray<Object> events) {
         for (var i = pos + 2; i < buffer.len; i++) {
             uint end;
@@ -281,6 +283,10 @@ internal class Glyph.InputParser {
                 var reply = new Reply(ReplyKind.COLOR);
                 reply.mode = int.parse(content);
                 reply.text = content.substring(3);
+                events.add(reply);
+            } else if (at(pos + 1) == '_' && content.has_prefix("G")) {
+                var reply = new Reply(ReplyKind.GRAPHICS);
+                reply.text = content.substring(1);
                 events.add(reply);
             } else if (at(pos + 1) == ']' && content.has_prefix("4;")) {
                 // OSC 4: a palette color, `4;index;color`

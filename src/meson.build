@@ -49,6 +49,7 @@ sources = [config] + files(
   'text/width.vala',
   'terminal/clock.vala',
   'terminal/event.vala',
+  'terminal/graphics.vala',
   'terminal/headless.vala',
   'terminal/parser.vala',
   'terminal/terminal.vala',
@@ -57,6 +58,7 @@ sources = [config] + files(
   'widget/button.vala',
   'widget/container.vala',
   'widget/editable.vala',
+  'widget/image.vala',
   'widget/inline.vala',
   'widget/input.vala',
   'widget/meter.vala',
@@ -75,6 +77,7 @@ sources = [config] + files(
   'color.vala',
   'edges.vala',
   'style.vala',
+  'texture.vala',
 )
 
 lib = library(

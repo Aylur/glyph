@@ -29,10 +29,12 @@ public class Glyph.Terminal : Object {
     private bool fullscreen = false;
 
     // kitty keyboard flags, DECRQM for synchronized output (2026) and grapheme clusters (2027),
-    // XTVERSION, and the foreground, background and 16 palette colors, followed by primary
-    // device attributes which every terminal answers, so its reply marks the end
+    // XTVERSION, images through Unicode placeholders in the kitty graphics protocol, and the
+    // foreground, background and 16 palette colors, followed by primary device attributes
+    // which every terminal answers, so its reply marks the end
     private const string QUERIES =
         "\x1b[?u\x1b[?2026$p\x1b[?2027$p\x1b[>0q" +
+        "\x1b_Ga=q,i=31,e=T,U=1\x1b\\" +
         "\x1b]10;?\x1b\\\x1b]11;?\x1b\\" +
         "\x1b]4;0;?\x1b\\\x1b]4;1;?\x1b\\\x1b]4;2;?\x1b\\\x1b]4;3;?\x1b\\" +
         "\x1b]4;4;?\x1b\\\x1b]4;5;?\x1b\\\x1b]4;6;?\x1b\\\x1b]4;7;?\x1b\\" +
@@ -49,6 +51,21 @@ public class Glyph.Terminal : Object {
         "\x1b" + "7\r" + "👨\u200d👩\u200d👧" + "\x1b[6n\r\x1b[2K\x1b" + "8\x1b[c";
 
     private bool probing = false;
+
+    // assumed when the terminal does not report its size in pixels
+    internal const double DEFAULT_CELL_WIDTH = 10;
+    internal const double DEFAULT_CELL_HEIGHT = 20;
+
+    // the size of a cell in pixels
+    internal double cell_width { get; private set; default = DEFAULT_CELL_WIDTH; }
+    internal double cell_height { get; private set; default = DEFAULT_CELL_HEIGHT; }
+
+    internal Graphics graphics { get; private set; }
+
+    // whether the alternate screen is shown
+    internal bool alternate {
+        get { return active && fullscreen; }
+    }
 
     // the 16 theme colors, null until the terminal reports them
     private RgbColor?[] palette = new RgbColor?[16];
@@ -91,6 +108,12 @@ public class Glyph.Terminal : Object {
      * same way.
      */
     public bool grapheme_clusters { get; private set; }
+
+    /**
+     * Whether the terminal shows images through Unicode placeholders of the kitty
+     * graphics protocol, which [class@Image] uses.
+     */
+    public bool kitty_graphics { get; private set; }
 
     /**
      * Name and version as reported through XTVERSION, such as `kitty(0.35.2)`.
@@ -171,6 +194,7 @@ public class Glyph.Terminal : Object {
     internal signal void pasted(string text);
 
     construct {
+        graphics = new Graphics(this);
         var tty = new TtyDevice(this);
         device = tty;
         // known before entering, for output that never enters, see `print()`
@@ -243,6 +267,11 @@ public class Glyph.Terminal : Object {
         if (!active) return;
 
         leaving();
+        if (fullscreen) {
+            graphics.clear();
+        } else {
+            graphics.forget();
+        }
         if (flush_source > 0) Source.remove(flush_source);
         if (detection_source > 0) Source.remove(detection_source);
         flush_source = detection_source = 0;
@@ -338,9 +367,20 @@ public class Glyph.Terminal : Object {
         device.write(data);
     }
 
-    internal void set_size(int columns, int rows) {
-        if (columns == this.columns && rows == this.rows) return;
+    // `width` and `height` are the size in pixels, 0 when not known
+    internal void set_size(int columns, int rows, int width = 0, int height = 0) {
+        var cell_width = width > 0 ? (double)width / columns : DEFAULT_CELL_WIDTH;
+        var cell_height = height > 0 ? (double)height / rows : DEFAULT_CELL_HEIGHT;
+        if (
+            columns == this.columns &&
+            rows == this.rows &&
+            cell_width == this.cell_width &&
+            cell_height == this.cell_height
+        )
+            return;
 
+        this.cell_width = cell_width;
+        this.cell_height = cell_height;
         this.columns = columns;
         this.rows = rows;
         resized();
@@ -434,6 +474,15 @@ public class Glyph.Terminal : Object {
                 break;
             case InputParser.ReplyKind.VERSION:
                 program = reply.text;
+                // versions that show placeholders but do not answer the query for them yet
+                if (program.has_prefix("kitty(") || program.has_prefix("ghostty"))
+                    kitty_graphics = true;
+                break;
+            case InputParser.ReplyKind.GRAPHICS:
+                // the keys the terminal supports are repeated: `i=31,e=T,U=1;OK`
+                var parts = reply.text.split(";", 2);
+                if (parts.length == 2 && parts[1] == "OK" && "U=1" in parts[0].split(","))
+                    kitty_graphics = true;
                 break;
             case InputParser.ReplyKind.DEVICE_ATTRIBUTES:
                 if (detected) break;

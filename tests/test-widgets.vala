@@ -1,3 +1,6 @@
+// U+10EEEE, which stands for a cell of an image in the kitty graphics protocol
+const string PLACEHOLDER = "\xf4\x8e\xbb\xae";
+
 Glyph.Button button_with(string label) {
     var button = new Glyph.Button();
     button.child = text_of(label);
@@ -129,6 +132,112 @@ void add_widget_tests() {
         assert_true(terminal.get_style(1, 0).bg.equal(green));
         assert_null(terminal.get_style(2, 0));
         window.close();
+    });
+
+    Test.add_func("/image/half-blocks", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 2);
+        var red = new Glyph.RgbColor(255, 0, 0);
+        var blue = new Glyph.RgbColor(0, 0, 255);
+        // 3x4 pixels with 2 pixels of padding after each row
+        uint8[] pixels = {};
+        string[] rows = { "rb.", "b..", "..r", "r.r" };
+        foreach (var row in rows) {
+            for (int i = 0; i < 3; i++) {
+                uint8 alpha = row[i] == '.' ? 0 : 255;
+                pixels += row[i] == 'r' ? 255 : 0;
+                pixels += 0;
+                pixels += row[i] == 'b' ? 255 : 0;
+                pixels += alpha;
+            }
+            for (int i = 0; i < 8; i++) pixels += 9;
+        }
+        var image = new Glyph.Image(new Glyph.Texture(new Bytes(pixels), 3, 4, 20));
+        // cells are twice as tall as wide, so 3x4 pixels are 3x2 cells when scaled up
+        var window = present(terminal, image);
+
+        assert_screen(terminal, " ▀▀\n ▄ ▀");
+        assert_true(Glyph.Style.same(terminal.get_style(1, 0), new Glyph.Style(red, blue)));
+        assert_true(Glyph.Style.same(terminal.get_style(2, 0), new Glyph.Style(blue)));
+        assert_true(Glyph.Style.same(terminal.get_style(3, 1), new Glyph.Style(red, red)));
+        window.close();
+    });
+
+    Test.add_func("/image/size", () => {
+        var terminal = new Glyph.HeadlessTerminal(40, 40);
+        // 200x100 pixels are 20x5 cells of 10x20 pixels
+        var image = new Glyph.Image(new Glyph.Texture(new Bytes(new uint8[80000]), 200, 100));
+        image.halign = Glyph.Align.START;
+        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        box.append(image);
+        var window = present(terminal, box);
+        assert_cmpint(image.width, CompareOperator.EQ, 20);
+        assert_cmpint(image.height, CompareOperator.EQ, 5);
+
+        // the height follows when there is less space
+        terminal.resize(8, 40);
+        settle();
+        assert_cmpint(image.width, CompareOperator.EQ, 8);
+        assert_cmpint(image.height, CompareOperator.EQ, 2);
+        window.close();
+    });
+
+    Test.add_func("/image/kitty", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 4);
+        var texture = new Glyph.Texture(new Bytes(new uint8[40 * 40 * 4]), 40, 40);
+        var image = new Glyph.Image(texture);
+        image.halign = Glyph.Align.START;
+        image.valign = Glyph.Align.START;
+        var window = present(terminal, image);
+        terminal.take_output();
+
+        terminal.send("\x1b_Gi=31,e=T,U=1;OK\x1b\\");
+        settle();
+        var output = terminal.take_output();
+        // 6400 bytes go in 3 chunks
+        assert_cmpint(output.split("m=1;").length - 1, CompareOperator.EQ, 2);
+        assert_cmpint(output.split("m=0;").length - 1, CompareOperator.EQ, 1);
+        assert_true(output.contains("a=t,f=32,q=2"));
+        assert_true(output.contains("c=4,r=2\x1b\\"));
+        // row 1, column 3
+        assert_true(terminal.get_text().contains(PLACEHOLDER + "\u030d\u0310"));
+        assert_cmpint(terminal.get_line(0).char_count(), CompareOperator.EQ, 4 * 3);
+
+        // moving it draws other cells, but does not send the image again
+        image.margin = new Glyph.Edges(1, 0, 0, 1);
+        settle();
+        output = terminal.take_output();
+        assert_true(output.contains(PLACEHOLDER));
+        assert_false(output.contains("\x1b_G"));
+
+        // freed with the texture
+        image.texture = null;
+        texture = null;
+        assert_true(terminal.take_output().contains("\x1b_Ga=d,d=I"));
+        window.close();
+    });
+
+    Test.add_func("/image/kitty-leave", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 4);
+        var image = new Glyph.Image(new Glyph.Texture(new Bytes(new uint8[16]), 2, 2));
+        var window = present(terminal, image);
+        terminal.send("\x1b_Gi=31,e=T,U=1;OK\x1b\\");
+        settle();
+        terminal.take_output();
+        window.close();
+        assert_true(terminal.take_output().contains("\x1b_Ga=d,d=I"));
+
+        // sent again for the next window
+        window.child = null;
+        window = present(terminal, image);
+        assert_true(terminal.take_output().contains("a=t,f=32"));
+        window.close();
+
+        // stays in the terminal with the output of an inline root
+        window.child = null;
+        var root = present_inline(terminal, image);
+        assert_true(terminal.take_output().contains("a=t,f=32"));
+        root.close();
+        assert_false(terminal.take_output().contains("a=d"));
     });
 
     Test.add_func("/overlay/covers", () => {
