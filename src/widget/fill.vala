@@ -78,7 +78,9 @@ public class Glyph.Fill : Widget {
 
         for (int i = 0; i < length; i++) {
             var track_cell = mirrored ? track_length - 1 - offset - i : offset + i;
-            var cell_grapheme = clusters[track_cell % clusters.length];
+            // below 0 in a container other than a track, which does not place it
+            var index = (track_cell % clusters.length + clusters.length) % clusters.length;
+            var cell_grapheme = clusters[index];
             var cell_style = style_cell(offset + i, track_length) ?? style;
             if (eighths > 0 && i == length - 1) {
                 cell_grapheme = horizontal ? LEFT_BLOCKS[eighths - 1] : LOWER_BLOCKS[eighths - 1];

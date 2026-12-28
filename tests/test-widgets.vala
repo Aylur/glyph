@@ -710,4 +710,43 @@ void add_widget_tests() {
         assert_true(terminal.frame_clock.frame_time > frame_time);
         window.close();
     });
+
+    Test.add_func("/meter/fill-outside-track", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 1);
+        var meter = new Glyph.Meter(0.5);
+        var track = new Glyph.Track();
+        var fill = new Glyph.Fill();
+        fill.grapheme = "ab";
+        track.insert_child(fill);
+        meter.child = track;
+        meter.inverted = true;
+        var box = new Glyph.Box();
+        box.append(meter);
+        var window = present(terminal, box);
+
+        // drawn longer than the track that placed it last
+        fill.hexpand = true;
+        box.remove(meter);
+        box.append(fill);
+        terminal.resize(8, 1);
+        settle();
+        assert_cmpint(terminal.get_text().char_count(), CompareOperator.EQ, 8);
+        window.close();
+    });
+
+    Test.add_func("/image/kitty-no-color", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 4);
+        terminal.color_profile = Glyph.ColorProfile.NO_COLOR;
+        var image = new Glyph.Image(new Glyph.Texture(new Bytes(new uint8[16]), 2, 2));
+        var window = present(terminal, image);
+        terminal.take_output();
+        terminal.send("\x1b_Gi=31,e=T,U=1;OK\x1b\\");
+        settle();
+
+        // the image and its placement are not colors
+        var output = terminal.take_output();
+        assert_true(output.contains(";38;2;"));
+        assert_true(output.contains(";58;2;"));
+        window.close();
+    });
 }

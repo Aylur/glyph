@@ -68,4 +68,10 @@ public abstract class Glyph.EventController : Object {
     ) {
         if (controllers.remove(controller)) controller._owner = null;
     }
+
+    // for an owner that goes away, which others may hold its controllers longer than
+    internal static void detach_all(GenericArray<EventController> controllers) {
+        foreach (var controller in controllers) controller._owner = null;
+        controllers.length = 0;
+    }
 }

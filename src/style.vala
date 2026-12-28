@@ -112,7 +112,10 @@ public class Glyph.Style : Object {
         sb.append(color_sgr(style?.fg, 38, terminal));
         sb.append_c(';');
         sb.append(color_sgr(style?.bg, 48, terminal));
-        if (style?.underline_color != null && terminal.color_profile != ColorProfile.NO_COLOR) {
+        // an image's placement is not a color to leave out
+        var written =
+            terminal.color_profile != ColorProfile.NO_COLOR || style?.underline_color is ImageColor;
+        if (style?.underline_color != null && written) {
             sb.append_c(';');
             sb.append(color_sgr(style.underline_color, 58, terminal));
         }

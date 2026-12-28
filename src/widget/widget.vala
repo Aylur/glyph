@@ -546,6 +546,7 @@ public class Glyph.Widget : Object, EventTarget {
 
     public override void dispose() {
         layout_manager = null;
+        EventController.detach_all(controllers);
         base.dispose();
     }
 }

@@ -375,6 +375,8 @@ public class Glyph.ListView : Container, Scrollable {
     private void measure_row(ListItem row) {
         int minimum = 0, natural = 0;
         row.child?.measure(Orientation.VERTICAL, heights_width, out minimum, out natural);
+        // without a height every row after it would be on screen as well
+        natural = int.max(1, natural);
         row.height = natural;
         if (heights_width < 0) return;
         if (row.is_header) {
@@ -549,8 +551,11 @@ public class Glyph.ListView : Container, Scrollable {
 
         var anchored = anchor == cursor;
         anchor = shifted(anchor, position, removed, added, n_items);
-        if (revealed != INVALID_LIST_POSITION)
-            revealed = shifted(revealed, position, removed, added, n_items);
+        if (revealed != INVALID_LIST_POSITION) {
+            revealed = n_items > 0
+                ? shifted(revealed, position, removed, added, n_items)
+                : INVALID_LIST_POSITION;
+        }
 
         var cursor_removed = cursor >= position && cursor < position + removed;
         if (was_empty) {
@@ -777,6 +782,7 @@ public class Glyph.ListView : Container, Scrollable {
             foreach (var row in rows) {
                 int row_minimum = 0, row_natural = 0;
                 row.child?.measure(orientation, for_size, out row_minimum, out row_natural);
+                row_natural = int.max(1, row_natural);
                 if (row.is_header) {
                     header_sum += row_natural;
                     n_headers++;

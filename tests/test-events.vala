@@ -244,4 +244,37 @@ void add_event_tests() {
         assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "window a");
         window.close();
     });
+
+    Test.add_func("/events/controller-outlives-owner", () => {
+        var click = new Glyph.ClickController();
+        Glyph.Widget? widget = new Glyph.Box();
+        widget.add_controller(click);
+        widget = null;
+        assert_null(click.owner);
+
+        var motion = new Glyph.MotionController();
+        Glyph.Span? span = new Glyph.Span("a");
+        span.add_controller(motion);
+        span = null;
+        assert_null(motion.owner);
+
+        // and can be added to another one
+        var box = new Glyph.Box();
+        box.add_controller(click);
+        assert_true(click.owner == box);
+    });
+
+    Test.add_func("/events/hovered-window-freed", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 2);
+        Glyph.Window? window = present(terminal, text_of("a"));
+        void* watched = window;
+        window.add_weak_pointer(&watched);
+        terminal.send(mouse(35, 0, 0) + mouse(0, 0, 0));
+        settle();
+
+        // what is under the pointer or pressed does not keep the window
+        window = null;
+        assert_null(watched);
+        assert_false(terminal.alternate_screen);
+    });
 }

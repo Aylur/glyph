@@ -275,4 +275,19 @@ void add_layout_tests() {
         assert_screen(terminal, "cb\n");
         window.close();
     });
+
+    Test.add_func("/layout/grid-homogeneous-gap", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 1);
+        var grid = new Glyph.GridLayout();
+        grid.column_homogeneous = true;
+        var box = laid_out(grid, { "abc", "d" });
+        box.halign = Glyph.Align.START;
+        // the column between them has no children and takes no space
+        attach(grid, nth_child(box, 0), 0, 0);
+        attach(grid, nth_child(box, 1), 2, 0);
+        var window = present(terminal, box);
+        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 6x1");
+        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "3,0 3x1");
+        window.close();
+    });
 }

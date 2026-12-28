@@ -552,4 +552,71 @@ void add_list_tests() {
         assert_true(list.has_focus);
         window.close();
     });
+
+    Test.add_func("/list/flatten-freed", () => {
+        var lists = new ListStore(typeof(ListModel));
+        var inner = named("a1");
+        lists.append(inner);
+        var model = new Glyph.FlattenListModel(lists);
+        void* watched = model;
+        model.add_weak_pointer(&watched);
+
+        model = null;
+        assert_null(watched);
+        // the list does not report to a model that is gone
+        inner.append(new Entity("a2"));
+    });
+
+    Test.add_func("/list/selection-falls-back", () => {
+        var store = entities(3);
+        var selection = new Glyph.SingleSelection(store);
+        selection.selected = 2;
+        var log = new Log();
+        selection.selection_changed.connect((position, n_items) => {
+            log.add("%u+%u".printf(position, n_items));
+        });
+
+        // an item that was neither added nor removed is selected
+        store.remove(2);
+        assert_cmpint((int)selection.selected, CompareOperator.EQ, 1);
+        assert_cmpstr(log.to_string(), CompareOperator.EQ, "1+1");
+        // the selected item only moves
+        store.remove(0);
+        assert_cmpint((int)selection.selected, CompareOperator.EQ, 0);
+        assert_cmpstr(log.to_string(), CompareOperator.EQ, "1+1");
+    });
+
+    Test.add_func("/list/refill", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 3);
+        Glyph.Window window;
+        var store = entities(20);
+        var list = focused_list(terminal, out window, new Glyph.SingleSelection(store));
+
+        // revealing an item does not outlast the items
+        list.scroll_to(0);
+        store.remove_all();
+        Object[] items = {};
+        for (int i = 0; i < 20; i++) items += new Entity("%d".printf(i));
+        store.splice(0, 0, items);
+        assert_rows(terminal, ">*0 1 2");
+        window.close();
+    });
+
+    Test.add_func("/list/rows-without-height", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 3);
+        Glyph.Window window;
+        var existing = 0;
+        var factory = new Glyph.ListItemFactory();
+        factory.setup.connect((row) => {
+            existing++;
+            var text = new Glyph.Text();
+            text.visible = false;
+            row.child = text;
+        });
+        focused_list(terminal, out window, new Glyph.NoSelection(entities(500)), factory);
+
+        // only as many rows as there are on screen
+        assert_cmpint(existing, CompareOperator.EQ, 3);
+        window.close();
+    });
 }

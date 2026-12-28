@@ -234,12 +234,18 @@ public class Glyph.Terminal : Object {
 
         if (!detected) {
             write(QUERIES);
-            detection_source = Timeout.add(DETECTION_TIMEOUT_MS, () => {
-                detection_source = 0;
-                finish_detection();
-                return Source.REMOVE;
-            });
+            await_detection();
         }
+    }
+
+    // gives up on detection when the reply does not come in time
+    private void await_detection() {
+        if (detection_source > 0) Source.remove(detection_source);
+        detection_source = Timeout.add(DETECTION_TIMEOUT_MS, () => {
+            detection_source = 0;
+            finish_detection();
+            return Source.REMOVE;
+        });
     }
 
     private void finish_detection() {
@@ -499,6 +505,8 @@ public class Glyph.Terminal : Object {
                     probing = true;
                     parser.expect_cursor_position = true;
                     write(GRAPHEME_PROBE);
+                    // the time the first reply took is not the probe's
+                    await_detection();
                     break;
                 }
                 finish_detection();

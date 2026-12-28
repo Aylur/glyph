@@ -76,4 +76,20 @@ void add_print_tests() {
         assert_screen(terminal, "+----------+\n|one       |\n+----------+");
         window.close();
     });
+
+    Test.add_func("/print/scrolled-text-view", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 3);
+        var view = new Glyph.TextView("0\n1\n2\n3\n4\n5\n6\n7");
+        var window = present(terminal, view);
+        terminal.send(mouse(65, 0, 0));
+        settle();
+        assert_screen(terminal, "3\n4\n5");
+
+        // printed whole, which leaves it where the user scrolled to
+        assert_true(terminal.print(view).has_suffix("6\n7"));
+        settle();
+        assert_cmpint(view.scroll_y, CompareOperator.EQ, 3);
+        assert_screen(terminal, "3\n4\n5");
+        window.close();
+    });
 }

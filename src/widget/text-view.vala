@@ -23,6 +23,10 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     // where the cursor goes in lines that are long enough while it moves up and down, -1 for
     // where it is
     private int goal_column = -1;
+    // what is drawn, which differs from `scroll_state` while printing
+    private int drawn_x = 0;
+    private int drawn_y = 0;
+    private int drawn_width = 0;
 
     [CCode (notify=false)]
     public string text {
@@ -347,14 +351,20 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     }
 
     protected override void allocate_content(int width, int height) {
-        var resized = scroll_state.resize(width, height);
-
         var max_x = wrap ? 0 : int.max(0, natural_width() - width);
         var max_y = int.max(0, count_rows(width) - height);
+        drawn_width = width;
+        // printed at another size, which is not where the user scrolled to
+        if (is_printing()) {
+            drawn_x = scroll_x.clamp(0, max_x);
+            drawn_y = scroll_y.clamp(0, max_y);
+            return;
+        }
+
+        var resized = scroll_state.resize(width, height);
         var x = scroll_x;
         var y = scroll_y;
-        // not when printed at another size, which is not where the user scrolled to
-        if ((follow_cursor || resized) && !is_printing()) {
+        if (follow_cursor || resized) {
             follow_cursor = false;
             int row, column;
             locate_cursor(out row, out column);
@@ -365,6 +375,8 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         scroll_state.limit(max_x, max_y);
         scroll_state.move_x(x.clamp(0, max_x));
         scroll_state.move_y(y.clamp(0, max_y));
+        drawn_x = scroll_x;
+        drawn_y = scroll_y;
     }
 
     protected override void snapshot(Canvas canvas) {
@@ -375,20 +387,20 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         var selection_start = has_focus ? editor.selection_start : 0;
         var selection_end = has_focus ? editor.selection_end : 0;
 
-        var y = -scroll_y;
+        var y = -drawn_y;
         // of the cluster that is drawn
         var position = 0;
         foreach (var paragraph in editor.paragraphs) {
             if (y >= canvas.height) break;
 
-            unowned var starts = rows_of(paragraph, view_width);
+            unowned var starts = rows_of(paragraph, drawn_width);
             unowned var widths = paragraph.get_widths(graphemes());
             for (int row = 0; row < starts.length; row++, y++) {
                 if (y < 0 || y >= canvas.height) continue;
 
                 var last = row == starts.length - 1;
                 var end = last ? paragraph.clusters.length : starts[row + 1];
-                var x = -scroll_x;
+                var x = -drawn_x;
                 for (int i = starts[row]; i < end && x < canvas.width; i++) {
                     var selected = position + i >= selection_start && position + i < selection_end;
                     var cell_style = selected ? selected_style : style;

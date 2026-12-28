@@ -56,4 +56,9 @@ public class Glyph.Span : Object, EventTarget {
     public Widget? get_widget() {
         return parent;
     }
+
+    public override void dispose() {
+        EventController.detach_all(controllers);
+        base.dispose();
+    }
 }

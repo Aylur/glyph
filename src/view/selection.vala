@@ -220,10 +220,17 @@ public class Glyph.SingleSelection : Object, ListModel, SelectionModel, SectionM
     }
 
     private void on_items_changed(uint position, uint removed, uint added) {
+        var item = _selected_item;
         // before passing it on, so handlers see a selection that fits the items
         update_selection(position, removed, added);
         items_changed(position, removed, added);
         notify_changes();
+
+        // an item that was there before is selected in place of the one removed
+        var kept =
+            _selected != INVALID_LIST_POSITION &&
+            (_selected < position || _selected >= position + added);
+        if (kept && _selected_item != item) selection_changed(_selected, 1);
     }
 
     public Type get_item_type() {

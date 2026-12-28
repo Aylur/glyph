@@ -23,11 +23,16 @@ public interface Glyph.SectionModel : Object, ListModel {
  */
 public class Glyph.FlattenListModel : Object, ListModel, SectionModel {
     private class Part {
+        public unowned FlattenListModel owner;
         public ListModel list;
         public ulong handler;
         // in the joined list
         public uint start;
         public uint n_items;
+
+        public void on_changed(uint position, uint removed, uint added) {
+            owner.on_list_changed(this, position, removed, added);
+        }
     }
 
     private ListModel? _model;
@@ -72,11 +77,9 @@ public class Glyph.FlattenListModel : Object, ListModel, SectionModel {
             part.list = (ListModel)_model.get_item(i);
             part.n_items = part.list.get_n_items();
             added_items += part.n_items;
-            // the handler belongs to the part, which has to go away before the list does
-            unowned var changed = part;
-            part.handler = part.list.items_changed.connect((position, removed, added) => {
-                on_list_changed(changed, position, removed, added);
-            });
+            part.owner = this;
+            // of the part and not a closure, which would keep the model alive as long as the list
+            part.handler = part.list.items_changed.connect(part.on_changed);
             parts.insert((int)i, part);
         }
 

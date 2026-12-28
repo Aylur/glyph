@@ -299,4 +299,25 @@ void add_text_tests() {
         assert_null(wide.cells[1].grapheme);
         assert_cmpstr(wide.cells[2].grapheme, CompareOperator.EQ, " ");
     });
+
+    Test.add_func("/text/slow-grapheme-probe", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 2);
+        terminal.cluster_graphemes();
+        var window = new Glyph.Window(terminal);
+        window.child = text_of("a");
+        try {
+            window.present();
+        } catch (Glyph.TerminalError error) {
+            assert_no_error(error);
+        }
+
+        // each reply is in time by itself, but not both together
+        Thread.usleep(700000);
+        while (!terminal.take_output().contains("\x1b[6n")) MainContext.default().iteration(false);
+        assert_false(terminal.detected);
+        Thread.usleep(400000);
+        settle();
+        assert_true(terminal.grapheme_clusters);
+        window.close();
+    });
 }

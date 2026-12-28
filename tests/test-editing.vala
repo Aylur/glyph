@@ -178,6 +178,24 @@ void add_editing_tests() {
         window.close();
     });
 
+    Test.add_func("/editing/type-after-set-text", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window);
+
+        terminal.send("a");
+        settle();
+        input.text = "";
+        terminal.send("b");
+        settle();
+        assert_cmpstr(input.text, CompareOperator.EQ, "b");
+        // what was typed before is not part of the history anymore
+        terminal.send("\x1a\x1a");
+        settle();
+        assert_cmpstr(input.text, CompareOperator.EQ, "");
+        window.close();
+    });
+
     Test.add_func("/editing/undo-selection", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 3);
         Glyph.Window window;

@@ -331,6 +331,7 @@ public class Glyph.GridLayout : LayoutManager {
             largest_natural = int.max(largest_natural, lines.naturals[i]);
         }
         for (int i = 0; i < lines.used.length && lines.homogeneous; i++) {
+            if (!lines.used[i]) continue;
             lines.minimums[i] = largest_minimum;
             lines.naturals[i] = largest_natural;
         }

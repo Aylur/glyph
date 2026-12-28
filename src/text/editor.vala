@@ -254,6 +254,7 @@ internal class Glyph.TextEditor : Object {
         bound = int.min(bound, length);
         undo_steps = new GenericArray<Edit>();
         redo_steps = new GenericArray<Edit>();
+        step_open = false;
         changed();
     }
 
