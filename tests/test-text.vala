@@ -87,7 +87,7 @@ void add_text_tests() {
 
     Test.add_func("/text/no-probe-with-2027", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 2);
-        var window = new Glyph.Window(terminal);
+        var window = new Glyph.Window.for_terminal(terminal);
         window.child = text_of("x");
         try {
             window.present();
@@ -186,8 +186,8 @@ void add_text_tests() {
         text.wrap = true;
         var hello = new Glyph.Span("hello ");
         var world = new Glyph.Span("world wide", bold);
-        text.append_span(hello);
-        text.append_span(world);
+        text.append(hello);
+        text.append(world);
         var window = present(terminal, text);
 
         assert_screen(terminal, "hello\nworld");
@@ -198,13 +198,13 @@ void add_text_tests() {
         settle();
         assert_screen(terminal, "hello\nyou");
 
-        text.remove_span(world);
+        text.remove(world);
         settle();
         assert_screen(terminal, "hello\n");
 
         // a span moves when it is added to another text
         var other = new Glyph.Text();
-        other.append_span(hello);
+        other.append(hello);
         assert_true(hello.parent == other);
         assert_cmpint(text.get_spans().length, CompareOperator.EQ, 0);
         window.close();
@@ -219,8 +219,8 @@ void add_text_tests() {
         text.justify = Glyph.Justification.RIGHT;
         var a = new Glyph.Span("aa ");
         var b = new Glyph.Span("bbbbbb");
-        text.append_span(a);
-        text.append_span(b);
+        text.append(a);
+        text.append(b);
         var window = present(terminal, text);
 
         // content box is 9 wide: "aa bbbbbb", right justified in a block of 9
@@ -303,7 +303,7 @@ void add_text_tests() {
     Test.add_func("/text/slow-grapheme-probe", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 2);
         terminal.cluster_graphemes();
-        var window = new Glyph.Window(terminal);
+        var window = new Glyph.Window.for_terminal(terminal);
         window.child = text_of("a");
         try {
             window.present();

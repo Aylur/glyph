@@ -40,11 +40,11 @@ void add_print_tests() {
     Test.add_func("/print/styles", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 2);
         var text = new Glyph.Text();
-        text.append_span(new Glyph.Span("a "));
+        text.append(new Glyph.Span("a "));
         var bold = new Glyph.Span("b");
         bold.style = new Glyph.Style(new Glyph.RgbColor(255, 0, 0), null, Glyph.Attributes.BOLD);
         bold.link = "https://example.com";
-        text.append_span(bold);
+        text.append(bold);
 
         assert_cmpstr(
             terminal.print(text),

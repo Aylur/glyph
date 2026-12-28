@@ -149,7 +149,6 @@ import('pkgconfig').generate(
   name: name,
   filebase: name + '-' + api_version,
   version: version,
-  subdirs: name,
   requires: pkgconfig_deps,
   requires_private: ['libunibreak'],
   install_dir: libdir / 'pkgconfig',

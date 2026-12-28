@@ -1,6 +1,6 @@
 Glyph.Text text_of(string content) {
     var text = new Glyph.Text();
-    text.append_span(new Glyph.Span(content));
+    text.append(new Glyph.Span(content));
     return text;
 }
 
@@ -13,7 +13,7 @@ void settle() {
 }
 
 Glyph.Window present(Glyph.HeadlessTerminal terminal, Glyph.Widget child) {
-    var window = new Glyph.Window(terminal);
+    var window = new Glyph.Window.for_terminal(terminal);
     window.child = child;
     try {
         window.present();

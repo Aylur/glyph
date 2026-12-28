@@ -617,8 +617,8 @@ void add_editing_tests() {
     Test.add_func("/editing/paste-suspended", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         var application = application_with(terminal);
-        var below = (Glyph.Window)Object.new(typeof(Glyph.Window), "application", application);
-        var above = (Glyph.Window)Object.new(typeof(Glyph.Window), "application", application);
+        var below = new Glyph.Window(application);
+        var above = new Glyph.Window(application);
         var hidden = new Glyph.Input();
         var shown = new Glyph.Input();
         below.child = hidden;

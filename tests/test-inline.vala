@@ -1,5 +1,5 @@
 Glyph.Inline present_inline(Glyph.HeadlessTerminal terminal, Glyph.Widget child) {
-    var root = new Glyph.Inline(terminal);
+    var root = new Glyph.Inline.for_terminal(terminal);
     root.child = child;
     try {
         root.present();
@@ -117,7 +117,7 @@ void add_inline_tests() {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
         var root = present_inline(terminal, text_of("inline"));
 
-        var window = new Glyph.Window(terminal);
+        var window = new Glyph.Window.for_terminal(terminal);
         try {
             window.present();
             assert_not_reached();
@@ -143,7 +143,7 @@ void add_inline_tests() {
 
     Test.add_func("/inline/probe-on-first-row", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var root = new Glyph.Inline(terminal);
+        var root = new Glyph.Inline.for_terminal(terminal);
         root.child = text_of("x");
         var keys = new Log();
         var controller = new Glyph.KeyController();
@@ -267,7 +267,7 @@ void add_inline_tests() {
 
     Test.add_func("/inline/static-moves", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 4);
-        var first = new Glyph.Inline(new Glyph.HeadlessTerminal(12, 4));
+        var first = new Glyph.Inline.for_terminal(new Glyph.HeadlessTerminal(12, 4));
         var second = present_inline(terminal, text_of("frame"));
 
         // set on another root, the one it was on lets go of it

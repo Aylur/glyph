@@ -75,18 +75,18 @@ public class Glyph.Text : Widget {
         });
     }
 
-    public void append_span(Span span) {
-        insert_span(spans.length > 0 ? spans[spans.length - 1] : null, span);
+    public void append(Span span) {
+        insert(spans.length > 0 ? spans[spans.length - 1] : null, span);
     }
 
     /**
      * Inserts `span` after `after`, or first when `after` is null. A span that
      * is part of another text is removed from it.
      */
-    public void insert_span(Span? after, Span span) {
+    public void insert(Span? after, Span span) {
         if (span == after) return;
         if (after != null && after.parent != this) {
-            critical("insert_span: `after` is not a span of this text");
+            critical("insert: `after` is not a span of this text");
             return;
         }
 
@@ -95,7 +95,7 @@ public class Glyph.Text : Widget {
         if (span.parent == this) {
             spans.remove(span);
         } else {
-            span.parent?.remove_span(span);
+            span.parent?.remove(span);
             span.notify.connect(on_span_changed);
         }
 
@@ -106,7 +106,7 @@ public class Glyph.Text : Widget {
         invalidate();
     }
 
-    public void remove_span(Span span) {
+    public void remove(Span span) {
         if (span.parent != this) return;
 
         // the array may hold the only reference, so the span is detached first
@@ -282,7 +282,7 @@ public class Glyph.Text : Widget {
     }
 
     public override void dispose() {
-        while (spans.length > 0) remove_span(spans[0]);
+        while (spans.length > 0) remove(spans[0]);
         base.dispose();
     }
 }

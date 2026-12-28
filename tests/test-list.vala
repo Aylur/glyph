@@ -18,7 +18,7 @@ class NameFactory : Glyph.ListItemFactory {
             existing++;
             var span = new Glyph.Span();
             var text = new Glyph.Text();
-            text.append_span(span);
+            text.append(span);
             row.child = text;
             row.notify.connect(() => {
                 var entity = row.item as Entity;
@@ -75,8 +75,8 @@ Glyph.ListItemFactory letter_headers() {
     factory.setup.connect((row) => row.child = new Glyph.Text());
     factory.bind.connect((row) => {
         var text = (Glyph.Text)row.child;
-        foreach (var span in text.get_spans()) text.remove_span(span);
-        text.append_span(new Glyph.Span("[%c]".printf(((Entity)row.item).name[0])));
+        foreach (var span in text.get_spans()) text.remove(span);
+        text.append(new Glyph.Span("[%c]".printf(((Entity)row.item).name[0])));
     });
     return factory;
 }

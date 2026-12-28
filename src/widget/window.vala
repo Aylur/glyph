@@ -2,7 +2,14 @@
  * A root filling the whole terminal on the alternate screen.
  */
 public class Glyph.Window : Root {
-    public Window(Terminal terminal) {
+    public Window(Application? application = null) {
+        Object(application: application);
+    }
+
+    /**
+     * Draws on `terminal` without being part of an application.
+     */
+    public Window.for_terminal(Terminal terminal) {
         Object(terminal: terminal);
     }
 

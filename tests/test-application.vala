@@ -3,7 +3,7 @@ Glyph.Application application_with(Glyph.Terminal terminal) {
 }
 
 Glyph.Window window_of(Glyph.Application application, string content) {
-    var window = (Glyph.Window)Object.new(typeof(Glyph.Window), "application", application);
+    var window = new Glyph.Window(application);
     window.child = text_of(content);
     return window;
 }
@@ -105,7 +105,7 @@ void add_application_tests() {
         present_root(window);
 
         // a root outside the application cannot take the terminal over
-        var other = new Glyph.Window(terminal);
+        var other = new Glyph.Window.for_terminal(terminal);
         try {
             other.present();
             assert_not_reached();

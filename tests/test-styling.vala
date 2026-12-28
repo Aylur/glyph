@@ -141,9 +141,9 @@ void add_styling_tests() {
         var text = new Glyph.Text();
         var link = new Glyph.Span("docs");
         link.link = "https://example.com/docs";
-        text.append_span(new Glyph.Span("see "));
-        text.append_span(link);
-        text.append_span(new Glyph.Span("!"));
+        text.append(new Glyph.Span("see "));
+        text.append(link);
+        text.append(new Glyph.Span("!"));
         var window = present(terminal, text);
 
         assert_null(terminal.get_link(3, 0));

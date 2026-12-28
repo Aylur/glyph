@@ -39,7 +39,7 @@ void add_color_tests() {
         var span = new Glyph.Span();
         span.content = "abcde";
         span.style = new Glyph.Style(gradient);
-        text.append_span(span);
+        text.append(span);
         text.border = new Glyph.Border.single(new Glyph.Style(new Glyph.GradientColor(
             { new Glyph.RgbColor.hex(0), new Glyph.RgbColor.hex(0xffffff) },
             270
@@ -84,7 +84,7 @@ void add_color_tests() {
             { new Glyph.RgbColor.hex(0), new Glyph.RgbColor.hex(0xffffff) },
             45
         ));
-        text.append_span(span);
+        text.append(span);
         var window = present(terminal, text);
         assert_rgb(terminal.get_style(0, 2).fg, 0x000000);
         assert_rgb(terminal.get_style(4, 0).fg, 0xffffff);

@@ -127,7 +127,7 @@ void add_focus_tests() {
         var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
         box.border = new Glyph.Border.single();
         var entry = new Entry();
-        entry.append_span(new Glyph.Span("abc"));
+        entry.append(new Glyph.Span("abc"));
         entry.focusable = true;
         entry.padding = new Glyph.Edges(0, 0, 0, 1);
         entry.cursor = 2;

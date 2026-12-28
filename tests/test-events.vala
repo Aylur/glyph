@@ -120,8 +120,8 @@ void add_event_tests() {
         var text = new Glyph.Text();
         var plain = new Glyph.Span("ab ");
         var link = new Glyph.Span("link");
-        text.append_span(plain);
-        text.append_span(link);
+        text.append(plain);
+        text.append(link);
         var window = present(terminal, text);
 
         var log = new Log();

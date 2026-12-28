@@ -30,7 +30,14 @@ public class Glyph.Inline : Root {
         }
     }
 
-    public Inline(Terminal terminal) {
+    public Inline(Application? application = null) {
+        Object(application: application);
+    }
+
+    /**
+     * Draws on `terminal` without being part of an application.
+     */
+    public Inline.for_terminal(Terminal terminal) {
         Object(terminal: terminal);
     }
 

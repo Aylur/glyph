@@ -61,8 +61,8 @@ void add_pick_tests() {
         var text = new Glyph.Text();
         var a = new Glyph.Span("ab ");
         var b = new Glyph.Span("cd");
-        text.append_span(a);
-        text.append_span(b);
+        text.append(a);
+        text.append(b);
         box.append(text);
         var window = present(terminal, box);
 
