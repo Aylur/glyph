@@ -98,13 +98,18 @@ function TextViewExample() {
   const [focused, setFocused] = createState(false)
 
   return (
-    <Glyph.TextView
-      wrap
-      hexpand
-      text={"several lines of text,\nwhich wrap when they are too long to fit"}
-      border={border(focused)}
-      onNotifyHasFocus={(self) => setFocused(self.hasFocus)}
-    />
+    <Glyph.Clamp hexpand maximumSize={50} halign={Glyph.Align.START}>
+      <Glyph.Clamp orientation={Glyph.Orientation.VERTICAL} maximumSize={6}>
+        <Glyph.TextView
+          wrap
+          text={
+            "several lines of text,\nwhich wrap when they are too long to fit"
+          }
+          border={border(focused)}
+          onNotifyHasFocus={(self) => setFocused(self.hasFocus)}
+        />
+      </Glyph.Clamp>
+    </Glyph.Clamp>
   )
 }
 

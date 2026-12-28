@@ -253,6 +253,54 @@ void add_layout_tests() {
         window.close();
     });
 
+    Test.add_func("/layout/clamp", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 5);
+        var text = text_of("aa bb cc dd");
+        text.wrap = true;
+        var clamp = new Glyph.Clamp() { child = text, maximum_size = 5 };
+        clamp.valign = Glyph.Align.START;
+        var window = present(terminal, clamp);
+        // as tall as the text is when it wraps at the limit, not at the width of the clamp
+        assert_cmpstr(bounds(clamp), CompareOperator.EQ, "0,0 10x2");
+        assert_cmpstr(bounds(text), CompareOperator.EQ, "2,0 5x2");
+
+        terminal.resize(4, 5);
+        settle();
+        assert_cmpstr(bounds(text), CompareOperator.EQ, "0,0 4x4");
+
+        // asks for no more than the limit
+        terminal.resize(10, 5);
+        clamp.halign = Glyph.Align.START;
+        settle();
+        assert_cmpstr(bounds(clamp), CompareOperator.EQ, "0,0 5x2");
+
+        // the minimum of the child wins
+        text.width_request = 7;
+        settle();
+        assert_cmpstr(bounds(text), CompareOperator.EQ, "0,0 7x2");
+        window.close();
+    });
+
+    Test.add_func("/layout/clamp-nested", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 6);
+        var view = new Glyph.TextView() { text = "1\n2\n3\n4" };
+        var rows = new Glyph.Clamp() {
+            child = view,
+            orientation = Glyph.Orientation.VERTICAL,
+            maximum_size = 2,
+        };
+        var columns = new Glyph.Clamp() { child = rows, maximum_size = 4 };
+        var window = present(terminal, columns);
+        assert_cmpstr(bounds(rows), CompareOperator.EQ, "3,0 4x6");
+        assert_cmpstr(bounds(view), CompareOperator.EQ, "0,2 4x2");
+        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 2);
+
+        columns.valign = Glyph.Align.START;
+        settle();
+        assert_cmpstr(bounds(columns), CompareOperator.EQ, "0,0 10x2");
+        window.close();
+    });
+
     Test.add_func("/layout/replace", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
         var box = laid_out(new Glyph.FixedLayout(), { "ab", "c" });
