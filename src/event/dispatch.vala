@@ -6,8 +6,13 @@ internal class Glyph.Dispatcher {
 
     // everything under the pointer, from the root down
     private EventTarget[] hovered = {};
-    // where the last press went, so the release goes there too
-    private EventTarget[]? pressed;
+    // where the press of each button that is held went, so the release goes there too
+    private GenericArray<Press> presses = new GenericArray<Press>();
+
+    private class Press {
+        public MouseButton button;
+        public EventTarget[] path;
+    }
 
     public Dispatcher(Root root) {
         this.root = root;
@@ -16,7 +21,23 @@ internal class Glyph.Dispatcher {
     public void reset() {
         foreach (var target in hovered) leave(target);
         hovered = {};
-        pressed = null;
+        var held = presses;
+        presses = new GenericArray<Press>();
+        foreach (var press in held) {
+            foreach (var target in press.path) {
+                foreach (var controller in target.get_controllers()) {
+                    var click = controller as ClickController;
+                    if (click != null && click.accepts(press.button)) click.cancelled();
+                }
+            }
+        }
+    }
+
+    private Press? take_press(MouseButton button) {
+        for (uint i = 0; i < presses.length; i++) {
+            if (presses[i].button == button) return presses.steal_index(i);
+        }
+        return null;
     }
 
     public void key(KeyEvent event) {
@@ -54,17 +75,22 @@ internal class Glyph.Dispatcher {
                         (controller as MotionController)?.motion(local_x, local_y);
                     }
                 }
+                foreach (var press in presses) drag(press, event, x, y);
                 break;
 
             case MouseAction.PRESS:
                 hover(path, x, y);
-                pressed = path;
+                take_press(event.button);
+                var press = new Press();
+                press.button = event.button;
+                press.path = path;
+                presses.add(press);
                 click(path, event, x, y, true);
                 break;
 
             case MouseAction.RELEASE:
-                click(pressed ?? path, event, x, y, false);
-                pressed = null;
+                var pressed = take_press(event.button);
+                click(pressed != null ? pressed.path : path, event, x, y, false);
                 hover(path, x, y);
                 break;
 
@@ -82,6 +108,18 @@ internal class Glyph.Dispatcher {
                     );
                 });
                 break;
+        }
+    }
+
+    private void drag(Press press, MouseEvent event, int x, int y) {
+        foreach (var target in press.path) {
+            int local_x, local_y;
+            local(target, x, y, out local_x, out local_y);
+            foreach (var controller in target.get_controllers()) {
+                var click = controller as ClickController;
+                if (click != null && click.accepts(press.button))
+                    click.dragged(event, local_x, local_y);
+            }
         }
     }
 

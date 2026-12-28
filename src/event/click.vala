@@ -21,6 +21,17 @@ public class Glyph.ClickController : EventController {
      */
     public signal bool released(MouseEvent event, int x, int y);
 
+    /**
+     * Emitted when the pointer moves after a press the controller saw, even
+     * when it is not over the widget anymore.
+     */
+    internal signal void dragged(MouseEvent event, int x, int y);
+
+    /**
+     * Emitted instead of a release when the root is closed.
+     */
+    internal signal void cancelled();
+
     internal bool accepts(MouseButton pressed_button) {
         return button == MouseButton.NONE || button == pressed_button;
     }

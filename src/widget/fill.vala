@@ -1,0 +1,100 @@
+/**
+ * The filled part of a [class@Track]. It reaches from the lowest value to the
+ * value of a [class@Meter] or to the only [class@Thumb]. With more thumbs, the
+ * first fill is between the first two of them, the second between the next two
+ * and so on.
+ *
+ * With the default [property@Fill:grapheme] on a track without thumbs that has
+ * the default [property@Track:grapheme], it ends in a partial block such as
+ * `▌`, showing eighths of a cell. Otherwise it covers whole cells.
+ */
+public class Glyph.Fill : Widget {
+    internal const string FULL = "█";
+
+    private const string[] LEFT_BLOCKS = { "▏", "▎", "▍", "▌", "▋", "▊", "▉" };
+    private const string[] LOWER_BLOCKS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇" };
+
+    private Orientation orientation;
+    private bool mirrored = false;
+    // cells between the start of the track and the fill
+    private int offset = 0;
+    private int track_length = 0;
+    // how much of the last cell is filled, 0 for all of it
+    private int eighths = 0;
+
+    /**
+     * The character it is drawn with, one cell wide.
+     */
+    public string grapheme { get; set; default = FULL; }
+
+    public Style? style { get; set; }
+
+    /**
+     * Asks for the style of a cell, null for [property@Fill:style]. `cell`
+     * counts from the lowest value of the track, which is `length` cells long
+     * including the part that is not filled.
+     *
+     * Emitted while drawing, so handlers must not change widgets. Call
+     * [method@Widget.queue_draw] when the styles change for another reason
+     * than a property of the fill or its range.
+     */
+    public signal Style? style_cell(int cell, int length);
+
+    construct {
+        // whether it ends in a partial block is part of the layout
+        notify["grapheme"].connect(() => queue_resize());
+        notify["style"].connect(() => queue_draw());
+    }
+
+    internal void place(
+        Orientation orientation,
+        bool mirrored,
+        int offset,
+        int track_length,
+        int eighths
+    ) {
+        this.orientation = orientation;
+        this.mirrored = mirrored;
+        this.offset = offset;
+        this.track_length = track_length;
+        this.eighths = eighths;
+    }
+
+    protected override void measure_content(
+        Orientation measured,
+        int for_size,
+        out int minimum,
+        out int natural
+    ) {
+        minimum = natural = 1;
+    }
+
+    protected override void snapshot(Canvas canvas) {
+        var horizontal = orientation == Orientation.HORIZONTAL;
+        var length = horizontal ? canvas.width : canvas.height;
+        for (int i = 0; i < length; i++) {
+            var cell_grapheme = grapheme;
+            var cell_style = style_cell(offset + i, track_length) ?? style;
+            if (eighths > 0 && i == length - 1) {
+                cell_grapheme = horizontal ? LEFT_BLOCKS[eighths - 1] : LOWER_BLOCKS[eighths - 1];
+                // the uncovered part belongs to the track, whose background is already there
+                cell_style = with_background(cell_style, null);
+            } else if (grapheme == FULL && cell_style?.bg == null) {
+                // text laid over the fill keeps the background of its cells
+                cell_style = with_background(cell_style, cell_style?.fg);
+            }
+
+            var cell = mirrored ? length - 1 - i : i;
+            if (horizontal) {
+                canvas.fill(cell, 0, 1, canvas.height, cell_grapheme, cell_style);
+            } else {
+                canvas.fill(0, cell, canvas.width, 1, cell_grapheme, cell_style);
+            }
+        }
+    }
+
+    private static Style? with_background(Style? style, Color? background) {
+        if (style == null) return null;
+        return new Style(style.fg, background, style.attributes);
+    }
+}
