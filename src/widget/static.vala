@@ -4,10 +4,9 @@
  * written once, on the frame after it is first added; removing it or adding
  * it again writes nothing.
  */
-public class Glyph.Static : Widget, Container {
+public class Glyph.Static : Container {
     private const string WRITTEN = "glyph-static-written";
 
-    private GenericArray<Widget> children = new GenericArray<Widget>();
     // added since the last frame, written on the next one
     private GenericArray<Widget> pending = new GenericArray<Widget>();
 
@@ -19,33 +18,16 @@ public class Glyph.Static : Widget, Container {
         remove_child(child);
     }
 
-    public void insert_child(Widget child, Widget? before = null) {
-        if (child == before) return;
-        if (before != null && before.parent != this) {
-            critical("insert_child: `before` is not a child of this static");
-            return;
-        }
+    public override void insert_child(Widget child, Widget? before = null) {
+        base.insert_child(child, before);
+        if (child.parent != this || child.get_data<bool>(WRITTEN)) return;
 
-        // the old parent may hold the only reference
-        var keep_alive = child;
-        if (child.parent == this) {
-            children.remove(child);
-        } else {
-            child.parent?.remove_child(child);
-        }
-
-        uint index = children.length;
-        if (before != null) children.find(before, out index);
-        children.insert((int)index, keep_alive);
-        keep_alive.parent = this;
-
-        if (keep_alive.get_data<bool>(WRITTEN)) return;
-        keep_alive.set_data<bool>(WRITTEN, true);
-        pending.add(keep_alive);
+        child.set_data<bool>(WRITTEN, true);
+        pending.add(child);
         (parent as Inline)?.redraw();
     }
 
-    public void remove_child(Widget child) {
+    public override void remove_child(Widget child) {
         if (child.parent != this) return;
 
         var inline = parent as Inline;
@@ -59,13 +41,7 @@ public class Glyph.Static : Widget, Container {
             }
         }
 
-        // the array may hold the only reference, so the parent is cleared first
-        child.parent = null;
-        children.remove(child);
-    }
-
-    public List<Widget> get_children() {
-        return to_list<Widget>(children);
+        base.remove_child(child);
     }
 
     internal bool has_pending() {
@@ -100,12 +76,9 @@ public class Glyph.Static : Widget, Container {
     protected override void snapshot(Canvas canvas) {}
 
     public override void dispose() {
-        while (children.length > 0) {
-            var child = children[children.length - 1];
+        // those not written yet can still be written by another static
+        foreach (var child in get_children())
             remove_child(child);
-            // still there when its parent was set to something else
-            children.remove(child);
-        }
         base.dispose();
     }
 }

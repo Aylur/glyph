@@ -46,6 +46,7 @@ sources = [config] + files(
   'layout/bin-layout.vala',
   'layout/box-layout.vala',
   'layout/center-layout.vala',
+  'layout/custom-layout.vala',
   'layout/fixed-layout.vala',
   'layout/grid-layout.vala',
   'layout/layout-manager.vala',

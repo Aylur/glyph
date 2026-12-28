@@ -6,22 +6,10 @@
  * [property@Button:pressed] and [property@Widget:has-focus] are there to style
  * its border and child by.
  */
-public class Glyph.Button : Widget, Container {
-    private Widget? _child;
-
+public class Glyph.Button : Container {
     public Widget? child {
-        get { return _child; }
-        set {
-            if (_child == value) return;
-
-            // the old parent may hold the only reference
-            var keep_alive = value;
-            if (keep_alive != null && keep_alive.parent != null)
-                keep_alive.parent.remove_child(keep_alive);
-            if (_child != null) _child.parent = null;
-            _child = keep_alive;
-            if (keep_alive != null) keep_alive.parent = this;
-        }
+        get { return first_child; }
+        set { replace_child(value); }
     }
 
     /**
@@ -59,18 +47,12 @@ public class Glyph.Button : Widget, Container {
         add_controller(keys);
     }
 
-    public void insert_child(Widget child, Widget? before = null) {
+    public override void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
-    public void remove_child(Widget child) {
-        if (_child == child) this.child = null;
-    }
-
-    public List<Widget> get_children() {
-        var children = new List<Widget>();
-        if (_child != null) children.append(_child);
-        return children;
+    public override void remove_child(Widget child) {
+        if (this.child == child) this.child = null;
     }
 
     private bool on_pressed(MouseEvent event, int x, int y) {
@@ -104,10 +86,5 @@ public class Glyph.Button : Widget, Container {
         if (event.action == KeyAction.PRESS)
             clicked();
         return true;
-    }
-
-    public override void dispose() {
-        child = null;
-        base.dispose();
     }
 }

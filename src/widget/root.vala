@@ -30,13 +30,12 @@ internal abstract class Glyph.Surface {
     public abstract void move_cursor(StringBuilder sb, int x, int y);
 }
 
-public abstract class Glyph.Root : Widget, Container {
+public abstract class Glyph.Root : Container {
     private Buffer front = new Buffer(0, 0);
     private Buffer back = new Buffer(0, 0);
     private bool full_redraw = true;
     private bool needs_layout = true;
     private bool needs_paint = true;
-    private Widget? _child;
     private Surface? surface;
     private Dispatcher dispatcher;
     private bool presented = false;
@@ -80,32 +79,16 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     public Widget? child {
-        get { return _child; }
-        set {
-            if (_child == value) return;
-
-            // the old parent may hold the only reference
-            var keep_alive = value;
-            if (keep_alive != null && keep_alive.parent != null)
-                keep_alive.parent.remove_child(keep_alive);
-            if (_child != null) _child.parent = null;
-            _child = keep_alive;
-            if (keep_alive != null) keep_alive.parent = this;
-        }
+        get { return first_child; }
+        set { replace_child(value); }
     }
 
-    public void insert_child(Widget child, Widget? before = null) {
+    public override void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
-    public virtual void remove_child(Widget child) {
-        if (_child == child) this.child = null;
-    }
-
-    public List<Widget> get_children() {
-        var children = new List<Widget>();
-        if (_child != null) children.append(_child);
-        return children;
+    public override void remove_child(Widget child) {
+        if (this.child == child) this.child = null;
     }
 
     construct {

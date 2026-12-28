@@ -19,7 +19,7 @@ public enum Glyph.Align {
     }
 }
 
-public abstract class Glyph.Widget : Object, EventTarget {
+public class Glyph.Widget : Object, EventTarget {
     private unowned Container? _parent;
     // set on the top of the tree while `Terminal.print()` draws a widget in it
     private unowned Terminal? printing;
@@ -127,7 +127,7 @@ public abstract class Glyph.Widget : Object, EventTarget {
     public int height { get; private set; }
 
     /**
-     * Meant to be set by [iface@Container] implementations, which store the
+     * Meant to be set by [class@Container] implementations, which store the
      * child themselves. Setting it does not add or remove the widget from a
      * container's children.
      */
@@ -388,14 +388,9 @@ public abstract class Glyph.Widget : Object, EventTarget {
     protected virtual void allocate_content(int width, int height) {}
 
     /**
-     * Draws the content box. Unless overridden, a [iface@Container] draws its
-     * children.
+     * Draws the content box.
      */
-    protected virtual void snapshot(Canvas canvas) {
-        var container = this as Container;
-        if (container == null) return;
-        foreach (var child in container.get_children()) snapshot_child(child, canvas);
-    }
+    protected virtual void snapshot(Canvas canvas) {}
 
     protected void snapshot_child(Widget child, Canvas canvas) {
         if ((Widget?)child._parent != this) {

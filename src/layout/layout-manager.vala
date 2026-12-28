@@ -1,6 +1,6 @@
 /**
  * Measures and places the children of the widget it is set on through
- * [property@Widget:layout-manager]. The widget has to be a [iface@Container].
+ * [property@Widget:layout-manager]. The widget has to be a [class@Container].
  */
 public abstract class Glyph.LayoutManager : Object {
     private unowned Widget? _widget;

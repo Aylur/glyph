@@ -8,10 +8,9 @@
  * can move to a widget out of view, call [method@Viewport.scroll_to] when
  * [property@Root:focus-widget] changes to follow it.
  */
-public class Glyph.Viewport : Widget, Container {
+public class Glyph.Viewport : Container {
     private const int WHEEL_STEP = 3;
 
-    private Widget? _child;
     private int _scroll_x = 0;
     private int _scroll_y = 0;
     private int _max_scroll_x = 0;
@@ -70,18 +69,8 @@ public class Glyph.Viewport : Widget, Container {
     }
 
     public Widget? child {
-        get { return _child; }
-        set {
-            if (_child == value) return;
-
-            // the old parent may hold the only reference
-            var keep_alive = value;
-            if (keep_alive != null && keep_alive.parent != null)
-                keep_alive.parent.remove_child(keep_alive);
-            if (_child != null) _child.parent = null;
-            _child = keep_alive;
-            if (keep_alive != null) keep_alive.parent = this;
-        }
+        get { return first_child; }
+        set { replace_child(value); }
     }
 
     construct {
@@ -106,18 +95,12 @@ public class Glyph.Viewport : Widget, Container {
         queue_resize();
     }
 
-    public void insert_child(Widget child, Widget? before = null) {
+    public override void insert_child(Widget child, Widget? before = null) {
         this.child = child;
     }
 
-    public void remove_child(Widget child) {
-        if (_child == child) this.child = null;
-    }
-
-    public List<Widget> get_children() {
-        var children = new List<Widget>();
-        if (_child != null) children.append(_child);
-        return children;
+    public override void remove_child(Widget child) {
+        if (this.child == child) this.child = null;
     }
 
     private bool update_scroll_x(int value) {
@@ -178,7 +161,7 @@ public class Glyph.Viewport : Widget, Container {
         if (!hscroll) return width;
 
         int minimum, natural;
-        _child.measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+        child.measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
         return int.max(width, natural);
     }
 
@@ -189,14 +172,14 @@ public class Glyph.Viewport : Widget, Container {
         out int natural
     ) {
         minimum = natural = 0;
-        if (_child == null || !_child.visible) return;
+        if (child == null || !child.visible) return;
 
         var horizontal = orientation == Orientation.HORIZONTAL;
         if (horizontal) {
-            _child.measure(orientation, vscroll ? -1 : for_size, out minimum, out natural);
+            child.measure(orientation, vscroll ? -1 : for_size, out minimum, out natural);
         } else {
             var width = for_size < 0 ? -1 : child_width(for_size);
-            _child.measure(orientation, width, out minimum, out natural);
+            child.measure(orientation, width, out minimum, out natural);
         }
         if (horizontal ? hscroll : vscroll) minimum = int.min(minimum, 1);
     }
@@ -204,11 +187,11 @@ public class Glyph.Viewport : Widget, Container {
     protected override void allocate_content(int width, int height) {
         var content_width = width;
         var content_height = height;
-        if (_child != null && _child.visible) {
+        if (child != null && child.visible) {
             content_width = child_width(width);
             if (vscroll) {
                 int minimum, natural;
-                _child.measure(Orientation.VERTICAL, content_width, out minimum, out natural);
+                child.measure(Orientation.VERTICAL, content_width, out minimum, out natural);
                 content_height = int.max(height, natural);
             }
         }
@@ -217,7 +200,7 @@ public class Glyph.Viewport : Widget, Container {
         var max_y = content_height - height;
         var x = int.min(_scroll_x, max_x);
         var y = int.min(_scroll_y, max_y);
-        _child?.allocate(-x, -y, content_width, content_height);
+        child?.allocate(-x, -y, content_width, content_height);
 
         // printed at another size, which is not where the user scrolled to
         if (is_printing())
@@ -240,7 +223,7 @@ public class Glyph.Viewport : Widget, Container {
             if (to_x != x || to_y != y) {
                 x = to_x;
                 y = to_y;
-                _child.allocate(-x, -y, content_width, content_height);
+                child.allocate(-x, -y, content_width, content_height);
             }
         }
 
@@ -262,10 +245,5 @@ public class Glyph.Viewport : Widget, Container {
         if (position < scroll) return position;
         if (position + size > scroll + view) return int.min(position, position + size - view);
         return scroll;
-    }
-
-    public override void dispose() {
-        child = null;
-        base.dispose();
     }
 }
