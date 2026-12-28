@@ -183,7 +183,7 @@ internal class Glyph.Edit {
  * Positions count grapheme clusters, with each line break as one.
  */
 internal class Glyph.TextEditor : Object {
-    private const int64 MULTI_CLICK_TIME = 400 * TimeSpan.MILLISECOND;
+    internal const int64 MULTI_CLICK_TIME = 400 * TimeSpan.MILLISECOND;
 
     private unowned Widget widget;
     private bool multiline;
