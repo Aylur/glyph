@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false,
+    "module": "ES2022",
+    "target": "ES2024",
+    "lib": ["ESNext"],
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "gnim",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "types": ["gi", "gnim"],
+    "typeRoots": ["./.gnim/types"],
+    "noEmit": true
+  },
+  "include": ["gnim/**/*.ts", "gnim/**/*.tsx"]
+}

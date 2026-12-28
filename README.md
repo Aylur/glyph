@@ -1,0 +1,95 @@
+# Glyph
+
+A TUI toolkit based on Gtk.
+
+## Install
+
+Glyph depends on GLib and
+[libunibreak](https://github.com/adah1972/libunibreak).
+
+```sh
+meson setup build
+meson install -C build
+```
+
+## Example
+
+```vala
+int main(string[] args) {
+    var app = new Glyph.Application();
+
+    app.activate.connect(() => {
+        var text = new Glyph.Text() {
+            halign = CENTER,
+            valign = CENTER,
+        };
+        text.append(new Glyph.Span("Hello, world!"));
+
+        var keys = new Glyph.KeyController();
+        keys.key_pressed.connect((event) => {
+            if (event.to_string() != "ctrl+c") return false;
+            app.quit();
+            return true;
+        });
+
+        var window = new Glyph.Window(app) { child = text };
+        window.add_controller(keys);
+        window.present();
+    });
+
+    return app.run(args);
+}
+```
+
+```sh
+valac --pkg gio-2.0 --pkg glyph-0.1 main.vala
+```
+
+## Gnim
+
+Glyph provides a renderer for [Gnim](https://gnimjs.dev/).
+
+```sh
+pnpm add gnim github:Aylur/glyph
+```
+
+```tsx
+import Glyph from "gi://Glyph?version=0.1"
+import { createState, render } from "gnim"
+import { GlyphRenderer } from "glyph/gnim"
+
+const app = new Glyph.Application()
+
+function Counter() {
+  const [count, setCount] = createState(0)
+
+  function onKey(event: Glyph.KeyEvent) {
+    if (event.to_string() !== "ctrl+c") return false
+    app.quit()
+    return true
+  }
+
+  return (
+    <Glyph.Window application={app} ref={(self) => self.present()}>
+      <Glyph.KeyController onKeyPressed={(_, event) => onKey(event)} />
+      <Glyph.Button
+        halign={Glyph.Align.CENTER}
+        valign={Glyph.Align.CENTER}
+        border={Glyph.Border.rounded(null, Glyph.Sides.ALL)}
+        onClicked={() => setCount((n) => n + 1)}
+      >
+        <Glyph.Text>Clicked {count} times</Glyph.Text>
+      </Glyph.Button>
+    </Glyph.Window>
+  )
+}
+
+app.connect("activate", () => {
+  const dispose = render(new GlyphRenderer(), Counter)
+  app.connect("shutdown", dispose)
+})
+
+await app.runAsync()
+```
+
+[gnim/example](./gnim/example) shows most available widgets.

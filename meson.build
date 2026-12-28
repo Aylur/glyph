@@ -2,7 +2,13 @@ project(
   'glyph',
   'vala',
   'c',
-  version: run_command('cat', join_paths(meson.project_source_root(), 'version')).stdout().strip(),
+  version: run_command(
+    'sed',
+    '-n',
+    '''s/^  "version": "\(.*\)",$/\1/p''',
+    meson.project_source_root() / 'package.json',
+    check: true,
+  ).stdout().strip(),
   meson_version: '>= 0.62.0',
   default_options: [
     'warning_level=2',

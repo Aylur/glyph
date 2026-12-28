@@ -6,3 +6,4 @@ result-doc
 .cache/
 node_modules/
 .gnim/
+debug.log

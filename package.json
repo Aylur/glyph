@@ -1,0 +1,31 @@
+{
+  "name": "glyph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gnim renderer for the Glyph TUI toolkit",
+  "type": "module",
+  "scripts": {
+    "types": "gnim types -d ./dist/share/gir-1.0",
+    "typecheck": "tsc"
+  },
+  "exports": {
+    "./gnim": "./gnim/renderer.ts"
+  },
+  "files": [
+    "gnim/renderer.ts"
+  ],
+  "peerDependencies": {
+    "gnim": "^2.2.2"
+  },
+  "devDependencies": {
+    "gnim": "^2.2.2",
+    "typescript": "^6.0.0"
+  },
+  "engines": {
+    "gjs": ">=1.74.0"
+  },
+  "prettier": {
+    "semi": false,
+    "tabWidth": 2
+  }
+}

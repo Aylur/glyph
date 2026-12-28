@@ -1,0 +1,13 @@
+{
+  "name": "glyph-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "glyph": "workspace:*",
+    "gnim": "^2.2.2"
+  },
+  "scripts": {
+    "dev": "GI_TYPELIB_PATH=../../dist/lib/girepository-1.0 LD_LIBRARY_PATH=../../dist/lib gnim dev -v main.ts"
+  }
+}

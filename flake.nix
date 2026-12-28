@@ -9,7 +9,7 @@
   }: let
     forAllSystems = nixpkgs.lib.genAttrs ["x86_64-linux" "aarch64-linux"];
 
-    version = builtins.replaceStrings ["\n"] [""] (builtins.readFile ./version);
+    version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
     ver = builtins.splitVersion version;
     girName = "Glyph-${builtins.elemAt ver 0}.${builtins.elemAt ver 1}";
 

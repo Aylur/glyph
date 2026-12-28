@@ -1,0 +1,107 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      gnim:
+        specifier: ^2.2.2
+        version: 2.2.2
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
+  gnim/example:
+    dependencies:
+      glyph:
+        specifier: workspace:*
+        version: link:../..
+      gnim:
+        specifier: ^2.2.2
+        version: 2.2.2
+
+packages:
+
+  '@formatjs/fast-memoize@3.1.7':
+    resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
+
+  '@formatjs/icu-messageformat-parser@3.5.18':
+    resolution: {integrity: sha512-wX1efcL8d7K5QapOTRsP/OLTA/kpwe4LwqWyNxDNg5iRs8i9jJbCyxB5P8jc4KOW5oiLzz2DJr+BRY5xMV9+bA==}
+
+  '@formatjs/icu-skeleton-parser@2.1.11':
+    resolution: {integrity: sha512-j8cUmOJzVgkHuS0QiQ6ga76UIoLOFSAMWhs7aZJztH3aAdCOAE6vpC8KVvFB4cU10ON0y2/5oOVmPJ43s2lTwA==}
+
+  '@gnim-js/darwin-arm64@2.1.1':
+    resolution: {integrity: sha512-n46K/6y7DWqGkNmdf9an97qbS6GQBEKsWH6GyBgzn86sLBstXy8XQss4C1NWgMWrc9OY2E7F++z3tDlEXRGQjQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@gnim-js/darwin-x64@2.1.1':
+    resolution: {integrity: sha512-prs2rODJ6Mqy+uwwOJ5SKGv/3D9G8Go1eQJD3rZVNZKunuhYvZ6tXKj8x9gEfGkABZJqxXGCeTa/hzxpBbhKAA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@gnim-js/linux-arm64@2.1.1':
+    resolution: {integrity: sha512-zbtN9NYPzo+b35VKSn+21bgXycEv7NXLb/UQ1acq/cgiUAQyK2WFP4E/DaHNN0wey7Pq3a9kwF0f4M8o+TPFnA==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@gnim-js/linux-x64@2.1.1':
+    resolution: {integrity: sha512-RtRmZs5FQNcaRzvbtRdik4YFtaWO9mXlvwG3dtzKgyhGZ1gNkgqq/kf3vY0uWTUcysWGptZgQxYRWYy8z4gelg==}
+    cpu: [x64]
+    os: [linux]
+
+  gnim@2.2.2:
+    resolution: {integrity: sha512-l2By8rNaf0k5ceEQcmX7viqO8+iHpK50dtbj2B/slgn4rs0kz69jxuOlH195BbwWvxLTZLkdYED9gikUVe/7Bg==}
+    engines: {gjs: '>=1.74.0'}
+    hasBin: true
+
+  intl-messageformat@11.2.15:
+    resolution: {integrity: sha512-W4VNytsXyWgW5lvVchmsb9xgA5rSKqoflu3/IQ9UCtB0z4R+Bx9MoEkwFT/+30RCl/KzUoH0QGGe9lppF5SuvQ==}
+
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+snapshots:
+
+  '@formatjs/fast-memoize@3.1.7': {}
+
+  '@formatjs/icu-messageformat-parser@3.5.18':
+    dependencies:
+      '@formatjs/icu-skeleton-parser': 2.1.11
+
+  '@formatjs/icu-skeleton-parser@2.1.11': {}
+
+  '@gnim-js/darwin-arm64@2.1.1':
+    optional: true
+
+  '@gnim-js/darwin-x64@2.1.1':
+    optional: true
+
+  '@gnim-js/linux-arm64@2.1.1':
+    optional: true
+
+  '@gnim-js/linux-x64@2.1.1':
+    optional: true
+
+  gnim@2.2.2:
+    dependencies:
+      intl-messageformat: 11.2.15
+    optionalDependencies:
+      '@gnim-js/darwin-arm64': 2.1.1
+      '@gnim-js/darwin-x64': 2.1.1
+      '@gnim-js/linux-arm64': 2.1.1
+      '@gnim-js/linux-x64': 2.1.1
+
+  intl-messageformat@11.2.15:
+    dependencies:
+      '@formatjs/fast-memoize': 3.1.7
+      '@formatjs/icu-messageformat-parser': 3.5.18
+
+  typescript@6.0.3: {}
