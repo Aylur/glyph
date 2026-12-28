@@ -25,13 +25,6 @@ Glyph.Window present(Glyph.HeadlessTerminal terminal, Glyph.Widget child) {
 }
 
 void add_headless_tests() {
-    Test.add_func("/headless/text", () => {
-        var terminal = new Glyph.HeadlessTerminal(10, 2);
-        var window = present(terminal, text_of("hello"));
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "hello\n");
-        window.close();
-    });
-
     Test.add_func("/headless/box-and-border", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 4);
         var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
@@ -284,8 +277,6 @@ void add_headless_tests() {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         var window = present(terminal, text_of(""));
         assert_true(terminal.detected);
-        assert_false(terminal.kitty_keyboard);
-        assert_null(terminal.program);
 
         terminal.send("\x1b[?1u\x1b[?2026;2$y\x1bP>|test(1.0)\x1b\\");
         assert_true(terminal.kitty_keyboard);

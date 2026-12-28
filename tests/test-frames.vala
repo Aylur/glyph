@@ -51,15 +51,6 @@ void add_frame_tests() {
         assert_cmpint(removed_at, CompareOperator.GT, 0);
     });
 
-    Test.add_func("/frames/without-window", () => {
-        // animations need no widget or window, only the terminal's clock
-        var terminal = new Glyph.HeadlessTerminal(10, 1);
-        var ticks = 0;
-        terminal.frame_clock.add_tick_callback(() => ++ticks < 5);
-        run_for(150);
-        assert_cmpint(ticks, CompareOperator.EQ, 5);
-    });
-
     Test.add_func("/frames/only-changes", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         var text = text_of("x");

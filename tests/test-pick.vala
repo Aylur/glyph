@@ -53,32 +53,6 @@ void add_pick_tests() {
         window.close();
     });
 
-    Test.add_func("/pick/siblings", () => {
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
-        var a = text_of("a");
-        var b = text_of("b");
-        var c = text_of("c");
-        box.append(a);
-        box.append(b);
-        box.append(c);
-
-        assert_true(box.get_next_child(a) == b);
-        assert_true(box.get_next_child(b) == c);
-        assert_null(box.get_next_child(c));
-        assert_true(box.get_prev_child(c) == b);
-        assert_null(box.get_prev_child(a));
-        assert_true(c.get_prev_sibling() == b);
-
-        box.remove(b);
-        assert_true(box.get_next_child(a) == c);
-        assert_null(b.get_prev_sibling());
-
-        var window = new Glyph.Window(new Glyph.HeadlessTerminal(1, 1));
-        window.child = a;
-        assert_null(window.get_next_child(a));
-        assert_null(a.get_prev_sibling());
-    });
-
     Test.add_func("/pick/span", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 3);
         var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
@@ -110,9 +84,6 @@ void add_pick_tests() {
         assert_true(window.pick_target(0, 1) == box);
         assert_true(window.pick_target(9, 1) == text); // past the end of the text
         assert_null(window.pick_target(20, 1));
-        assert_true(b.get_event_parent() == text);
-        assert_true(b.get_widget() == text);
-        assert_true(text.get_event_parent() == box);
 
         // and back
         assert_true(text.translate_coordinates(window, 0, 0, out x, out y));

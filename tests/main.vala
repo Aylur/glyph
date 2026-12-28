@@ -14,5 +14,6 @@ void main(string[] args) {
     add_inline_tests();
     add_print_tests();
     add_application_tests();
+    add_widget_tests();
     Test.run();
 }

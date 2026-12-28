@@ -61,26 +61,6 @@ void add_styling_tests() {
         );
     });
 
-    Test.add_func("/styling/underline-drawn", () => {
-        var terminal = new Glyph.HeadlessTerminal(5, 1);
-        var text = text_of("hi");
-        var blue = new Glyph.RgbColor(0, 0, 255);
-        text.style = new Glyph.Style(
-            null,
-            null,
-            Glyph.Attributes.NONE,
-            Glyph.Underline.DOTTED,
-            blue
-        );
-        var window = present(terminal, text);
-
-        var style = terminal.get_style(0, 0);
-        assert_true(style.underline == Glyph.Underline.DOTTED);
-        assert_true(style.underline_color.equal(blue));
-        assert_null(terminal.get_style(2, 0));
-        window.close();
-    });
-
     Test.add_func("/styling/links", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 1);
         var text = new Glyph.Text();

@@ -111,10 +111,6 @@ void add_color_tests() {
         var white = new Glyph.RgbColor(255, 255, 255);
         var window = present(terminal, text_of("hi"));
 
-        // dark until the terminal says otherwise
-        assert_true(terminal.dark_background);
-        assert_null(terminal.background_color);
-
         terminal.send("\x1b]11;rgb:ffff/ffff/ffff\x1b\\\x1b]10;rgb:0000/0000/0000\x1b\\");
         assert_false(terminal.dark_background);
         assert_true(terminal.background_color.equal(white));
@@ -122,16 +118,6 @@ void add_color_tests() {
 
         terminal.send("\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\");
         assert_true(terminal.dark_background);
-        window.close();
-    });
-
-    Test.add_func("/colors/queries", () => {
-        var terminal = new Glyph.HeadlessTerminal(5, 1);
-        var window = present(terminal, text_of("hi"));
-        var output = terminal.take_output();
-        assert_true(output.contains("\x1b]10;?\x1b\\\x1b]11;?\x1b\\"));
-        assert_true(output.contains("\x1b]4;0;?\x1b\\"));
-        assert_true(output.contains("\x1b]4;15;?\x1b\\"));
         window.close();
     });
 

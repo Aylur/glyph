@@ -17,6 +17,7 @@ tests = executable(
     'test-pick.vala',
     'test-styling.vala',
     'test-text.vala',
+    'test-widgets.vala',
   ),
   dependencies: deps,
 )

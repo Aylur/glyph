@@ -193,8 +193,6 @@ void add_text_tests() {
         assert_screen(terminal, "hello\nworld");
         assert_null(terminal.get_style(0, 0));
         assert_true(Glyph.Style.same(terminal.get_style(0, 1), bold));
-        assert_cmpint(text.get_spans().length, CompareOperator.EQ, 2);
-        assert_true(world.parent == text);
 
         world.content = "you";
         settle();
@@ -203,7 +201,6 @@ void add_text_tests() {
         text.remove_span(world);
         settle();
         assert_screen(terminal, "hello\n");
-        assert_null(world.parent);
 
         // a span moves when it is added to another text
         var other = new Glyph.Text();
