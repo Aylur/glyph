@@ -184,8 +184,8 @@ public class Glyph.Widget : Object, EventTarget {
         return true;
     }
 
-    // the cursor of an Editable relative to the border box of the root, false when there is none
-    internal bool cursor_position(out int x, out int y) {
+    // the cursor of an Editable, false when there is none
+    internal bool cursor_in_border_box(out int x, out int y) {
         x = y = 0;
         int cursor_x = 0, cursor_y = 0;
         var editable = this as Editable;
@@ -197,19 +197,24 @@ public class Glyph.Widget : Object, EventTarget {
         if (cursor_x < 0 || cursor_y < 0 || cursor_x >= content_width || cursor_y >= content_height)
             return false;
 
+        x = content_x + cursor_x;
+        y = content_y + cursor_y;
+        return true;
+    }
+
+    // the cursor of an Editable relative to the border box of the root, false when there is none
+    internal bool cursor_position(out int x, out int y) {
+        x = y = 0;
+        int cursor_x, cursor_y;
+        if (!cursor_in_border_box(out cursor_x, out cursor_y)) return false;
+
         var root = get_root();
         if (root == null) return false;
 
         // scrolled out of view
         for (var parent = this.parent; parent != null; parent = ((Widget)parent).parent) {
             var container = (Widget)parent;
-            translate_coordinates(
-                container,
-                content_x + cursor_x,
-                content_y + cursor_y,
-                out x,
-                out y
-            );
+            translate_coordinates(container, cursor_x, cursor_y, out x, out y);
             int inner_x, inner_y, inner_width, inner_height;
             container.content_box(out inner_x, out inner_y, out inner_width, out inner_height);
             if (
@@ -221,7 +226,7 @@ public class Glyph.Widget : Object, EventTarget {
                 return false;
         }
 
-        translate_coordinates(root, content_x + cursor_x, content_y + cursor_y, out x, out y);
+        translate_coordinates(root, cursor_x, cursor_y, out x, out y);
         return true;
     }
 

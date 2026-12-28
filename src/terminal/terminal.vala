@@ -363,6 +363,15 @@ public class Glyph.Terminal : Object {
         return text_width(text, grapheme_clusters);
     }
 
+    /**
+     * Puts `text` on the clipboard, also over SSH (OSC 52). Not every terminal
+     * supports or allows it, and there is no way to tell. tmux needs its
+     * `set-clipboard` option to be `on`. Does nothing while no root is presented.
+     */
+    public void copy(string text) {
+        if (active) write("\x1b]52;c;" + Base64.encode(text.data) + "\x1b\\");
+    }
+
     internal void write(string data) {
         device.write(data);
     }

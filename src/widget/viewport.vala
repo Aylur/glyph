@@ -1,7 +1,8 @@
 /**
  * Shows part of a child that is larger than the space there is, scrolled with
  * the mouse wheel, or with the arrow keys, Page Up, Page Down, Home and End
- * while the focus is inside.
+ * while the focus is inside. The arrow keys do not scroll while an
+ * [iface@Editable] has focus, where they move the cursor.
  *
  * A viewport without focusable widgets inside can be made
  * [property@Widget:focusable] itself to be scrolled with the keyboard. The focus
@@ -18,6 +19,8 @@ public class Glyph.Viewport : Container {
     private int view_height = 0;
     // scrolled to on the next layout, when it is known where it is
     private weak Widget? revealed;
+    // whether to show only the cursor of `revealed`
+    private bool reveal_cursor = false;
 
     /**
      * Whether the child can be wider than the viewport. Otherwise it gets the
@@ -92,6 +95,16 @@ public class Glyph.Viewport : Container {
      */
     public void scroll_to(Widget widget) {
         revealed = widget;
+        reveal_cursor = false;
+        queue_resize();
+    }
+
+    internal void scroll_to_cursor(Widget widget) {
+        // the whole widget is asked for already
+        if (revealed == widget && !reveal_cursor)
+            return;
+        revealed = widget;
+        reveal_cursor = true;
         queue_resize();
     }
 
@@ -131,6 +144,14 @@ public class Glyph.Viewport : Container {
     private bool on_key(KeyEvent event) {
         var modifiers = event.modifiers & ~(Modifiers.CAPS_LOCK | Modifiers.NUM_LOCK);
         if (modifiers != Modifiers.NONE) return false;
+
+        // also when the cursor cannot move any further, which should not scroll it away
+        var arrow =
+            event.key == Key.UP ||
+            event.key == Key.DOWN ||
+            event.key == Key.LEFT ||
+            event.key == Key.RIGHT;
+        if (arrow && get_root()?.focus_widget is Editable) return false;
 
         // a row of the last page stays to keep one's place
         var page = int.max(1, view_height - 1);
@@ -218,8 +239,17 @@ public class Glyph.Viewport : Container {
             );
             target.translate_coordinates(this, -content_x, -content_y, out target_x, out target_y);
 
-            var to_x = reveal(x, target_x + x, target.width, width).clamp(0, max_x);
-            var to_y = reveal(y, target_y + y, target.height, height).clamp(0, max_y);
+            var target_width = target.width;
+            var target_height = target.height;
+            int cursor_x = 0, cursor_y = 0;
+            if (reveal_cursor && target.cursor_in_border_box(out cursor_x, out cursor_y)) {
+                target_x += cursor_x;
+                target_y += cursor_y;
+                target_width = target_height = 1;
+            }
+
+            var to_x = reveal(x, target_x + x, target_width, width).clamp(0, max_x);
+            var to_y = reveal(y, target_y + y, target_height, height).clamp(0, max_y);
             if (to_x != x || to_y != y) {
                 x = to_x;
                 y = to_y;

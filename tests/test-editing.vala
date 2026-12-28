@@ -11,7 +11,357 @@ Glyph.Input focused_input(
     return input;
 }
 
+Glyph.TextView focused_view(
+    Glyph.HeadlessTerminal terminal,
+    out Glyph.Window window,
+    string text,
+    bool wrap = false
+) {
+    var view = new Glyph.TextView(text);
+    view.wrap = wrap;
+    window = present(terminal, view);
+    assert_true(view.grab_focus());
+    settle();
+    return view;
+}
+
+void assert_cursor(Glyph.HeadlessTerminal terminal, int expected_x, int expected_y) {
+    settle();
+    int x, y;
+    assert_true(terminal.get_cursor(out x, out y));
+    assert_cmpint(x, CompareOperator.EQ, expected_x);
+    assert_cmpint(y, CompareOperator.EQ, expected_y);
+}
+
+// which cells of a row are drawn reversed, as `#`
+string selected_cells(Glyph.HeadlessTerminal terminal, int y) {
+    settle();
+    var sb = new StringBuilder();
+    for (int x = 0; x < terminal.columns; x++) {
+        var attributes = terminal.get_style(x, y)?.attributes ?? Glyph.Attributes.NONE;
+        sb.append_c(Glyph.Attributes.REVERSE in attributes ? '#' : '.');
+    }
+    return sb.str;
+}
+
+string clipboard_sequence(string text) {
+    return "\x1b]52;c;" + Base64.encode(text.data) + "\x1b\\";
+}
+
 void add_editing_tests() {
+    Test.add_func("/editing/select-keys", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window, "one two");
+
+        terminal.send("\x1b[1;2C\x1b[1;6C");
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "###.........");
+        // moving without shift goes to the side of the selection it moves to
+        terminal.send("\x1b[D");
+        assert_cmpint(input.cursor, CompareOperator.EQ, 0);
+        assert_cmpint(input.selection_bound, CompareOperator.EQ, 0);
+        terminal.send("\x1b[1;6C\x1b[C");
+        assert_cmpint(input.cursor, CompareOperator.EQ, 3);
+
+        terminal.send("\x1b[1;2FX");
+        assert_cmpstr(input.text, CompareOperator.EQ, "oneX");
+        terminal.send("\x1b[1;2H\x7f");
+        assert_cmpstr(input.text, CompareOperator.EQ, "");
+        window.close();
+    });
+
+    Test.add_func("/editing/select-lines", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 3);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "abc\n\ndef");
+        view.cursor = 1;
+
+        terminal.send("\x1b[1;2B\x1b[1;2B");
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, ".###.");
+        assert_cmpstr(selected_cells(terminal, 1), CompareOperator.EQ, "#....");
+        assert_cmpstr(selected_cells(terminal, 2), CompareOperator.EQ, "#....");
+        // on the last row it reaches to the end
+        terminal.send("\x1b[1;2B");
+        assert_cmpstr(selected_cells(terminal, 2), CompareOperator.EQ, "###..");
+
+        terminal.send("\r");
+        assert_cmpstr(view.text, CompareOperator.EQ, "a\n");
+        window.close();
+    });
+
+    Test.add_func("/editing/select-mouse", () => {
+        var terminal = new Glyph.HeadlessTerminal(13, 2);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "one two four\nend");
+
+        terminal.send(mouse(0, 1, 0) + mouse(32, 1, 1) + mouse(0, 1, 1, true));
+        assert_cmpint(view.selection_bound, CompareOperator.EQ, 1);
+        assert_cmpint(view.cursor, CompareOperator.EQ, 14);
+        // moving after the release does not select
+        terminal.send(mouse(35, 3, 0));
+        assert_cmpint(view.cursor, CompareOperator.EQ, 14);
+
+        // a double click selects a word, also while dragging back over the ones before it
+        var click = mouse(0, 5, 0) + mouse(0, 5, 0, true);
+        terminal.send(click + mouse(0, 5, 0));
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "....###......");
+        terminal.send(mouse(32, 1, 0));
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "#######......");
+        terminal.send(mouse(32, 9, 0) + mouse(0, 9, 0, true));
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "....########.");
+
+        // and one more the line
+        terminal.send(click);
+        assert_cmpint(view.selection_bound, CompareOperator.EQ, 0);
+        assert_cmpint(view.cursor, CompareOperator.EQ, 12);
+        window.close();
+    });
+
+    Test.add_func("/editing/copy", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 3);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "aé\nb\ncd");
+        string[] unhandled = {};
+        var keys = new Glyph.KeyController();
+        keys.key_pressed.connect((event) => {
+            unhandled += event.to_string();
+            return true;
+        });
+        window.add_controller(keys);
+
+        terminal.take_output();
+        terminal.send("\x03\x18");
+        assert_cmpstr(string.joinv(" ", unhandled), CompareOperator.EQ, "ctrl+c ctrl+x");
+        assert_false(terminal.take_output().contains("\x1b]52"));
+
+        view.cursor = 6;
+        view.selection_bound = 1;
+        terminal.send("\x03");
+        assert_true(terminal.take_output().contains(clipboard_sequence("é\nb\nc")));
+        assert_cmpint(view.selection_bound, CompareOperator.EQ, 1);
+        terminal.send("\x18");
+        assert_true(terminal.take_output().contains(clipboard_sequence("é\nb\nc")));
+        assert_cmpstr(view.text, CompareOperator.EQ, "ad");
+        assert_cmpint(unhandled.length, CompareOperator.EQ, 2);
+        window.close();
+    });
+
+    Test.add_func("/editing/undo", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 3);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "");
+
+        // typing is undone by word
+        terminal.send("one two\rx");
+        terminal.send("\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one two\n");
+        terminal.send("\x1a\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one ");
+        terminal.send("\x19");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one two");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 7);
+        terminal.send("\x1b[122;6u");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one two\n");
+
+        // a new edit leaves nothing to redo
+        terminal.send("\x1a!\x19");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one two!");
+
+        // deleting in a row is one step, which moving the cursor ends
+        terminal.send("\x7f\x7f\x7f\x1b[D\x7f");
+        assert_cmpstr(view.text, CompareOperator.EQ, "onet");
+        terminal.send("\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one t");
+        terminal.send("\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "one two!");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 8);
+        window.close();
+    });
+
+    Test.add_func("/editing/undo-selection", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 3);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "e1\n日2\n3");
+        view.cursor = 1;
+        view.selection_bound = 4;
+
+        // the accent joins the letter before it, so the number of clusters changes
+        terminal.send("\x1b[200~\u0301\na\x1b[201~");
+        assert_cmpstr(view.text, CompareOperator.EQ, "e\u0301\na2\n3");
+        terminal.send("\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "e1\n日2\n3");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 1);
+        assert_cmpint(view.selection_bound, CompareOperator.EQ, 4);
+        terminal.send("\x19");
+        assert_cmpstr(view.text, CompareOperator.EQ, "e\u0301\na2\n3");
+
+        // steps from before the text is replaced would not fit it
+        view.text = "new";
+        terminal.send("\x1a");
+        assert_cmpstr(view.text, CompareOperator.EQ, "new");
+        window.close();
+    });
+
+    Test.add_func("/editing/lines", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 4);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "");
+
+        terminal.send("first\rx\rthird");
+        assert_cmpstr(view.text, CompareOperator.EQ, "first\nx\nthird");
+        assert_cursor(terminal, 5, 2);
+        assert_screen(terminal, "first\nx\nthird\n");
+
+        // the column comes back after a shorter line, until the cursor moves in another way
+        terminal.send("\x1b[A");
+        assert_cursor(terminal, 1, 1);
+        terminal.send("\x1b[A");
+        assert_cursor(terminal, 5, 0);
+        terminal.send("\x1b[B\x1b[D\x1b[B");
+        assert_cursor(terminal, 0, 2);
+
+        // deleting a line break joins the lines
+        terminal.send("\x7f");
+        assert_cmpstr(view.text, CompareOperator.EQ, "first\nxthird");
+        terminal.send("\x15\x15");
+        assert_cmpstr(view.text, CompareOperator.EQ, "firstthird");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 5);
+        terminal.send("\x1b[200~\r\na\tb\rc\x1b[201~\x0b");
+        assert_cmpstr(view.text, CompareOperator.EQ, "first\na\tb\nc");
+        terminal.send("\x1b[A\x05\x0b");
+        assert_cmpstr(view.text, CompareOperator.EQ, "first\na\tbc");
+        window.close();
+    });
+
+    Test.add_func("/editing/joined-clusters", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "");
+        // an accent typed on its own belongs to the letter before it
+        terminal.send("xe\u0301");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 2);
+        terminal.send("\x7f");
+        assert_cmpstr(view.text, CompareOperator.EQ, "x");
+        window.close();
+    });
+
+    Test.add_func("/editing/wrap", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 5);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "one two  three\nabcdefgh", true);
+        assert_screen(terminal, "one\ntwo\nthree\nabcdef\ngh");
+
+        // up and down go by rows, and so do Home and End
+        view.cursor = 1;
+        terminal.send("\x1b[B");
+        assert_cursor(terminal, 1, 1);
+        terminal.send("\x1b[H");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 4);
+        terminal.send("\x1b[F");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 8);
+        terminal.send("\x1b[B\x1b[B\x1b[F");
+        assert_cursor(terminal, 5, 3);
+        terminal.send("\x1b[C");
+        assert_cursor(terminal, 0, 4);
+
+        // the cursor goes to a new row after a full one
+        view.text = "abcdef";
+        view.cursor = 6;
+        assert_cursor(terminal, 0, 1);
+
+        // spaces hang over the end of a row
+        view.text = "abcd    e";
+        view.cursor = 7;
+        assert_cursor(terminal, 5, 0);
+        assert_screen(terminal, "abcd\ne\n\n\n");
+        window.close();
+    });
+
+    Test.add_func("/editing/view-scroll", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 3);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "1\n2\n3\n4\n5\nlong line");
+        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 3);
+        assert_screen(terminal, "1\n2\n3");
+
+        terminal.send("\x1b[6~");
+        assert_cursor(terminal, 0, 2);
+        terminal.send("\x1b[6~");
+        assert_cursor(terminal, 0, 2);
+        assert_screen(terminal, "3\n4\n5");
+
+        // the wheel leaves the cursor behind, and typing goes back to it
+        terminal.send("\x1b[<64;1;1M");
+        settle();
+        assert_screen(terminal, "1\n2\n3");
+        int x, y;
+        assert_false(terminal.get_cursor(out x, out y));
+        terminal.send("\x1b[B\x1b[F");
+        assert_cursor(terminal, 3, 2);
+        assert_screen(terminal, "\n\nine");
+
+        // the end of the text scrolls back into view when it gets shorter
+        view.text = "1\n2";
+        settle();
+        assert_screen(terminal, "1\n2\n");
+        window.close();
+    });
+
+    Test.add_func("/editing/view-click", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 4);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "ab\n日本", false);
+        view.border = new Glyph.Border.single();
+        settle();
+        // the right half of 日, behind the border
+        terminal.send("\x1b[<0;3;3M\x1b[<0;3;3m");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 4);
+        // after the end of a line
+        terminal.send("\x1b[<0;7;2M\x1b[<0;7;2m");
+        assert_cmpint(view.cursor, CompareOperator.EQ, 2);
+        window.close();
+    });
+
+    Test.add_func("/editing/arrows-in-viewport", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 2);
+        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var input = new Glyph.Input("a");
+        var view = new Glyph.TextView("b");
+        box.append(input);
+        box.append(view);
+        box.append(text_of("c\nd"));
+        var viewport = new Glyph.Viewport();
+        viewport.child = box;
+        var window = present(terminal, viewport);
+
+        Glyph.Widget[] editables = { input, view };
+        foreach (var editable in editables) {
+            editable.grab_focus();
+            terminal.send("\x1b[B\x1b[B");
+            settle();
+            assert_cmpint(viewport.scroll_y, CompareOperator.EQ, 0);
+        }
+        window.close();
+    });
+
+    Test.add_func("/editing/in-viewport", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 2);
+        var view = new Glyph.TextView("a\nb\nc\nd");
+        var viewport = new Glyph.Viewport();
+        viewport.child = view;
+        var window = present(terminal, viewport);
+        view.grab_focus();
+
+        // the viewport shows all of its text, so it is the one to follow the cursor
+        terminal.send("\x1b[1;5F");
+        assert_cursor(terminal, 1, 1);
+        assert_screen(terminal, "c\nd");
+        terminal.send("\re");
+        assert_cursor(terminal, 1, 1);
+        assert_screen(terminal, "d\ne");
+        window.close();
+    });
+
     Test.add_func("/editing/typing", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 1);
         Glyph.Window window;
@@ -67,10 +417,53 @@ void add_editing_tests() {
 
         terminal.send("\x0b");
         assert_cmpstr(input.text, CompareOperator.EQ, "foo");
-        terminal.send("\x01X\x05Y");
+        terminal.send("\x1b[HX\x05Y");
         assert_cmpstr(input.text, CompareOperator.EQ, "XfooY");
         terminal.send("\x02\x15");
         assert_cmpstr(input.text, CompareOperator.EQ, "Y");
+        window.close();
+    });
+
+    Test.add_func("/editing/punctuation", () => {
+        var terminal = new Glyph.HeadlessTerminal(30, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window, "a foo_b.bar(); c");
+
+        int[] stops = {};
+        for (int i = 0; i < 6; i++) {
+            terminal.send("\x1b[1;5C");
+            stops += input.cursor;
+        }
+        int[] ends = { 1, 7, 8, 11, 14, 16 };
+        for (int i = 0; i < ends.length; i++) assert_cmpint(stops[i], CompareOperator.EQ, ends[i]);
+
+        input.cursor = 14;
+        terminal.send("\x1b\x7f");
+        assert_cmpstr(input.text, CompareOperator.EQ, "a foo_b.bar c");
+        // back to the space, as in a shell
+        terminal.send("\x17");
+        assert_cmpstr(input.text, CompareOperator.EQ, "a  c");
+
+        input.text = "foo.bar";
+        var click = mouse(0, 5, 0) + mouse(0, 5, 0, true);
+        terminal.send(click + click);
+        assert_cmpint(input.selection_bound, CompareOperator.EQ, 4);
+        assert_cmpint(input.cursor, CompareOperator.EQ, 7);
+        window.close();
+    });
+
+    Test.add_func("/editing/select-all", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 2);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "a\nb\nc\nd");
+        view.cursor = 2;
+
+        terminal.send("\x01");
+        // without scrolling to the end, where the cursor is
+        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "##..");
+        assert_screen(terminal, "a\nb");
+        terminal.send("x");
+        assert_cmpstr(view.text, CompareOperator.EQ, "x");
         window.close();
     });
 

@@ -1,0 +1,421 @@
+/**
+ * Editable text of any number of lines, which scrolls when it does not fit.
+ *
+ * It is as tall as its text unless there is less space. Enter starts a new
+ * line, and Up, Down, Page Up and Page Down move between lines as they are
+ * shown. Home and End go to the start and end of such a line, and with Ctrl to
+ * those of the text. The other keys, selecting, copying and undoing are as in an
+ * [class@Input], with Ctrl+E, Ctrl+U and Ctrl+K for the start and end of the
+ * whole line.
+ *
+ * Tab moves the focus, but tabs can be pasted. Enter with Ctrl or Alt is left
+ * to the application, for example to submit the text. Line breaks of any kind
+ * turn into `\n`, and other control characters except tabs are left out.
+ */
+public class Glyph.TextView : Widget, Editable {
+    private const int WHEEL_STEP = 3;
+
+    private TextEditor editor;
+
+    private int _scroll_y = 0;
+    private int _max_scroll_y = 0;
+    private int scroll_x = 0;
+    private int max_scroll_x = 0;
+    // the size of the last layout
+    private int view_width = 0;
+    private int view_height = 0;
+    // whether to scroll to the cursor with the next layout
+    private bool follow_cursor = false;
+    // where the cursor goes in lines that are long enough while it moves up and down, -1 for
+    // where it is
+    private int goal_column = -1;
+
+    [CCode (notify=false)]
+    public string text {
+        owned get { return editor.get_text(); }
+        set { editor.set_text(value); }
+    }
+
+    /**
+     * The cursor position in grapheme clusters from the start of the text,
+     * where a line break counts as one.
+     */
+    [CCode (notify=false)]
+    public int cursor {
+        get { return editor.cursor; }
+        set { editor.move_to(value); }
+    }
+
+    /**
+     * The other end of the selection, which is between it and the cursor. The
+     * same as [property@TextView:cursor] when nothing is selected, which is also what
+     * setting the cursor does.
+     */
+    [CCode (notify=false)]
+    public int selection_bound {
+        get { return editor.bound; }
+        set { editor.select(value, editor.cursor); }
+    }
+
+    /**
+     * Whether lines wider than the widget continue on the next row, see
+     * [property@Text:wrap].
+     */
+    public bool wrap { get; set; }
+
+    public Style? style { get; set; }
+
+    /**
+     * The style of selected text while the widget has focus, null for
+     * [property@TextView:style] with its colors reversed.
+     */
+    public Style? selection_style { get; set; }
+
+    /**
+     * The first row shown. Limited to [property@TextView:max-scroll-y] when the
+     * next frame is laid out.
+     */
+    [CCode (notify=false)]
+    public int scroll_y {
+        get { return _scroll_y; }
+        set {
+            if (update_scroll_y(int.max(0, value))) queue_resize();
+        }
+    }
+
+    /**
+     * The number of rows that do not fit, as of the last layout.
+     */
+    public int max_scroll_y {
+        get { return _max_scroll_y; }
+    }
+
+    public TextView(string text = "") {
+        Object(text: text);
+    }
+
+    construct {
+        focusable = true;
+
+        editor = new TextEditor(this, true);
+        editor.changed.connect(() => {
+            notify_property("text");
+            on_moved(true);
+        });
+        editor.moved.connect(on_moved);
+
+        var keys = new KeyController();
+        keys.key_pressed.connect(on_key);
+        add_controller(keys);
+
+        var click = new ClickController();
+        click.button = MouseButton.LEFT;
+        click.pressed.connect(on_click);
+        click.dragged.connect((event, x, y) => {
+            editor.drag(event, position_at_pointer(x, y, true), position_at_pointer(x, y, false));
+        });
+        click.released.connect(() => {
+            editor.release();
+            return false;
+        });
+        click.cancelled.connect(() => editor.release());
+        add_controller(click);
+
+        var wheel = new ScrollController();
+        wheel.scroll.connect((dx, dy) => scroll_by(dx * WHEEL_STEP, dy * WHEEL_STEP));
+        add_controller(wheel);
+
+        notify["wrap"].connect(() => {
+            follow_cursor = true;
+            queue_resize();
+        });
+        notify["style"].connect(() => queue_draw());
+        notify["selection-style"].connect(() => queue_draw());
+    }
+
+    private void on_moved(bool scroll) {
+        goal_column = -1;
+        follow_cursor = scroll;
+        notify_property("cursor");
+        notify_property("selection-bound");
+        queue_resize();
+        if (!scroll) return;
+        for (var widget = (Widget?)parent; widget != null; widget = widget.parent)
+            (widget as Viewport)?.scroll_to_cursor(this);
+    }
+
+    private bool update_scroll_y(int value) {
+        if (_scroll_y == value) return false;
+        _scroll_y = value;
+        notify_property("scroll-y");
+        return true;
+    }
+
+    // false when there is nothing left to scroll, which leaves the event to a viewport around
+    private bool scroll_by(int dx, int dy) {
+        var x = (scroll_x + dx).clamp(0, max_scroll_x);
+        var y = (int.min(_scroll_y, _max_scroll_y) + dy).clamp(0, _max_scroll_y);
+        if (x == scroll_x && y == _scroll_y) return false;
+
+        scroll_x = x;
+        scroll_y = y;
+        queue_draw();
+        return true;
+    }
+
+    private bool graphemes() {
+        return get_terminal()?.grapheme_clusters ?? false;
+    }
+
+    private unowned int[] rows_of(Paragraph paragraph, int width) {
+        return paragraph.get_rows(wrap && width >= 0 ? int.max(1, width) : -1, graphemes());
+    }
+
+    private int count_rows(int width) {
+        var count = 0;
+        foreach (var paragraph in editor.paragraphs) count += rows_of(paragraph, width).length;
+        return count;
+    }
+
+    // where the cursor is in the whole text as it is laid out
+    private void locate_cursor(out int row, out int column) {
+        int index, offset;
+        editor.locate(cursor, out index, out offset);
+        row = 0;
+        for (int i = 0; i < index; i++) row += rows_of(editor.paragraphs[i], view_width).length;
+
+        var paragraph = editor.paragraphs[index];
+        unowned var starts = rows_of(paragraph, view_width);
+        var i = starts.length - 1;
+        while (i > 0 && starts[i] > offset) i--;
+        row += i;
+        column = paragraph.width(graphemes(), starts[i], offset);
+        // among spaces hanging over the end of the row
+        if (wrap)
+            column = int.min(column, int.max(0, view_width - 1));
+    }
+
+    // the clusters of a row that the cursor can be before, and the position of their paragraph
+    private void get_row(
+        int row,
+        out Paragraph paragraph,
+        out int start,
+        out int end,
+        out int paragraph_position
+    ) {
+        paragraph_position = 0;
+        var index = 0;
+        while (
+            index < editor.paragraphs.length - 1 &&
+            row >= rows_of(editor.paragraphs[index], view_width).length
+        ) {
+            row -= rows_of(editor.paragraphs[index], view_width).length;
+            paragraph_position += editor.paragraphs[index].clusters.length + 1;
+            index++;
+        }
+
+        paragraph = editor.paragraphs[index];
+        unowned var starts = rows_of(paragraph, view_width);
+        row = int.min(row, starts.length - 1);
+        start = starts[row];
+        // the position after the last cluster of a wrapped row is the start of the next one
+        end = row < starts.length - 1 ? starts[row + 1] - 1 : paragraph.clusters.length;
+    }
+
+    // the position closest to `column`, or that of the cluster there unless `nearest`
+    private int position_at(int row, int column, bool nearest) {
+        Paragraph paragraph;
+        int start, end, paragraph_position;
+        get_row(row, out paragraph, out start, out end, out paragraph_position);
+
+        return (
+            paragraph_position +
+            paragraph.cluster_at_column(column, nearest, graphemes(), start, end)
+        );
+    }
+
+    // false when there are no more rows, which leaves the key to the widgets around
+    private bool move_rows(int rows, bool extend) {
+        int row, column;
+        locate_cursor(out row, out column);
+        var target = (row + rows).clamp(0, count_rows(view_width) - 1);
+        if (target == row) {
+            if (extend) {
+                editor.move_to(rows < 0 ? 0 : editor.length, true);
+            } else if (editor.has_selection) {
+                editor.move_to(cursor);
+            } else {
+                return false;
+            }
+            return true;
+        }
+
+        var goal = goal_column >= 0 ? goal_column : column;
+        editor.move_to(position_at(target, goal, false), extend);
+        goal_column = goal;
+        return true;
+    }
+
+    private void move_in_row(bool to_end, bool extend) {
+        int row, column, start, end, paragraph_position;
+        Paragraph paragraph;
+        locate_cursor(out row, out column);
+        get_row(row, out paragraph, out start, out end, out paragraph_position);
+        editor.move_to(paragraph_position + (to_end ? end : start), extend);
+    }
+
+    private bool on_key(KeyController controller, KeyEvent event) {
+        var ctrl = Modifiers.CTRL in event.modifiers;
+        var alt = Modifiers.ALT in event.modifiers;
+        var shift = Modifiers.SHIFT in event.modifiers;
+        // a row of the last page stays to keep one's place
+        var page = int.max(1, view_height - 1);
+
+        switch (event.key) {
+            case Key.UP:
+                return !ctrl && !alt && move_rows(-1, shift);
+            case Key.DOWN:
+                return !ctrl && !alt && move_rows(1, shift);
+            case Key.PAGE_UP:
+                return move_rows(-page, shift);
+            case Key.PAGE_DOWN:
+                return move_rows(page, shift);
+            case Key.HOME:
+                if (ctrl) {
+                    editor.move_to(0, shift);
+                } else {
+                    move_in_row(false, shift);
+                }
+                return true;
+            case Key.END:
+                if (ctrl) {
+                    editor.move_to(editor.length, shift);
+                } else {
+                    move_in_row(true, shift);
+                }
+                return true;
+            case Key.ENTER:
+                if (ctrl || alt) return false;
+                editor.insert("\n");
+                return true;
+            default:
+                return editor.handle_key(event);
+        }
+    }
+
+    private bool on_click(ClickController controller, MouseEvent event, int x, int y) {
+        grab_focus();
+        editor.press(
+            position_at_pointer(x, y, true),
+            position_at_pointer(x, y, false),
+            x,
+            y,
+            Modifiers.SHIFT in event.modifiers
+        );
+        return true;
+    }
+
+    private int position_at_pointer(int x, int y, bool nearest) {
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        var row = int.max(0, y - content_y + _scroll_y);
+        return position_at(row, x - content_x + scroll_x, nearest);
+    }
+
+    public bool get_cursor_position(out int x, out int y) {
+        locate_cursor(out y, out x);
+        x -= scroll_x;
+        y -= _scroll_y;
+        return true;
+    }
+
+    // with a cell after the longest line for the cursor
+    private int natural_width() {
+        var longest = 0;
+        foreach (var paragraph in editor.paragraphs)
+            longest = int.max(longest, paragraph.width(graphemes()));
+        return longest + 1;
+    }
+
+    protected override void measure_content(
+        Orientation orientation,
+        int for_size,
+        out int minimum,
+        out int natural
+    ) {
+        minimum = 1;
+        natural = orientation == Orientation.HORIZONTAL ? natural_width() : count_rows(for_size);
+    }
+
+    protected override void allocate_content(int width, int height) {
+        var resized = width != view_width || height != view_height;
+        view_width = width;
+        view_height = height;
+
+        var max_x = wrap ? 0 : int.max(0, natural_width() - width);
+        var max_y = int.max(0, count_rows(width) - height);
+        var x = scroll_x;
+        var y = _scroll_y;
+        // not when printed at another size, which is not where the user scrolled to
+        if ((follow_cursor || resized) && !is_printing()) {
+            follow_cursor = false;
+            int row, column;
+            locate_cursor(out row, out column);
+            x = x.clamp(column - width + 1, column);
+            y = y.clamp(row - height + 1, row);
+        }
+
+        scroll_x = x.clamp(0, max_x);
+        if (_max_scroll_y != max_y) {
+            _max_scroll_y = max_y;
+            notify_property("max-scroll-y");
+        }
+        update_scroll_y(y.clamp(0, max_y));
+    }
+
+    protected override void snapshot(Canvas canvas) {
+        if (style != null) canvas.fill(0, 0, canvas.width, canvas.height, " ", style);
+
+        var selected_style = TextEditor.selected_style(style, selection_style);
+        // nothing is selected without focus, where the cursor is not shown either
+        var selection_start = has_focus ? editor.selection_start : 0;
+        var selection_end = has_focus ? editor.selection_end : 0;
+
+        var y = -_scroll_y;
+        // of the cluster that is drawn
+        var position = 0;
+        foreach (var paragraph in editor.paragraphs) {
+            if (y >= canvas.height) break;
+
+            unowned var starts = rows_of(paragraph, view_width);
+            unowned var widths = paragraph.get_widths(graphemes());
+            for (int row = 0; row < starts.length; row++, y++) {
+                if (y < 0 || y >= canvas.height) continue;
+
+                var last = row == starts.length - 1;
+                var end = last ? paragraph.clusters.length : starts[row + 1];
+                var x = -scroll_x;
+                for (int i = starts[row]; i < end && x < canvas.width; i++) {
+                    var selected = position + i >= selection_start && position + i < selection_end;
+                    var cell_style = selected ? selected_style : style;
+                    if (paragraph.clusters[i] == "\t") {
+                        canvas.fill(x, y, widths[i], 1, " ", cell_style);
+                    } else {
+                        canvas.set_cell(x, y, paragraph.clusters[i], cell_style);
+                    }
+                    x += widths[i];
+                }
+
+                // a selected line break, which shows that an empty line is selected
+                if (last && position + end >= selection_start && position + end < selection_end)
+                    canvas.set_cell(x, y, " ", selected_style);
+            }
+            position += paragraph.clusters.length + 1;
+        }
+    }
+
+    public override void dispose() {
+        editor.stop_paste();
+        base.dispose();
+    }
+}
