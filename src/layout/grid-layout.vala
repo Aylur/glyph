@@ -8,34 +8,43 @@ public class Glyph.GridLayout : LayoutManager {
     // the rows or the columns
     private class Lines {
         public int first = 0;
-        public int spacing;
+        // cells before each line in use and after the last one, and whether a grid line is there
+        public int[] gaps = {};
+        public bool[] drawn = {};
         public bool homogeneous;
         public int[] minimums = {};
         public int[] naturals = {};
         public bool[] expand = {};
         public bool[] used = {};
 
-        // size of `span` lines from `start` on, including the spacing between them
+        // the gaps inside of `span` lines from `start` on
+        public int gaps_within(int start, int span) {
+            var total = 0;
+            var end = used_before(start + span);
+            for (int i = used_before(start) + 1; i < end; i++) total += gaps[i];
+            return total;
+        }
+
+        // size of `span` lines from `start` on, including the gaps between them
         public int extent(int[] sizes, int start, int span) {
-            var extent = 0;
-            var n_used = 0;
+            var extent = gaps_within(start, span);
             for (int i = start; i < start + span; i++) {
-                if (!used[i]) continue;
-                extent += sizes[i];
-                n_used++;
+                if (used[i]) extent += sizes[i];
             }
-            return extent + spacing * int.max(0, n_used - 1);
+            return extent;
         }
 
         public int total(int[] sizes) {
-            return extent(sizes, 0, sizes.length);
+            var total = 0;
+            foreach (var size in sizes) total += size;
+            foreach (var gap in gaps) total += gap;
+            return total;
         }
 
         public int position(int[] sizes, int line) {
             var position = 0;
-            for (int i = 0; i < line; i++) {
-                if (used[i]) position += sizes[i] + spacing;
-            }
+            for (int i = 0; i < line; i++) position += sizes[i];
+            for (int i = 0; i <= used_before(line); i++) position += gaps[i];
             return position;
         }
 
@@ -69,7 +78,9 @@ public class Glyph.GridLayout : LayoutManager {
             foreach (var line_used in used) {
                 if (line_used) n_used++;
             }
-            var available = int.max(0, size - spacing * int.max(0, n_used - 1));
+            var available = size;
+            foreach (var gap in gaps) available -= gap;
+            available = int.max(0, available);
             for (int i = 0; i < sizes.length; i++) {
                 if (!used[i]) continue;
                 sizes[i] = (available + n_used - 1) / n_used;
@@ -78,7 +89,54 @@ public class Glyph.GridLayout : LayoutManager {
             }
             return sizes;
         }
+
+        // where the gaps start, the outer ones just outside of the widget when they are empty
+        public int[] boundaries(int[] sizes) {
+            if (gaps.length == 0) return {};
+            int[] boundaries = { gaps[0] - 1 };
+            for (int i = 0; i < used.length; i++) {
+                if (used[i]) boundaries += position(sizes, i) + sizes[i];
+            }
+            return boundaries;
+        }
+
+        // the number of lines in use before `line`
+        public int used_before(int line) {
+            var n_used = 0;
+            for (int i = 0; i < line; i++) {
+                if (used[i]) n_used++;
+            }
+            return n_used;
+        }
     }
+
+    private Border? _border;
+    private GridLines _inner_lines = GridLines.ALL;
+
+    // drawn by `Grid`
+    internal Border? border {
+        get { return _border; }
+        set {
+            _border = value;
+            layout_changed();
+        }
+    }
+
+    internal GridLines inner_lines {
+        get { return _inner_lines; }
+        set {
+            _inner_lines = value;
+            layout_changed();
+        }
+    }
+
+    // of the last allocation: where the gaps between cells start, which of them have a line, and
+    // the child in each cell by row
+    internal int[] column_lines = {};
+    internal int[] row_lines = {};
+    internal bool[] column_drawn = {};
+    internal bool[] row_drawn = {};
+    internal Widget?[,] cells = new Widget?[0, 0];
 
     public int column_spacing { get; set; }
     public int row_spacing { get; set; }
@@ -114,6 +172,61 @@ public class Glyph.GridLayout : LayoutManager {
         }
     }
 
+    // the cells by which the border of `child` covers the grid lines next to it
+    private void get_overlap(
+        Widget child,
+        Orientation orientation,
+        Lines lines,
+        out int before,
+        out int after
+    ) {
+        before = after = 0;
+        if (border == null || child.border == null) return;
+
+        int start, span;
+        get_lines(child, orientation, out start, out span);
+        start -= lines.first;
+
+        var horizontal = orientation == Orientation.HORIZONTAL;
+        var margin = child.margin;
+        if ((horizontal ? margin.left : margin.top) == 0 && lines.drawn[lines.used_before(start)])
+            before = child.border.thickness(horizontal ? Sides.LEFT : Sides.TOP);
+        if (
+            (horizontal ? margin.right : margin.bottom) == 0 &&
+            lines.drawn[lines.used_before(start + span)]
+        )
+            after = child.border.thickness(horizontal ? Sides.RIGHT : Sides.BOTTOM);
+    }
+
+    private void add_gaps(Lines lines, Orientation orientation) {
+        var horizontal = orientation == Orientation.HORIZONTAL;
+        var last = lines.used_before(lines.used.length);
+        lines.gaps = new int[last + 1];
+        lines.drawn = new bool[last + 1];
+        for (int i = 0; i <= last; i++) {
+            if (border == null) {
+                lines.drawn[i] = false;
+            } else if (i == 0) {
+                lines.drawn[i] = (horizontal ? Sides.LEFT : Sides.TOP) in border.sides;
+            } else if (i == last) {
+                lines.drawn[i] = (horizontal ? Sides.RIGHT : Sides.BOTTOM) in border.sides;
+            } else if (horizontal) {
+                lines.drawn[i] = GridLines.COLUMNS in inner_lines;
+            } else {
+                lines.drawn[i] =
+                    GridLines.ROWS in inner_lines ||
+                    (i == 1 && GridLines.HEADER in inner_lines) ||
+                    (i == last - 1 && GridLines.FOOTER in inner_lines);
+            }
+
+            if (lines.drawn[i]) {
+                lines.gaps[i] = 1;
+            } else if (i > 0 && i < last) {
+                lines.gaps[i] = horizontal ? column_spacing : row_spacing;
+            }
+        }
+    }
+
     private Lines measure_columns(Widget[] children) {
         return measure_lines(children, Orientation.HORIZONTAL, null, null);
     }
@@ -130,7 +243,6 @@ public class Glyph.GridLayout : LayoutManager {
     ) {
         var horizontal = orientation == Orientation.HORIZONTAL;
         var lines = new Lines();
-        lines.spacing = horizontal ? column_spacing : row_spacing;
         lines.homogeneous = horizontal ? column_homogeneous : row_homogeneous;
         if (children.length == 0) return lines;
 
@@ -149,8 +261,15 @@ public class Glyph.GridLayout : LayoutManager {
 
         var minimums = new int[children.length];
         var naturals = new int[children.length];
-        for (int i = 0; i < children.length; i++) {
+        foreach (var child in children) {
             int start, span;
+            get_lines(child, orientation, out start, out span);
+            for (int i = start - first; i < start - first + span; i++) lines.used[i] = true;
+        }
+        add_gaps(lines, orientation);
+
+        for (int i = 0; i < children.length; i++) {
+            int start, span, before, after;
             get_lines(children[i], orientation, out start, out span);
             start -= first;
 
@@ -158,11 +277,16 @@ public class Glyph.GridLayout : LayoutManager {
             if (columns != null) {
                 int column, column_span;
                 get_lines(children[i], Orientation.HORIZONTAL, out column, out column_span);
-                width = columns.extent(widths, column - columns.first, column_span);
+                get_overlap(children[i], Orientation.HORIZONTAL, columns, out before, out after);
+                width =
+                    before + columns.extent(widths, column - columns.first, column_span) + after;
             }
             children[i].measure(orientation, width, out minimums[i], out naturals[i]);
 
-            for (int j = start; j < start + span; j++) lines.used[j] = true;
+            get_overlap(children[i], orientation, lines, out before, out after);
+            minimums[i] = int.max(0, minimums[i] - before - after);
+            naturals[i] = int.max(0, naturals[i] - before - after);
+
             if (span > 1) continue;
             lines.minimums[start] = int.max(lines.minimums[start], minimums[i]);
             lines.naturals[start] = int.max(lines.naturals[start], naturals[i]);
@@ -184,7 +308,7 @@ public class Glyph.GridLayout : LayoutManager {
             }
             if (lines.homogeneous) {
                 // every line gets the size of the largest, so one with an even share is enough
-                var gaps = lines.spacing * (span - 1);
+                var gaps = lines.gaps_within(start, span);
                 lines.minimums[start] = int.max(
                     lines.minimums[start],
                     (minimums[i] - gaps + span - 1) / span
@@ -237,18 +361,34 @@ public class Glyph.GridLayout : LayoutManager {
         var rows = measure_rows(children, columns, widths);
         var heights = rows.distribute(height);
 
+        column_lines = columns.boundaries(widths);
+        row_lines = rows.boundaries(heights);
+        column_drawn = columns.drawn;
+        row_drawn = rows.drawn;
+        cells = new Widget?[int.max(0, row_lines.length - 1), int.max(0, column_lines.length - 1)];
+
         foreach (var child in children) {
             int column, column_span, row, row_span;
             get_lines(child, Orientation.HORIZONTAL, out column, out column_span);
             get_lines(child, Orientation.VERTICAL, out row, out row_span);
             column -= columns.first;
             row -= rows.first;
+
+            int left, right, top, bottom;
+            get_overlap(child, Orientation.HORIZONTAL, columns, out left, out right);
+            get_overlap(child, Orientation.VERTICAL, rows, out top, out bottom);
             child.allocate(
-                columns.position(widths, column),
-                rows.position(heights, row),
-                columns.extent(widths, column, column_span),
-                rows.extent(heights, row, row_span)
+                columns.position(widths, column) - left,
+                rows.position(heights, row) - top,
+                left + columns.extent(widths, column, column_span) + right,
+                top + rows.extent(heights, row, row_span) + bottom
             );
+
+            var last_row = rows.used_before(row + row_span);
+            var last_column = columns.used_before(column + column_span);
+            for (int i = rows.used_before(row); i < last_row; i++) {
+                for (int j = columns.used_before(column); j < last_column; j++) cells[i, j] = child;
+            }
         }
     }
 }

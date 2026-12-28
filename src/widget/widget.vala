@@ -404,11 +404,11 @@ public class Glyph.Widget : Object, EventTarget {
     internal void draw(Canvas border_box) {
         if (!visible) return;
 
-        border_box.draw_border(border);
-
         int content_x, content_y, content_width, content_height;
         content_box(out content_x, out content_y, out content_width, out content_height);
         snapshot(border_box.sub(content_x, content_y, content_width, content_height));
+
+        border_box.draw_border(border);
     }
 
     // relative to the border box

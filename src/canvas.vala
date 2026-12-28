@@ -193,9 +193,9 @@ public class Glyph.Canvas : Object {
         if (right > 0)
             repeat(Orientation.VERTICAL, x, top, 1, height - top - bottom, border.right, style);
 
-        if (top > 0 && left > 0) set_cell(0, 0, border.top_left ?? " ", style);
-        if (top > 0 && right > 0) set_cell(x, 0, border.top_right ?? " ", style);
-        if (bottom > 0 && left > 0) set_cell(0, y, border.bottom_left ?? " ", style);
-        if (bottom > 0 && right > 0) set_cell(x, y, border.bottom_right ?? " ", style);
+        if (top > 0 && left > 0) set_cell(0, 0, border.top_left, style);
+        if (top > 0 && right > 0) set_cell(x, 0, border.top_right, style);
+        if (bottom > 0 && left > 0) set_cell(0, y, border.bottom_left, style);
+        if (bottom > 0 && right > 0) set_cell(x, y, border.bottom_right, style);
     }
 }

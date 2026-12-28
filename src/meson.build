@@ -67,6 +67,7 @@ sources = [config] + files(
   'widget/container.vala',
   'widget/editable.vala',
   'widget/fill.vala',
+  'widget/grid.vala',
   'widget/image.vala',
   'widget/inline.vala',
   'widget/input.vala',

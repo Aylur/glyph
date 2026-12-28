@@ -106,6 +106,114 @@ void add_layout_tests() {
         window.close();
     });
 
+    Test.add_func("/layout/grid-lines", () => {
+        var terminal = new Glyph.HeadlessTerminal(9, 7);
+        var grid = new Glyph.Grid();
+        grid.halign = Glyph.Align.START;
+        grid.valign = Glyph.Align.START;
+        grid.lines = new Glyph.Border.single();
+        grid.attach(text_of("title"), 0, 0, 2);
+        grid.attach(text_of("b"), 2, 0, 1, 2);
+        grid.attach(text_of("cc"), 0, 1);
+        grid.attach(text_of("d"), 1, 1);
+        grid.attach(text_of("e"), 0, 2);
+        grid.attach(text_of("ff"), 1, 2);
+        var window = present(terminal, grid);
+        // the cell without a child has lines around it all the same
+        assert_screen(
+            terminal,
+            "┌─────┬─┐\n│title│b│\n├──┬──┤ │\n│cc│d │ │\n├──┼──┼─┤\n│e │ff│ │\n└──┴──┴─┘"
+        );
+
+        // sides that are left out take no space
+        grid.lines = new Glyph.Border.single(null, Glyph.Sides.TOP | Glyph.Sides.RIGHT);
+        settle();
+        assert_screen(terminal, "─────┬─┐\ntitle│b│\n──┬──┤ │\ncc│d │ │\n──┼──┼─┤\ne │ff│ │\n");
+
+        // the inner lines are there without any outer one
+        grid.lines = new Glyph.Border.single(null, Glyph.Sides.NONE);
+        settle();
+        assert_screen(terminal, "title│b\n──┬──┤\ncc│d │\n──┼──┼─\ne │ff│\n\n");
+        window.close();
+    });
+
+    Test.add_func("/layout/grid-lines-span", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 5);
+        var grid = new Glyph.Grid();
+        grid.lines =
+            (Glyph.Border)Object.new(
+                typeof(Glyph.Border),
+                top: "^",
+                bottom: "v",
+                left: "<",
+                right: ">",
+                bottom_tee: "+"
+            );
+        grid.attach(text_of("a"), 0, 0);
+        grid.attach(text_of("b"), 1, 0);
+        grid.attach(text_of("abc"), 0, 1, 2);
+        var window = present(terminal, grid);
+        assert_screen(terminal, " ^ ^\n<a<b>\n ^+^\n<abc>\n vvv");
+        window.close();
+    });
+
+    Test.add_func("/layout/grid-inner-lines", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 8);
+        var grid = new Glyph.Grid();
+        grid.halign = Glyph.Align.START;
+        grid.valign = Glyph.Align.START;
+        grid.lines = new Glyph.Border.single();
+        for (int i = 0; i < 8; i++) grid.attach(text_of(i.to_string()), i % 2, i / 2);
+        var window = present(terminal, grid);
+
+        grid.inner_lines =
+            Glyph.GridLines.HEADER | Glyph.GridLines.FOOTER | Glyph.GridLines.COLUMNS;
+        settle();
+        assert_screen(terminal, "┌─┬─┐\n│0│1│\n├─┼─┤\n│2│3│\n│4│5│\n├─┼─┤\n│6│7│\n└─┴─┘");
+
+        // lines go on through the spacing where there are none across
+        grid.inner_lines = Glyph.GridLines.HEADER;
+        grid.column_spacing = 2;
+        settle();
+        assert_screen(terminal, "┌────┐\n│0  1│\n├────┤\n│2  3│\n│4  5│\n│6  7│\n└────┘\n");
+        grid.inner_lines = Glyph.GridLines.COLUMNS;
+        grid.lines = new Glyph.Border.single(null, Glyph.Sides.NONE);
+        grid.row_spacing = 1;
+        settle();
+        assert_screen(terminal, "0│1\n │\n2│3\n │\n4│5\n │\n6│7\n");
+        window.close();
+    });
+
+    Test.add_func("/layout/grid-lines-border", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 7);
+        var grid = new Glyph.Grid();
+        grid.halign = Glyph.Align.START;
+        grid.valign = Glyph.Align.START;
+        grid.lines = new Glyph.Border.single();
+        var middle = text_of("e");
+        string[] letters = { "a", "b", "c", "d", "", "f", "g", "h", "i" };
+        for (int i = 0; i < letters.length; i++)
+            grid.attach(i == 4 ? middle : text_of(letters[i]), i % 3, i / 3);
+        var window = present(terminal, grid);
+
+        // covers the lines without moving anything
+        middle.border = new Glyph.Border.heavy();
+        settle();
+        assert_screen(terminal, "┌─┬─┬─┐\n│a│b│c│\n├─┏━┓─┤\n│d┃e┃f│\n├─┗━┛─┤\n│g│h│i│\n└─┴─┴─┘");
+
+        // a single side leaves the crossings alone
+        middle.border = new Glyph.Border.heavy(null, Glyph.Sides.BOTTOM);
+        settle();
+        assert_screen(terminal, "┌─┬─┬─┐\n│a│b│c│\n├─┼─┼─┤\n│d│e│f│\n├─┼━┼─┤\n│g│h│i│\n└─┴─┴─┘");
+
+        // it takes room where there is no line to cover
+        middle.border = new Glyph.Border.heavy();
+        grid.lines = null;
+        settle();
+        assert_screen(terminal, "ab  c\nd┏━┓f\n ┃e┃\n ┗━┛\ngh  i\n\n");
+        window.close();
+    });
+
     Test.add_func("/layout/grid-homogeneous", () => {
         var terminal = new Glyph.HeadlessTerminal(11, 4);
         var grid = new Glyph.GridLayout();

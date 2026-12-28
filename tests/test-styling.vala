@@ -61,6 +61,20 @@ void add_styling_tests() {
         );
     });
 
+    Test.add_func("/styling/border-over-content", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 1);
+        var blue = new Glyph.PaletteColor(4);
+        var text = text_of("abc");
+        text.halign = Glyph.Align.START;
+        text.style = new Glyph.Style(null, blue);
+        text.padding = new Glyph.Edges(0, 0, 0, -1);
+        text.border = new Glyph.Border.single(null, Glyph.Sides.LEFT);
+        var window = present(terminal, text);
+        assert_screen(terminal, "│bc");
+        assert_true(terminal.get_style(0, 0).bg.equal(blue));
+        window.close();
+    });
+
     Test.add_func("/styling/border-pattern", () => {
         var terminal = new Glyph.HeadlessTerminal(7, 5);
         // where the pattern could be taken for a single cluster

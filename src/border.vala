@@ -1,113 +1,204 @@
 [Flags]
 public enum Glyph.Sides {
+    NONE = 0,
     LEFT,
     RIGHT,
     TOP,
     BOTTOM,
-    ALL = 15;
-
-    internal string? pick(Sides side, string character) {
-        return side in this ? character : null;
-    }
+    ALL = 15,
 }
 
 /**
- * Characters drawn around a widget's padding box. Every side takes one cell,
- * except those that are null, which take no space. Null where a border is
- * accepted means no border.
+ * Characters drawn around a widget's padding box, each a space unless set.
+ * Null where a border is accepted means no border.
  *
  * Sides with more than one character repeat them, from left to right or from
  * top to bottom.
  */
 public class Glyph.Border : Object {
-    public string? top { get; construct; }
-    public string? bottom { get; construct; }
-    public string? left { get; construct; }
-    public string? right { get; construct; }
+    // these are fields because valac ignores the default of construct only property
+    // https://gitlab.gnome.org/GNOME/vala/-/work_items/1611
+
+    private string _top = " ";
+    private string _bottom = " ";
+    private string _left = " ";
+    private string _right = " ";
+    private string _top_left = " ";
+    private string _top_right = " ";
+    private string _bottom_left = " ";
+    private string _bottom_right = " ";
+    private string _top_tee = " ";
+    private string _bottom_tee = " ";
+    private string _left_tee = " ";
+    private string _right_tee = " ";
+    private string _cross = " ";
+
+    /**
+     * The sides that are drawn. Each takes one cell and the others no space.
+     */
+    public Sides sides { get; construct; default = Sides.ALL; }
+
+    public string top {
+        get { return _top; }
+        construct { if (value != null) _top = value; }
+    }
+
+    public string bottom {
+        get { return _bottom; }
+        construct { if (value != null) _bottom = value; }
+    }
+
+    public string left {
+        get { return _left; }
+        construct { if (value != null) _left = value; }
+    }
+
+    public string right {
+        get { return _right; }
+        construct { if (value != null) _right = value; }
+    }
 
     /**
      * Drawn when the border has both of the sides meeting in the corner. With
      * only one of them that side takes up the corner.
      */
-    public string? top_left { get; construct; }
-    public string? top_right { get; construct; }
-    public string? bottom_left { get; construct; }
-    public string? bottom_right { get; construct; }
+    public string top_left {
+        get { return _top_left; }
+        construct { if (value != null) _top_left = value; }
+    }
+
+    public string top_right {
+        get { return _top_right; }
+        construct { if (value != null) _top_right = value; }
+    }
+
+    public string bottom_left {
+        get { return _bottom_left; }
+        construct { if (value != null) _bottom_left = value; }
+    }
+
+    public string bottom_right {
+        get { return _bottom_right; }
+        construct { if (value != null) _bottom_right = value; }
+    }
+
+    /**
+     * Where the lines of a [class@Grid] meet: `top_tee` is `┬`, at the top, and
+     * so on.
+     */
+    public string top_tee {
+        get { return _top_tee; }
+        construct { if (value != null) _top_tee = value; }
+    }
+
+    public string bottom_tee {
+        get { return _bottom_tee; }
+        construct { if (value != null) _bottom_tee = value; }
+    }
+
+    public string left_tee {
+        get { return _left_tee; }
+        construct { if (value != null) _left_tee = value; }
+    }
+
+    public string right_tee {
+        get { return _right_tee; }
+        construct { if (value != null) _right_tee = value; }
+    }
+
+    public string cross {
+        get { return _cross; }
+        construct { if (value != null) _cross = value; }
+    }
+
     public Style? style { get; construct; }
 
-    public Border(Style? style = null) {
-        Object(style: style);
+    public Border(Style? style = null, Sides sides = Sides.ALL) {
+        Object(style: style, sides: sides);
     }
 
     // the cells a side takes
     internal int thickness(Sides side) {
-        switch (side) {
-            case Sides.LEFT:
-                return left != null ? 1 : 0;
-            case Sides.RIGHT:
-                return right != null ? 1 : 0;
-            case Sides.TOP:
-                return top != null ? 1 : 0;
-            case Sides.BOTTOM:
-                return bottom != null ? 1 : 0;
-            default:
-                return_val_if_reached(0);
-        }
+        return side in sides ? 1 : 0;
     }
 
     public Border.single(Style? style = null, Sides sides = Sides.ALL) {
         Object(
             style: style,
-            top: sides.pick(Sides.TOP, "─"),
-            bottom: sides.pick(Sides.BOTTOM, "─"),
-            left: sides.pick(Sides.LEFT, "│"),
-            right: sides.pick(Sides.RIGHT, "│"),
+            sides: sides,
+            top: "─",
+            bottom: "─",
+            left: "│",
+            right: "│",
             top_left: "┌",
             top_right: "┐",
             bottom_left: "└",
-            bottom_right: "┘"
+            bottom_right: "┘",
+            top_tee: "┬",
+            bottom_tee: "┴",
+            left_tee: "├",
+            right_tee: "┤",
+            cross: "┼"
         );
     }
 
     public Border.rounded(Style? style = null, Sides sides = Sides.ALL) {
         Object(
             style: style,
-            top: sides.pick(Sides.TOP, "─"),
-            bottom: sides.pick(Sides.BOTTOM, "─"),
-            left: sides.pick(Sides.LEFT, "│"),
-            right: sides.pick(Sides.RIGHT, "│"),
+            sides: sides,
+            top: "─",
+            bottom: "─",
+            left: "│",
+            right: "│",
             top_left: "╭",
             top_right: "╮",
             bottom_left: "╰",
-            bottom_right: "╯"
+            bottom_right: "╯",
+            top_tee: "┬",
+            bottom_tee: "┴",
+            left_tee: "├",
+            right_tee: "┤",
+            cross: "┼"
         );
     }
 
     public Border.double(Style? style = null, Sides sides = Sides.ALL) {
         Object(
             style: style,
-            top: sides.pick(Sides.TOP, "═"),
-            bottom: sides.pick(Sides.BOTTOM, "═"),
-            left: sides.pick(Sides.LEFT, "║"),
-            right: sides.pick(Sides.RIGHT, "║"),
+            sides: sides,
+            top: "═",
+            bottom: "═",
+            left: "║",
+            right: "║",
             top_left: "╔",
             top_right: "╗",
             bottom_left: "╚",
-            bottom_right: "╝"
+            bottom_right: "╝",
+            top_tee: "╦",
+            bottom_tee: "╩",
+            left_tee: "╠",
+            right_tee: "╣",
+            cross: "╬"
         );
     }
 
     public Border.heavy(Style? style = null, Sides sides = Sides.ALL) {
         Object(
             style: style,
-            top: sides.pick(Sides.TOP, "━"),
-            bottom: sides.pick(Sides.BOTTOM, "━"),
-            left: sides.pick(Sides.LEFT, "┃"),
-            right: sides.pick(Sides.RIGHT, "┃"),
+            sides: sides,
+            top: "━",
+            bottom: "━",
+            left: "┃",
+            right: "┃",
             top_left: "┏",
             top_right: "┓",
             bottom_left: "┗",
-            bottom_right: "┛"
+            bottom_right: "┛",
+            top_tee: "┳",
+            bottom_tee: "┻",
+            left_tee: "┣",
+            right_tee: "┫",
+            cross: "╋"
         );
     }
 
@@ -117,48 +208,20 @@ public class Glyph.Border : Object {
     public Border.ascii(Style? style = null, Sides sides = Sides.ALL) {
         Object(
             style: style,
-            top: sides.pick(Sides.TOP, "-"),
-            bottom: sides.pick(Sides.BOTTOM, "-"),
-            left: sides.pick(Sides.LEFT, "|"),
-            right: sides.pick(Sides.RIGHT, "|"),
+            sides: sides,
+            top: "-",
+            bottom: "-",
+            left: "|",
+            right: "|",
             top_left: "+",
             top_right: "+",
             bottom_left: "+",
-            bottom_right: "+"
-        );
-    }
-
-    /**
-     * Half blocks along the outer edge of the border, ▛▀▜.
-     */
-    public Border.outer_half_block(Style? style = null, Sides sides = Sides.ALL) {
-        Object(
-            style: style,
-            top: sides.pick(Sides.TOP, "▀"),
-            bottom: sides.pick(Sides.BOTTOM, "▄"),
-            left: sides.pick(Sides.LEFT, "▌"),
-            right: sides.pick(Sides.RIGHT, "▐"),
-            top_left: "▛",
-            top_right: "▜",
-            bottom_left: "▙",
-            bottom_right: "▟"
-        );
-    }
-
-    /**
-     * Half blocks along the inner edge of the border, next to the content, ▗▄▖.
-     */
-    public Border.inner_half_block(Style? style = null, Sides sides = Sides.ALL) {
-        Object(
-            style: style,
-            top: sides.pick(Sides.TOP, "▄"),
-            bottom: sides.pick(Sides.BOTTOM, "▀"),
-            left: sides.pick(Sides.LEFT, "▐"),
-            right: sides.pick(Sides.RIGHT, "▌"),
-            top_left: "▗",
-            top_right: "▖",
-            bottom_left: "▝",
-            bottom_right: "▘"
+            bottom_right: "+",
+            top_tee: "+",
+            bottom_tee: "+",
+            left_tee: "+",
+            right_tee: "+",
+            cross: "+"
         );
     }
 }
