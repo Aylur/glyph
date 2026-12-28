@@ -12,18 +12,12 @@
  * to the application, for example to submit the text. Line breaks of any kind
  * turn into `\n`, and other control characters except tabs are left out.
  */
-public class Glyph.TextView : Widget, Editable {
+public class Glyph.TextView : Widget, Editable, Scrollable {
     private const int WHEEL_STEP = 3;
 
     private TextEditor editor;
 
-    private int _scroll_y = 0;
-    private int _max_scroll_y = 0;
-    private int scroll_x = 0;
-    private int max_scroll_x = 0;
-    // the size of the last layout
-    private int view_width = 0;
-    private int view_height = 0;
+    private ScrollState scroll_state;
     // whether to scroll to the cursor with the next layout
     private bool follow_cursor = false;
     // where the cursor goes in lines that are long enough while it moves up and down, -1 for
@@ -71,23 +65,36 @@ public class Glyph.TextView : Widget, Editable {
      */
     public Style? selection_style { get; set; }
 
-    /**
-     * The first row shown. Limited to [property@TextView:max-scroll-y] when the
-     * next frame is laid out.
-     */
     [CCode (notify=false)]
-    public int scroll_y {
-        get { return _scroll_y; }
+    public int scroll_x {
+        get { return scroll_state.x; }
         set {
-            if (update_scroll_y(int.max(0, value))) queue_resize();
+            if (scroll_state.move_x(int.max(0, value))) queue_resize();
         }
     }
 
-    /**
-     * The number of rows that do not fit, as of the last layout.
-     */
+    [CCode (notify=false)]
+    public int scroll_y {
+        get { return scroll_state.y; }
+        set {
+            if (scroll_state.move_y(int.max(0, value))) queue_resize();
+        }
+    }
+
+    public int max_scroll_x {
+        get { return scroll_state.max_x; }
+    }
+
     public int max_scroll_y {
-        get { return _max_scroll_y; }
+        get { return scroll_state.max_y; }
+    }
+
+    public int view_width {
+        get { return scroll_state.width; }
+    }
+
+    public int view_height {
+        get { return scroll_state.height; }
     }
 
     public TextView(string text = "") {
@@ -96,6 +103,7 @@ public class Glyph.TextView : Widget, Editable {
 
     construct {
         focusable = true;
+        scroll_state = new ScrollState(this);
 
         editor = new TextEditor(this, true);
         editor.changed.connect(() => {
@@ -144,22 +152,13 @@ public class Glyph.TextView : Widget, Editable {
             (widget as Viewport)?.scroll_to_cursor(this);
     }
 
-    private bool update_scroll_y(int value) {
-        if (_scroll_y == value) return false;
-        _scroll_y = value;
-        notify_property("scroll-y");
-        return true;
-    }
-
     // false when there is nothing left to scroll, which leaves the event to a viewport around
     private bool scroll_by(int dx, int dy) {
-        var x = (scroll_x + dx).clamp(0, max_scroll_x);
-        var y = (int.min(_scroll_y, _max_scroll_y) + dy).clamp(0, _max_scroll_y);
-        if (x == scroll_x && y == _scroll_y) return false;
+        int x, y;
+        if (!scroll_state.step(dx, dy, out x, out y)) return false;
 
         scroll_x = x;
         scroll_y = y;
-        queue_draw();
         return true;
     }
 
@@ -318,14 +317,14 @@ public class Glyph.TextView : Widget, Editable {
     private int position_at_pointer(int x, int y, bool nearest) {
         int content_x, content_y, content_width, content_height;
         content_box(out content_x, out content_y, out content_width, out content_height);
-        var row = int.max(0, y - content_y + _scroll_y);
+        var row = int.max(0, y - content_y + scroll_y);
         return position_at(row, x - content_x + scroll_x, nearest);
     }
 
     public bool get_cursor_position(out int x, out int y) {
         locate_cursor(out y, out x);
         x -= scroll_x;
-        y -= _scroll_y;
+        y -= scroll_y;
         return true;
     }
 
@@ -348,14 +347,12 @@ public class Glyph.TextView : Widget, Editable {
     }
 
     protected override void allocate_content(int width, int height) {
-        var resized = width != view_width || height != view_height;
-        view_width = width;
-        view_height = height;
+        var resized = scroll_state.resize(width, height);
 
         var max_x = wrap ? 0 : int.max(0, natural_width() - width);
         var max_y = int.max(0, count_rows(width) - height);
         var x = scroll_x;
-        var y = _scroll_y;
+        var y = scroll_y;
         // not when printed at another size, which is not where the user scrolled to
         if ((follow_cursor || resized) && !is_printing()) {
             follow_cursor = false;
@@ -365,12 +362,9 @@ public class Glyph.TextView : Widget, Editable {
             y = y.clamp(row - height + 1, row);
         }
 
-        scroll_x = x.clamp(0, max_x);
-        if (_max_scroll_y != max_y) {
-            _max_scroll_y = max_y;
-            notify_property("max-scroll-y");
-        }
-        update_scroll_y(y.clamp(0, max_y));
+        scroll_state.limit(max_x, max_y);
+        scroll_state.move_x(x.clamp(0, max_x));
+        scroll_state.move_y(y.clamp(0, max_y));
     }
 
     protected override void snapshot(Canvas canvas) {
@@ -381,7 +375,7 @@ public class Glyph.TextView : Widget, Editable {
         var selection_start = has_focus ? editor.selection_start : 0;
         var selection_end = has_focus ? editor.selection_end : 0;
 
-        var y = -_scroll_y;
+        var y = -scroll_y;
         // of the cluster that is drawn
         var position = 0;
         foreach (var paragraph in editor.paragraphs) {

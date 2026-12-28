@@ -307,6 +307,35 @@ void add_editing_tests() {
         window.close();
     });
 
+    Test.add_func("/editing/scrollable", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 4);
+        Glyph.Window window;
+        var view = focused_view(terminal, out window, "abcdefg\n2\n3\n4");
+        view.border = new Glyph.Border.single();
+        string[] notified = {};
+        view.notify.connect((pspec) => notified += pspec.name);
+        settle();
+
+        // one more column than the text for the cursor
+        assert_cmpint(view.max_scroll_x, CompareOperator.EQ, 4);
+        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 2);
+        assert_cmpint(view.view_width, CompareOperator.EQ, 4);
+        assert_cmpint(view.view_height, CompareOperator.EQ, 2);
+        assert_cmpstr(
+            string.joinv(" ", notified),
+            CompareOperator.EQ,
+            "view-width view-height max-scroll-x max-scroll-y"
+        );
+
+        view.scroll_x = 2;
+        settle();
+        assert_screen(terminal, "┌────┐\n│cdef│\n│    │\n└────┘");
+        view.scroll_x = 99;
+        settle();
+        assert_cmpint(view.scroll_x, CompareOperator.EQ, 4);
+        window.close();
+    });
+
     Test.add_func("/editing/view-click", () => {
         var terminal = new Glyph.HeadlessTerminal(8, 4);
         Glyph.Window window;

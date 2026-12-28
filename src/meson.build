@@ -76,6 +76,7 @@ sources = [config] + files(
   'widget/overlay.vala',
   'widget/range.vala',
   'widget/root.vala',
+  'widget/scrollable.vala',
   'widget/separator.vala',
   'widget/slider.vala',
   'widget/spinner.vala',

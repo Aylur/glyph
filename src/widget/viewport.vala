@@ -9,14 +9,10 @@
  * can move to a widget out of view, call [method@Viewport.scroll_to] when
  * [property@Root:focus-widget] changes to follow it.
  */
-public class Glyph.Viewport : Container {
+public class Glyph.Viewport : Container, Scrollable {
     private const int WHEEL_STEP = 3;
 
-    private int _scroll_x = 0;
-    private int _scroll_y = 0;
-    private int _max_scroll_x = 0;
-    private int _max_scroll_y = 0;
-    private int view_height = 0;
+    private ScrollState scroll_state;
     // scrolled to on the next layout, when it is known where it is
     private weak Widget? revealed;
     // whether to show only the cursor of `revealed`
@@ -33,42 +29,36 @@ public class Glyph.Viewport : Container {
      */
     public bool vscroll { get; set; default = true; }
 
-    /**
-     * The first column of the child shown. Limited to
-     * [property@Viewport:max-scroll-x] when the next frame is laid out.
-     */
     [CCode (notify=false)]
     public int scroll_x {
-        get { return _scroll_x; }
+        get { return scroll_state.x; }
         set {
-            if (update_scroll_x(int.max(0, value))) queue_resize();
+            if (scroll_state.move_x(int.max(0, value))) queue_resize();
         }
     }
 
-    /**
-     * The first row of the child shown. Limited to
-     * [property@Viewport:max-scroll-y] when the next frame is laid out.
-     */
     [CCode (notify=false)]
     public int scroll_y {
-        get { return _scroll_y; }
+        get { return scroll_state.y; }
         set {
-            if (update_scroll_y(int.max(0, value))) queue_resize();
+            if (scroll_state.move_y(int.max(0, value))) queue_resize();
         }
     }
 
-    /**
-     * The number of columns of the child that do not fit, as of the last layout.
-     */
     public int max_scroll_x {
-        get { return _max_scroll_x; }
+        get { return scroll_state.max_x; }
     }
 
-    /**
-     * The number of rows of the child that do not fit, as of the last layout.
-     */
     public int max_scroll_y {
-        get { return _max_scroll_y; }
+        get { return scroll_state.max_y; }
+    }
+
+    public int view_width {
+        get { return scroll_state.width; }
+    }
+
+    public int view_height {
+        get { return scroll_state.height; }
     }
 
     public Widget? child {
@@ -77,6 +67,7 @@ public class Glyph.Viewport : Container {
     }
 
     construct {
+        scroll_state = new ScrollState(this);
         notify["hscroll"].connect(() => queue_resize());
         notify["vscroll"].connect(() => queue_resize());
 
@@ -116,25 +107,10 @@ public class Glyph.Viewport : Container {
         if (this.child == child) this.child = null;
     }
 
-    private bool update_scroll_x(int value) {
-        if (_scroll_x == value) return false;
-        _scroll_x = value;
-        notify_property("scroll-x");
-        return true;
-    }
-
-    private bool update_scroll_y(int value) {
-        if (_scroll_y == value) return false;
-        _scroll_y = value;
-        notify_property("scroll-y");
-        return true;
-    }
-
     // false when there is nothing left to scroll, which leaves the event to a viewport around
     private bool scroll_by(int dx, int dy) {
-        var x = (int.min(_scroll_x, _max_scroll_x) + dx).clamp(0, _max_scroll_x);
-        var y = (int.min(_scroll_y, _max_scroll_y) + dy).clamp(0, _max_scroll_y);
-        if (x == _scroll_x && y == _scroll_y) return false;
+        int x, y;
+        if (!scroll_state.step(dx, dy, out x, out y)) return false;
 
         scroll_x = x;
         scroll_y = y;
@@ -169,9 +145,9 @@ public class Glyph.Viewport : Container {
             case Key.PAGE_DOWN:
                 return scroll_by(0, page);
             case Key.HOME:
-                return scroll_by(0, -_max_scroll_y);
+                return scroll_by(0, -max_scroll_y);
             case Key.END:
-                return scroll_by(0, _max_scroll_y);
+                return scroll_by(0, max_scroll_y);
             default:
                 return false;
         }
@@ -219,8 +195,8 @@ public class Glyph.Viewport : Container {
 
         var max_x = content_width - width;
         var max_y = content_height - height;
-        var x = int.min(_scroll_x, max_x);
-        var y = int.min(_scroll_y, max_y);
+        var x = int.min(scroll_x, max_x);
+        var y = int.min(scroll_y, max_y);
         child?.allocate(-x, -y, content_width, content_height);
 
         // printed at another size, which is not where the user scrolled to
@@ -257,17 +233,10 @@ public class Glyph.Viewport : Container {
             }
         }
 
-        view_height = height;
-        if (_max_scroll_x != max_x) {
-            _max_scroll_x = max_x;
-            notify_property("max-scroll-x");
-        }
-        if (_max_scroll_y != max_y) {
-            _max_scroll_y = max_y;
-            notify_property("max-scroll-y");
-        }
-        update_scroll_x(x);
-        update_scroll_y(y);
+        scroll_state.resize(width, height);
+        scroll_state.limit(max_x, max_y);
+        scroll_state.move_x(x);
+        scroll_state.move_y(y);
     }
 
     // where to scroll from `scroll` to show `size` cells at `position`, their start if not all fit
