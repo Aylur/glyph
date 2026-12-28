@@ -23,7 +23,8 @@ public class Glyph.Fill : Widget {
     private int eighths = 0;
 
     /**
-     * The character it is drawn with, one cell wide.
+     * The characters repeated along the fill, each one cell wide. They start
+     * where those of the track do, so they stay in place when the value changes.
      */
     public string grapheme { get; set; default = FULL; }
 
@@ -72,8 +73,12 @@ public class Glyph.Fill : Widget {
     protected override void snapshot(Canvas canvas) {
         var horizontal = orientation == Orientation.HORIZONTAL;
         var length = horizontal ? canvas.width : canvas.height;
+        var clusters = split_graphemes(grapheme);
+        if (clusters.length == 0) return;
+
         for (int i = 0; i < length; i++) {
-            var cell_grapheme = grapheme;
+            var track_cell = mirrored ? track_length - 1 - offset - i : offset + i;
+            var cell_grapheme = clusters[track_cell % clusters.length];
             var cell_style = style_cell(offset + i, track_length) ?? style;
             if (eighths > 0 && i == length - 1) {
                 cell_grapheme = horizontal ? LEFT_BLOCKS[eighths - 1] : LOWER_BLOCKS[eighths - 1];

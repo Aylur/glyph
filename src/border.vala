@@ -15,6 +15,9 @@ public enum Glyph.Sides {
  * Characters drawn around a widget's padding box. Every side takes one cell,
  * except those that are null, which take no space. Null where a border is
  * accepted means no border.
+ *
+ * Sides with more than one character repeat them, from left to right or from
+ * top to bottom.
  */
 public class Glyph.Border : Object {
     public string? top { get; construct; }

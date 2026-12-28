@@ -91,4 +91,12 @@ namespace Glyph {
         }
         return width;
     }
+
+    internal int widest_cluster(string text, bool graphemes) {
+        var widest = 0;
+        foreach (var cluster in split_graphemes(text)) {
+            widest = int.max(widest, cluster_width(cluster, graphemes));
+        }
+        return widest;
+    }
 }

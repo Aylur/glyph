@@ -61,6 +61,29 @@ void add_styling_tests() {
         );
     });
 
+    Test.add_func("/styling/border-pattern", () => {
+        var terminal = new Glyph.HeadlessTerminal(7, 5);
+        // where the pattern could be taken for a single cluster
+        terminal.cluster_graphemes();
+        var box = new Glyph.Box();
+        box.border =
+            (Glyph.Border)Object.new(
+                typeof(Glyph.Border),
+                top: "-_",
+                bottom: "日-",
+                left: "|:",
+                right: ":|",
+                top_left: "+",
+                top_right: "+",
+                bottom_left: "+",
+                bottom_right: "+"
+            );
+        var window = present(terminal, box);
+        // the last 日 does not fit
+        assert_screen(terminal, "+-_-_-+\n|     :\n:     |\n|     :\n+日-日+");
+        window.close();
+    });
+
     Test.add_func("/styling/border-sides", () => {
         var terminal = new Glyph.HeadlessTerminal(6, 3);
         var text = text_of("hi");

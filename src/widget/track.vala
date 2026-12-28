@@ -15,7 +15,7 @@ public class Glyph.Track : Container {
     private bool drag_moved = false;
 
     /**
-     * The character it is drawn with, one cell wide.
+     * The characters repeated along the track, each one cell wide.
      */
     public string grapheme { get; set; default = BLANK; }
 
@@ -97,7 +97,7 @@ public class Glyph.Track : Container {
     }
 
     protected override void snapshot(Canvas canvas) {
-        canvas.fill(0, 0, canvas.width, canvas.height, grapheme, style);
+        canvas.repeat(layout.orientation, 0, 0, canvas.width, canvas.height, grapheme, style);
         base.snapshot(canvas);
     }
 

@@ -8,8 +8,8 @@ public class Glyph.Separator : Widget {
     public Orientation orientation { get; set; }
 
     /**
-     * The grapheme cluster the line is drawn with, null for `─` or `│`
-     * depending on [property@Separator:orientation].
+     * The characters repeated along the line, null for `─` or `│` depending on
+     * [property@Separator:orientation].
      */
     public string? grapheme { get; set; }
 
@@ -29,23 +29,24 @@ public class Glyph.Separator : Widget {
         return grapheme ?? (orientation == Orientation.HORIZONTAL ? "─" : "│");
     }
 
+    private int line_width() {
+        return widest_cluster(line(), get_terminal()?.grapheme_clusters ?? false);
+    }
+
     protected override void measure_content(
         Orientation measured,
         int for_size,
         out int minimum,
         out int natural
     ) {
-        var terminal = get_terminal();
-        var graphemes = terminal != null && terminal.grapheme_clusters;
-        minimum =
-            natural = measured == Orientation.HORIZONTAL ? cluster_width(line(), graphemes) : 1;
+        minimum = natural = measured == Orientation.HORIZONTAL ? line_width() : 1;
     }
 
     protected override void snapshot(Canvas canvas) {
         if (orientation == Orientation.HORIZONTAL) {
             canvas.fill(0, 0, canvas.width, 1, line(), style);
         } else {
-            for (int y = 0; y < canvas.height; y++) canvas.set_cell(0, y, line(), style);
+            canvas.repeat(orientation, 0, 0, line_width(), canvas.height, line(), style);
         }
     }
 }

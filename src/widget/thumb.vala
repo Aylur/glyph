@@ -30,7 +30,7 @@ public class Glyph.Thumb : Widget {
     }
 
     /**
-     * The grapheme cluster it is drawn with, repeated when the thumb is larger.
+     * The characters repeated along the thumb.
      */
     public string grapheme { get; set; default = "●"; }
 
@@ -129,10 +129,11 @@ public class Glyph.Thumb : Widget {
     ) {
         var graphemes = get_terminal()?.grapheme_clusters ?? false;
         minimum =
-            natural = measured == Orientation.HORIZONTAL ? cluster_width(grapheme, graphemes) : 1;
+            natural = measured == Orientation.HORIZONTAL ? widest_cluster(grapheme, graphemes) : 1;
     }
 
     protected override void snapshot(Canvas canvas) {
-        canvas.fill(0, 0, canvas.width, canvas.height, grapheme, style);
+        var orientation = (parent as Track)?.get_range()?.orientation ?? Orientation.HORIZONTAL;
+        canvas.repeat(orientation, 0, 0, canvas.width, canvas.height, grapheme, style);
     }
 }

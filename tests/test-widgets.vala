@@ -146,6 +146,38 @@ void add_widget_tests() {
         window.close();
     });
 
+    Test.add_func("/meter/pattern", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 1);
+        var meter = new Glyph.Meter(0.4);
+        var track = new Glyph.Track();
+        var fill = new Glyph.Fill();
+        track.grapheme = "cd";
+        fill.grapheme = "ab";
+        track.insert_child(fill);
+        meter.child = track;
+        var window = present(terminal, meter);
+        assert_screen(terminal, "abcdc");
+
+        // characters stay where they are when the fill grows from the right
+        meter.inverted = true;
+        settle();
+        assert_screen(terminal, "cdcba");
+        meter.value = 0.6;
+        settle();
+        assert_screen(terminal, "cdaba");
+        window.close();
+    });
+
+    Test.add_func("/separator/pattern", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 3);
+        var line = new Glyph.Separator(Glyph.Orientation.VERTICAL);
+        line.grapheme = "|:";
+        var window = present(terminal, line);
+        // a single line even when it is given more room
+        assert_screen(terminal, "|\n:\n|");
+        window.close();
+    });
+
     Test.add_func("/meter/style-cell", () => {
         var terminal = new Glyph.HeadlessTerminal(1, 5);
         var red = new Glyph.PaletteColor(1);
