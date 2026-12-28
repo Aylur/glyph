@@ -61,6 +61,44 @@ void add_styling_tests() {
         );
     });
 
+    Test.add_func("/styling/border-sides", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 3);
+        var text = text_of("hi");
+        text.halign = Glyph.Align.START;
+        text.valign = Glyph.Align.START;
+        var window = present(terminal, text);
+
+        // a side takes up the corners it shares with a missing side
+        text.border = new Glyph.Border.single(null, Glyph.Sides.TOP | Glyph.Sides.LEFT);
+        settle();
+        assert_screen(terminal, "┌──\n│hi\n");
+
+        text.border = new Glyph.Border.single(null, Glyph.Sides.TOP | Glyph.Sides.BOTTOM);
+        settle();
+        assert_screen(terminal, "──\nhi\n──");
+
+        // fits on a single row
+        text.border = new Glyph.Border.single(null, Glyph.Sides.LEFT);
+        settle();
+        assert_screen(terminal, "│hi\n\n");
+        assert_cmpint(text.height, CompareOperator.EQ, 1);
+        window.close();
+    });
+
+    Test.add_func("/styling/border-sides-click", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 2);
+        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var input = new Glyph.Input("abc");
+        input.border = new Glyph.Border.single(null, Glyph.Sides.TOP);
+        box.append(input);
+        var window = present(terminal, box);
+
+        // without a left side the text starts in the first column
+        terminal.send(mouse(0, 1, 1));
+        assert_cmpint(input.cursor, CompareOperator.EQ, 1);
+        window.close();
+    });
+
     Test.add_func("/styling/links", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 1);
         var text = new Glyph.Text();

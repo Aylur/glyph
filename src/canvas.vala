@@ -111,20 +111,26 @@ public class Glyph.Canvas : Object {
     }
 
     public void draw_border(Border? border) {
-        if (border == null || width < 2 || height < 2) return;
+        if (border == null) return;
+
+        var left = border.thickness(Sides.LEFT);
+        var right = border.thickness(Sides.RIGHT);
+        var top = border.thickness(Sides.TOP);
+        var bottom = border.thickness(Sides.BOTTOM);
+        if (width < left + right || height < top + bottom) return;
 
         var style = border.style;
+        var x = width - 1;
+        var y = height - 1;
 
-        var right = width - 1;
-        var bottom = height - 1;
+        if (top > 0) fill(left, 0, width - left - right, 1, border.top, style);
+        if (bottom > 0) fill(left, y, width - left - right, 1, border.bottom, style);
+        if (left > 0) fill(0, top, 1, height - top - bottom, border.left, style);
+        if (right > 0) fill(x, top, 1, height - top - bottom, border.right, style);
 
-        set_cell(0, 0, border.top_left, style);
-        set_cell(right, 0, border.top_right, style);
-        set_cell(0, bottom, border.bottom_left, style);
-        set_cell(right, bottom, border.bottom_right, style);
-        fill(1, 0, width - 2, 1, border.top, style);
-        fill(1, bottom, width - 2, 1, border.bottom, style);
-        fill(0, 1, 1, height - 2, border.left, style);
-        fill(right, 1, 1, height - 2, border.right, style);
+        if (top > 0 && left > 0) set_cell(0, 0, border.top_left ?? " ", style);
+        if (top > 0 && right > 0) set_cell(x, 0, border.top_right ?? " ", style);
+        if (bottom > 0 && left > 0) set_cell(0, y, border.bottom_left ?? " ", style);
+        if (bottom > 0 && right > 0) set_cell(x, y, border.bottom_right ?? " ", style);
     }
 }

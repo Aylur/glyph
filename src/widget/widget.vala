@@ -237,7 +237,12 @@ public abstract class Glyph.Widget : Object, EventTarget {
     }
 
     private int border_and_padding(Orientation orientation) {
-        var borders = border == null ? 0 : 2;
+        var borders = 0;
+        if (border != null) {
+            borders = orientation == Orientation.HORIZONTAL
+                ? border.thickness(Sides.LEFT) + border.thickness(Sides.RIGHT)
+                : border.thickness(Sides.TOP) + border.thickness(Sides.BOTTOM);
+        }
         return borders + _padding.along(orientation);
     }
 
@@ -350,12 +355,11 @@ public abstract class Glyph.Widget : Object, EventTarget {
     }
 
     // relative to the border box
-    private void content_box(out int x, out int y, out int width, out int height) {
-        var b = border == null ? 0 : 1;
-        x = b + padding.left;
-        y = b + padding.top;
-        width = this.width - 2 * b - padding.horizontal();
-        height = this.height - 2 * b - padding.vertical();
+    internal void content_box(out int x, out int y, out int width, out int height) {
+        x = padding.left + (border != null ? border.thickness(Sides.LEFT) : 0);
+        y = padding.top + (border != null ? border.thickness(Sides.TOP) : 0);
+        width = this.width - border_and_padding(Orientation.HORIZONTAL);
+        height = this.height - border_and_padding(Orientation.VERTICAL);
     }
 
     /**

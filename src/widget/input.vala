@@ -265,8 +265,9 @@ public class Glyph.Input : Widget, Editable {
     private bool on_click(ClickController controller, MouseEvent event, int x, int y) {
         grab_focus();
 
-        var b = border == null ? 0 : 1;
-        var target = x - b - padding.left + scroll;
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        var target = x - content_x + scroll;
         var widths = widths();
         var column = 0;
         var index = 0;

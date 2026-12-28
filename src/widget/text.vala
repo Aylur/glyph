@@ -207,10 +207,10 @@ public class Glyph.Text : Widget {
      * null when there is no text at that point.
      */
     internal Span? get_span_at(int x, int y) {
-        var b = border == null ? 0 : 1;
-        var content_width = width - 2 * b - padding.horizontal();
-        x -= b + padding.left;
-        y -= b + padding.top;
+        int content_x, content_y, content_width, content_height;
+        content_box(out content_x, out content_y, out content_width, out content_height);
+        x -= content_x;
+        y -= content_y;
 
         var text_lines = lay_out(content_width);
         if (x < 0 || y < 0 || x >= content_width || y >= text_lines.length) return null;
