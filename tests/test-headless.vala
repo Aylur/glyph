@@ -90,6 +90,34 @@ void add_headless_tests() {
         window.close();
     });
 
+    Test.add_func("/headless/homogeneous", () => {
+        var terminal = new Glyph.HeadlessTerminal(13, 1);
+        var box = new Glyph.Box(Glyph.Orientation.HORIZONTAL, 1);
+        box.homogeneous = true;
+        box.append(text_of("a"));
+        box.append(text_of("bbb"));
+        box.append(text_of("c"));
+        box.get_first_child().hexpand = true;
+        var window = present(terminal, box);
+
+        // 11 cells without the gaps, the ones left over go to the first children
+        assert_screen(terminal, "a    bbb  c");
+        assert_cmpint(box.get_last_child().width, CompareOperator.EQ, 3);
+
+        // as wide as the widest child for each of them
+        box.halign = Glyph.Align.START;
+        settle();
+        assert_cmpint(box.width, CompareOperator.EQ, 11);
+        assert_screen(terminal, "a   bbb c");
+
+        // hidden children get no share
+        box.halign = Glyph.Align.FILL;
+        box.get_first_child().visible = false;
+        settle();
+        assert_screen(terminal, "bbb    c");
+        window.close();
+    });
+
     Test.add_func("/headless/halign", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 4);
         var box = new Glyph.Box(Glyph.Orientation.VERTICAL);

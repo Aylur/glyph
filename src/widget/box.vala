@@ -7,6 +7,13 @@ public class Glyph.Box : Widget, Container {
     public Orientation orientation { get; set; }
     public int spacing { get; set; }
 
+    /**
+     * Whether children all get the same size along [property@Box:orientation],
+     * sharing the whole box no matter which of them expand. Cells left over go
+     * to the first children.
+     */
+    public bool homogeneous { get; set; }
+
     public Box(Orientation orientation = Orientation.HORIZONTAL, int spacing = 0) {
         Object(orientation: orientation, spacing: spacing);
     }
@@ -14,6 +21,7 @@ public class Glyph.Box : Widget, Container {
     construct {
         notify["orientation"].connect(() => queue_resize());
         notify["spacing"].connect(() => queue_resize());
+        notify["homogeneous"].connect(() => queue_resize());
     }
 
     public void append(Widget child) {
@@ -96,6 +104,16 @@ public class Glyph.Box : Widget, Container {
         var naturals = new int[children.length];
         var available = size - spacing * int.max(0, children.length - 1);
 
+        if (homogeneous) {
+            available = int.max(0, available);
+            for (int i = 0; i < children.length; i++) {
+                sizes[i] = available / (children.length - i);
+                if (available % (children.length - i) > 0) sizes[i]++;
+                available -= sizes[i];
+            }
+            return sizes;
+        }
+
         for (int i = 0; i < children.length; i++) {
             children[i].measure(orientation, cross, out sizes[i], out naturals[i]);
             available -= sizes[i];
@@ -142,8 +160,17 @@ public class Glyph.Box : Widget, Container {
             foreach (var child in children) {
                 int cmin, cnat;
                 child.measure(measured, for_size, out cmin, out cnat);
-                minimum += cmin;
-                natural += cnat;
+                if (homogeneous) {
+                    minimum = int.max(minimum, cmin);
+                    natural = int.max(natural, cnat);
+                } else {
+                    minimum += cmin;
+                    natural += cnat;
+                }
+            }
+            if (homogeneous) {
+                minimum *= children.length;
+                natural *= children.length;
             }
             var gaps = spacing * (children.length - 1);
             minimum += gaps;
