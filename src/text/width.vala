@@ -6,7 +6,30 @@ namespace Glyph {
         return TAB_WIDTH - column % TAB_WIDTH;
     }
 
+    // C0 and C1 control characters, which a terminal acts on instead of showing
+    internal bool is_control(unichar c) {
+        return c < 0x20 || (c >= 0x7f && c < 0xa0);
+    }
+
+    internal bool is_newline(string cluster) {
+        switch (cluster.get_char()) {
+            case '\n':
+            case '\r':
+            case '\v':
+            case '\f':
+            case 0x85: // NEL, next line
+            case 0x2028: // LS, line separator
+            case 0x2029: // PS, paragraph separator
+                return true;
+            default:
+                return false;
+        }
+    }
+
     internal int char_width(unichar c) {
+        // without a width they are never drawn, so text cannot smuggle escape sequences
+        if (is_control(c))
+            return 0;
         if (c.iszerowidth()) return 0;
         if (c.iswide()) return 2;
         return 1;

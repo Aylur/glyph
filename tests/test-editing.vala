@@ -161,4 +161,52 @@ void add_editing_tests() {
         assert_cmpint(input.cursor, CompareOperator.EQ, 2);
         window.close();
     });
+
+    Test.add_func("/editing/single-line", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 2);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window, "ab\ncd\x1b");
+        assert_cmpstr(input.text, CompareOperator.EQ, "ab cd");
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "ab cd\n");
+
+        input.text = "a\r\nb\tc\x07";
+        assert_cmpstr(input.text, CompareOperator.EQ, "a b\tc");
+        window.close();
+    });
+
+    Test.add_func("/editing/paste-suspended", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 1);
+        var application = application_with(terminal);
+        var below = (Glyph.Window)Object.new(typeof(Glyph.Window), "application", application);
+        var above = (Glyph.Window)Object.new(typeof(Glyph.Window), "application", application);
+        var hidden = new Glyph.Input();
+        var shown = new Glyph.Input();
+        below.child = hidden;
+        above.child = shown;
+
+        present_root(below);
+        assert_true(hidden.grab_focus());
+        present_root(above);
+        assert_true(shown.grab_focus());
+
+        // only the root on screen gets what is pasted
+        terminal.send("\x1b[200~hi\x1b[201~");
+        assert_cmpstr(shown.text, CompareOperator.EQ, "hi");
+        assert_cmpstr(hidden.text, CompareOperator.EQ, "");
+        above.close();
+        below.close();
+    });
+
+    Test.add_func("/editing/style-fills", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window, "ab");
+        input.style = new Glyph.Style(null, new Glyph.PaletteColor(4));
+        settle();
+
+        // the whole field has the style, not only the cells holding text
+        assert_true(Glyph.Style.same(terminal.get_style(0, 0), input.style));
+        assert_true(Glyph.Style.same(terminal.get_style(9, 0), input.style));
+        window.close();
+    });
 }

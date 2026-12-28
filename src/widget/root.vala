@@ -45,7 +45,8 @@ public abstract class Glyph.Root : Widget, Container {
     private Terminal _terminal;
 
     /**
-     * The terminal to draw on, the one of [property@Root:application] when not set.
+     * The terminal to draw on. When not set it is the one of
+     * [property@Root:application], or without an application the controlling terminal.
      */
     public Terminal terminal {
         get { return _terminal; }
@@ -97,7 +98,7 @@ public abstract class Glyph.Root : Widget, Container {
         this.child = child;
     }
 
-    public void remove_child(Widget child) {
+    public virtual void remove_child(Widget child) {
         if (_child == child) this.child = null;
     }
 
@@ -118,7 +119,7 @@ public abstract class Glyph.Root : Widget, Container {
     }
 
     construct {
-        if (_terminal == null && application != null) _terminal = application.terminal;
+        if (_terminal == null) _terminal = application?.terminal ?? new Terminal();
         dispatcher = new Dispatcher(this);
         terminal.key_pressed.connect(on_key);
         terminal.key_released.connect(on_key);
@@ -158,11 +159,21 @@ public abstract class Glyph.Root : Widget, Container {
             return;
         }
         if (presented) return;
-        application?.presenting(this);
-        if (terminal.active)
-            throw new TerminalError.FAILED("another root is presented on the terminal");
 
-        terminal.enter(surface.fullscreen);
+        var suspended = application?.presenting(this);
+        try {
+            if (terminal.active)
+                throw new TerminalError.FAILED("another root is presented on the terminal");
+            terminal.enter(surface.fullscreen);
+        } catch (TerminalError error) {
+            // the root that made room goes back on screen
+            try {
+                suspended?.present();
+            } catch (TerminalError again) {
+                warning("presenting %s again: %s", suspended.get_type().name(), again.message);
+            }
+            throw error;
+        }
         surface.enter();
         presented = true;
         full_redraw = true;
@@ -176,6 +187,10 @@ public abstract class Glyph.Root : Widget, Container {
     public void close() {
         if (presented) terminal.leave();
         application?.closed(this);
+    }
+
+    internal bool is_presented() {
+        return presented;
     }
 
     // stops drawing while the root stays open in its application
@@ -226,8 +241,9 @@ public abstract class Glyph.Root : Widget, Container {
         surface.frame_size(out frame_width, out frame_height);
 
         if (needs_layout || frame_width != back.width || frame_height != back.height) {
-            allocate(0, 0, frame_width, frame_height);
+            // cleared first, a handler may ask for another layout while this one runs
             needs_layout = false;
+            allocate(0, 0, frame_width, frame_height);
         }
 
         if (back.width != frame_width || back.height != frame_height) {

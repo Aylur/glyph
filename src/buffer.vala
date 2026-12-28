@@ -56,10 +56,36 @@ namespace Glyph {
         ) {
             if (x < 0 || y < 0 || x + grapheme_width > width || y >= height) return;
 
+            // what is left of a wide grapheme that is only partly covered becomes spaces,
+            // like on a terminal, instead of half a grapheme
+            var row = y * width;
+            if (x > 0 && cells[row + x].grapheme == null) {
+                var owner = x - 1;
+                while (owner > 0 && cells[row + owner].grapheme == null) owner--;
+                for (int i = owner; i < x; i++) blank(row + i);
+            }
+            for (int i = x + grapheme_width; i < width && cells[row + i].grapheme == null; i++)
+                blank(row + i);
+
             cells[y * width + x] = { grapheme, grapheme_width, style, link };
             for (int i = 1; i < grapheme_width; i++) {
                 cells[y * width + x + i] = { null, 0, style, link };
             }
+        }
+
+        private void blank(int index) {
+            cells[index].grapheme = " ";
+            cells[index].width = 1;
+        }
+
+        // a URL is written inside an escape sequence, which control characters would end
+        private static string link_target(string link) {
+            var sb = new StringBuilder();
+            unichar c;
+            for (int i = 0; link.get_next_char(ref i, out c);) {
+                if (!is_control(c)) sb.append_unichar(c);
+            }
+            return sb.str;
         }
 
         /**
@@ -96,7 +122,10 @@ namespace Glyph {
                         style_written = true;
                     }
                     if (cell.link != current_link) {
-                        sb.append_printf("\x1b]8;;%s\x1b\\", cell.link ?? "");
+                        sb.append_printf(
+                            "\x1b]8;;%s\x1b\\",
+                            cell.link != null ? link_target(cell.link) : ""
+                        );
                         current_link = cell.link;
                     }
                     // a terminal advancing less than `cell.width` for a cluster of several

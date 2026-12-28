@@ -77,4 +77,39 @@ void add_frame_tests() {
         terminal.frame_clock.remove_tick_callback(id);
         window.close();
     });
+
+    Test.add_func("/frames/change-while-drawing", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 1);
+        var first = text_of("x");
+        var second = text_of("y");
+        var box = new Glyph.Box();
+        box.append(first);
+        box.append(second);
+        var window = present(terminal, box);
+
+        // a change made while a frame is laid out is shown by the frame after it
+        second.notify["width"].connect(() => set_content(first, "xxxx"));
+        set_content(second, "yy");
+        settle();
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "xxxxyy");
+        window.close();
+    });
+
+    Test.add_func("/frames/removed-tick", () => {
+        var clock = new Glyph.FrameClock();
+        uint second = 0;
+        var ran = 0;
+        clock.add_tick_callback(() => {
+            clock.remove_tick_callback(second);
+            return false;
+        });
+        second = clock.add_tick_callback(() => {
+            ran++;
+            return false;
+        });
+        settle();
+
+        // removed by the callback before it in the same frame
+        assert_cmpint(ran, CompareOperator.EQ, 0);
+    });
 }

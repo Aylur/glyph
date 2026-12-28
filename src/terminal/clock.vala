@@ -27,10 +27,15 @@ public class Glyph.FrameClock : Object {
     // the frame interval while tick callbacks run, about 60 frames per second
     private const uint TICK_INTERVAL_MS = 16;
 
+    // after input, so a burst of it is drawn once, but before idle work, which would
+    // otherwise keep frames waiting for as long as there is any
+    private const int PRIORITY = Priority.HIGH_IDLE + 20;
+
     private GenericArray<Tick> ticks = new GenericArray<Tick>();
     private uint next_tick_id = 1;
     private uint source = 0;
-    private bool in_frame = false;
+    // while tick callbacks run, which is followed by drawing in the same frame
+    private bool ticking = false;
     private int64 _frame_time = 0;
 
     /**
@@ -59,28 +64,33 @@ public class Glyph.FrameClock : Object {
     }
 
     /**
-     * Schedules a frame, unless one is already scheduled or running.
+     * Schedules a frame, unless one is already scheduled or about to draw.
+     * Requested while a frame draws, another one follows it.
      */
     public void request_frame() {
-        if (source > 0 || in_frame) return;
-        source = Idle.add(frame, Priority.DEFAULT_IDLE);
+        if (source > 0 || ticking) return;
+        source = Idle.add(frame, PRIORITY);
     }
 
     private bool frame() {
         source = 0;
-        in_frame = true;
+        ticking = true;
         _frame_time = GLib.get_monotonic_time();
 
         // callbacks may add or remove callbacks while they run
         var running = ticks.copy((tick) => tick);
         foreach (var tick in running) {
+            // removed by a callback before it
+            if (!ticks.find(tick))
+                continue;
             if (!tick.callback(this)) remove_tick_callback(tick.id);
         }
+        ticking = false;
 
         paint();
-        in_frame = false;
 
-        if (ticks.length > 0) source = Timeout.add(TICK_INTERVAL_MS, frame);
+        if (ticks.length > 0 && source == 0)
+            source = Timeout.add(TICK_INTERVAL_MS, frame, PRIORITY);
         return Source.REMOVE;
     }
 

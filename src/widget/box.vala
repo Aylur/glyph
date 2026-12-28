@@ -183,7 +183,12 @@ public class Glyph.Box : Widget, Container {
     }
 
     public override void dispose() {
-        while (children.length > 0) remove_child(children[0]);
+        while (children.length > 0) {
+            var child = children[0];
+            remove_child(child);
+            // still there when its parent was set to something else
+            children.remove(child);
+        }
         base.dispose();
     }
 }

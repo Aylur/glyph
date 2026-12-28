@@ -39,6 +39,15 @@ public class Glyph.Inline : Root {
         set_surface(inline_surface);
     }
 
+    // the static is not among the children, but it is removed like one when it moves elsewhere
+    public override void remove_child(Widget child) {
+        if (child == _static) {
+            @static = null;
+        } else {
+            base.remove_child(child);
+        }
+    }
+
     internal void write_above(string lines) {
         inline_surface.above.append(lines);
         redraw();

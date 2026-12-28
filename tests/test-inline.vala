@@ -245,4 +245,49 @@ void add_inline_tests() {
         assert_screen(terminal, "early\nframe\n\n");
         root.close();
     });
+
+    Test.add_func("/inline/static-removed-without-root", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 4);
+        var root = present_inline(terminal, text_of("frame"));
+
+        // removed while the static was not on a root, it was never written
+        var written = new Glyph.Static();
+        var again = text_of("again");
+        written.append(again);
+        written.remove(again);
+        root.static = written;
+        settle();
+        assert_screen(terminal, "frame\n\n\n");
+
+        written.append(again);
+        settle();
+        assert_screen(terminal, "again\nframe\n\n");
+        root.close();
+    });
+
+    Test.add_func("/inline/static-moves", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 4);
+        var first = new Glyph.Inline(new Glyph.HeadlessTerminal(12, 4));
+        var second = present_inline(terminal, text_of("frame"));
+
+        // set on another root, the one it was on lets go of it
+        var moved = new Glyph.Static();
+        first.static = moved;
+        second.static = moved;
+        assert_null(first.static);
+        assert_true(moved.parent == second);
+
+        first.static = null;
+        assert_true(moved.parent == second);
+        moved.append(text_of("line"));
+        settle();
+        assert_screen(terminal, "line\nframe\n\n");
+
+        // as it does when the static becomes an ordinary child
+        var box = new Glyph.Box();
+        box.append(moved);
+        assert_null(second.static);
+        assert_true(moved.parent == box);
+        second.close();
+    });
 }

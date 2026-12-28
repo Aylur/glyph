@@ -139,24 +139,16 @@ internal class Glyph.TextLayout {
         }
     }
 
-    private static bool is_newline(string cluster) {
-        switch (cluster.get_char()) {
-            case '\n':
-            case '\r':
-            case '\v':
-            case '\f':
-            case 0x85: // NEL, next line
-            case 0x2028: // LS, line separator
-            case 0x2029: // PS, paragraph separator
-                return true;
-            default:
-                return false;
-        }
-    }
-
     private bool is_space(int index) {
         var c = clusters[index].get_char();
         return c.isspace() && !is_newline(clusters[index]);
+    }
+
+    private bool all_spaces(int start, int end) {
+        for (int i = start; i < end; i++) {
+            if (!is_space(i)) return false;
+        }
+        return true;
     }
 
     private int range_width(int start, int end) {
@@ -212,15 +204,16 @@ internal class Glyph.TextLayout {
     private void wrap_paragraph(int start, int end, int width) {
         var line_start = start;
         var line_end = start;
-        // width including trailing spaces, and without them
+        // width including trailing spaces
         var line_width = 0;
-        var visible_width = 0;
 
         var word_start = start;
         while (word_start < end) {
-            var word_end = word_start;
-            while (word_end < end - 1 && !breakable[word_end]) word_end++;
-            word_end++;
+            var word_end = next_break(word_start, end);
+            // the indentation of a paragraph stays with its first word, on its own it
+            // would be a line of nothing but trimmed spaces
+            while (word_start == start && word_end < end && all_spaces(word_start, word_end))
+                word_end = next_break(word_end, end);
 
             var word_width = range_width(word_start, word_end);
             var visible_end = word_end;
@@ -228,7 +221,6 @@ internal class Glyph.TextLayout {
             var word_visible = range_width(word_start, visible_end);
 
             if (line_end > line_start && line_width + word_visible <= width) {
-                visible_width = line_width + word_visible;
                 line_width += word_width;
                 line_end = word_end;
                 word_start = word_end;
@@ -240,26 +232,25 @@ internal class Glyph.TextLayout {
             }
 
             line_start = line_end = word_start;
-            line_width = visible_width = 0;
+            line_width = 0;
 
             if (word_visible > width) {
                 // a word too wide for a line of its own breaks between clusters
                 for (int c = word_start; c < visible_end; c++) {
                     if (line_end > line_start && line_width + widths[c] > width) {
-                        push_trimmed(line_start, line_end, false);
+                        // not trimmed, the only spaces a word ends in here are indentation
+                        push(line_start, line_end, false);
                         line_start = c;
                         line_width = 0;
                     }
                     line_width += widths[c];
                     line_end = c + 1;
                 }
-                visible_width = line_width;
                 line_width += word_width - word_visible;
                 line_end = word_end;
             } else {
                 line_end = word_end;
                 line_width = word_width;
-                visible_width = word_visible;
             }
             word_start = word_end;
         }
@@ -267,9 +258,20 @@ internal class Glyph.TextLayout {
         push_trimmed(line_start, line_end, true);
     }
 
+    // the end of the word starting at `start`, after the first cluster a line may break after
+    private int next_break(int start, int end) {
+        var word_end = start;
+        while (word_end < end - 1 && !breakable[word_end]) word_end++;
+        return word_end + 1;
+    }
+
     // spaces where a line wraps are not drawn
     private void push_trimmed(int start, int end, bool ends_paragraph) {
         while (end > start && is_space(end - 1)) end--;
+        push(start, end, ends_paragraph);
+    }
+
+    private void push(int start, int end, bool ends_paragraph) {
         line_starts += start;
         line_ends += end;
         line_last += ends_paragraph;

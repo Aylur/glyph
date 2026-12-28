@@ -154,4 +154,10 @@ void add_input_tests() {
         // cursor position reports are told apart from a modified F3 by their row
         assert_parses("\x1b[2;3R\x1b[1;5R\x1bOR", "reply:cursor:2,3 ctrl+f3 f3");
     });
+
+    Test.add_func("/input/modifier-field", () => {
+        // 0 is not a modifier field terminals send, and bits past the known ones are dropped
+        assert_parses("\x1b[1;0A", "up");
+        assert_parses("\x1b[1;261A", "ctrl+up");
+    });
 }

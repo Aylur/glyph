@@ -52,10 +52,16 @@ public class Glyph.Static : Widget, Container {
     public void remove_child(Widget child) {
         if (child.parent != this) return;
 
-        // written right away, since it is measured with the terminal of the root it leaves
         var inline = parent as Inline;
-        if (pending.remove(child) && inline != null)
-            inline.write_above(render(child, inline.terminal));
+        if (pending.remove(child)) {
+            if (inline != null) {
+                // written right away, since it is measured with the terminal of the root it leaves
+                inline.write_above(render(child, inline.terminal));
+            } else {
+                // never written, so adding it again writes it
+                child.set_data<bool>(WRITTEN, false);
+            }
+        }
 
         // the array may hold the only reference, so the parent is cleared first
         child.parent = null;
@@ -114,7 +120,12 @@ public class Glyph.Static : Widget, Container {
     protected override void snapshot(Canvas canvas) {}
 
     public override void dispose() {
-        while (children.length > 0) remove_child(children[children.length - 1]);
+        while (children.length > 0) {
+            var child = children[children.length - 1];
+            remove_child(child);
+            // still there when its parent was set to something else
+            children.remove(child);
+        }
         base.dispose();
     }
 }

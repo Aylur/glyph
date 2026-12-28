@@ -252,4 +252,54 @@ void add_text_tests() {
         assert_true(text.get_span_at(6, 1) == b); // the … stands for `b`
         window.close();
     });
+
+    Test.add_func("/text/control-characters", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        var text = text_of("a\x1b[31mb");
+        text.get_spans()[0].link = "https://example.com/\x1b]8;;evil\x07";
+        var window = present(terminal, text);
+
+        // control characters are not drawn, so text cannot write escape sequences
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "a[31mb");
+        var output = terminal.take_output();
+        assert_false(output.contains("\x1b[31m"));
+        assert_false(output.contains("\x07"));
+        assert_true(output.contains("\x1b]8;;https://example.com/]8;;evil\x1b\\"));
+        window.close();
+    });
+
+    Test.add_func("/text/wrap-indented", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 3);
+        var text = text_of("   abc");
+        text.wrap = true;
+        var window = present(terminal, text);
+
+        // the indentation stays with the first word instead of becoming an empty line
+        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "   a\nbc\n");
+        window.close();
+    });
+
+    Test.add_func("/text/wide-overwritten", () => {
+        // the half of a wide grapheme that stays uncovered becomes a space
+        var right = new Glyph.Buffer(4, 1);
+        right.set(0, 0, "日", 2, null);
+        right.set(1, 0, "a", 1, null);
+        assert_cmpstr(right.cells[0].grapheme, CompareOperator.EQ, " ");
+        assert_cmpint(right.cells[0].width, CompareOperator.EQ, 1);
+        assert_cmpstr(right.cells[1].grapheme, CompareOperator.EQ, "a");
+
+        var left = new Glyph.Buffer(4, 1);
+        left.set(0, 0, "日", 2, null);
+        left.set(0, 0, "a", 1, null);
+        assert_cmpstr(left.cells[0].grapheme, CompareOperator.EQ, "a");
+        assert_cmpstr(left.cells[1].grapheme, CompareOperator.EQ, " ");
+
+        // also when a wide grapheme covers half of another one
+        var wide = new Glyph.Buffer(4, 1);
+        wide.set(1, 0, "日", 2, null);
+        wide.set(0, 0, "本", 2, null);
+        assert_cmpstr(wide.cells[0].grapheme, CompareOperator.EQ, "本");
+        assert_null(wide.cells[1].grapheme);
+        assert_cmpstr(wide.cells[2].grapheme, CompareOperator.EQ, " ");
+    });
 }

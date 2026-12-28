@@ -6,7 +6,10 @@
  * and Ctrl+E for the start and end, Ctrl+B and Ctrl+F for a character,
  * Alt+B, Alt+F and Ctrl+Left/Right for a word, Ctrl+W and Alt+Backspace to
  * delete the word before the cursor, and Ctrl+U and Ctrl+K to delete to the
- * start and end. Pasted text is inserted with line breaks turned into spaces.
+ * start and end.
+ *
+ * Being a single line, line breaks in text that is set, typed or pasted turn
+ * into spaces, and other control characters except tabs are left out.
  */
 public class Glyph.Input : Widget, Editable {
     private string[] clusters = {};
@@ -21,8 +24,9 @@ public class Glyph.Input : Widget, Editable {
     public string text {
         owned get { return string.joinv("", clusters); }
         set {
-            if (value == text) return;
-            clusters = split_graphemes(value);
+            var sanitized = single_line(value);
+            if (string.joinv("", sanitized) == text) return;
+            clusters = sanitized;
             _cursor = int.min(_cursor, clusters.length);
             notify_property("text");
             notify_property("cursor");
@@ -100,8 +104,20 @@ public class Glyph.Input : Widget, Editable {
         return x;
     }
 
+    private static string[] single_line(string text) {
+        string[] result = {};
+        foreach (var cluster in split_graphemes(text)) {
+            if (is_newline(cluster)) {
+                result += " ";
+            } else if (cluster == "\t" || !is_control(cluster.get_char())) {
+                result += cluster;
+            }
+        }
+        return result;
+    }
+
     private void insert(string inserted) {
-        var added = split_graphemes(inserted);
+        var added = single_line(inserted);
         if (added.length == 0) return;
 
         string[] result = {};
@@ -279,7 +295,9 @@ public class Glyph.Input : Widget, Editable {
 
         paste_terminal = root.terminal;
         paste_handler = root.terminal.pasted.connect((pasted) => {
-            insert(pasted.replace("\r\n", " ").replace("\n", " ").replace("\r", " "));
+            // a root that is not on screen shares the terminal with the one that is
+            var presented = get_root()?.is_presented() ?? false;
+            if (presented) insert(pasted);
         });
     }
 
@@ -313,6 +331,8 @@ public class Glyph.Input : Widget, Editable {
         if (cursor_column >= scroll + width) scroll = cursor_column - width + 1;
         // no empty space on the right while there is text scrolled off on the left
         scroll = int.max(0, int.min(scroll, end + 1 - width));
+
+        if (style != null) canvas.fill(0, 0, width, canvas.height, " ", style);
 
         var widths = widths();
         var x = 0;

@@ -337,7 +337,7 @@ internal class Glyph.InputParser {
 
         var fields = params.split(";");
         var number = field(fields, 0, 0, 1);
-        var modifiers = (Modifiers)(field(fields, 1, 0, 1) - 1);
+        var modifiers = modifiers_of(field(fields, 1, 0, 1));
         var action = key_action(field(fields, 1, 1, 1));
 
         Key? key = null;
@@ -394,8 +394,7 @@ internal class Glyph.InputParser {
                 if (number == 27) {
                     // xterm modifyOtherKeys: CSI 27 ; modifiers ; code ~
                     var code = field(fields, 2, 0, 0);
-                    var mods = (Modifiers)(field(fields, 1, 0, 1) - 1);
-                    var event = from_code(code, mods, KeyAction.PRESS, null);
+                    var event = from_code(code, modifiers, KeyAction.PRESS, null);
                     if (event != null) events.add(event);
                     return;
                 }
@@ -448,6 +447,11 @@ internal class Glyph.InputParser {
             if (cp.validate()) sb.append_unichar(cp);
         }
         return sb.str;
+    }
+
+    // the modifier field is 1 plus the flags; terminals may send anything
+    private static Modifiers modifiers_of(int value) {
+        return (Modifiers)((int.max(1, value) - 1) & 0xff);
     }
 
     private static KeyAction key_action(int value) {

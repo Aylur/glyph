@@ -113,4 +113,26 @@ void add_animation_tests() {
         assert_true(done);
         assert_cmpfloat(animation.value, CompareOperator.EQ, 10);
     });
+
+    Test.add_func("/animations/replay-from-callback", () => {
+        var terminal = new Glyph.HeadlessTerminal(1, 1);
+        var replayed = false;
+        var animation = new Glyph.TimedAnimation(terminal.frame_clock, 0, 10, 20, (animation) => {
+            if (animation.value < 10 || replayed) return;
+            replayed = true;
+            animation.play();
+        });
+        var done = 0;
+        animation.done.connect(() => done++);
+
+        // played again from the callback of its last value, it is not finished yet
+        animation.play();
+        while (!replayed) MainContext.default().iteration(true);
+        assert_true(animation.state == Glyph.AnimationState.PLAYING);
+        assert_cmpint(done, CompareOperator.EQ, 0);
+
+        run_for(200);
+        assert_true(animation.state == Glyph.AnimationState.FINISHED);
+        assert_cmpint(done, CompareOperator.EQ, 1);
+    });
 }

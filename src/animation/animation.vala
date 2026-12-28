@@ -119,12 +119,16 @@ public abstract class Glyph.Animation : Object {
 
         var duration = estimate_duration();
         var t = uint.min(elapsed(), duration);
+        var id = tick_id;
         set_value(calculate_value(t));
+        // played again, paused or reset by a handler, so this tick is not the animation's anymore
+        if (tick_id != id)
+            return false;
         if (t < duration) return true;
 
         tick_id = 0;
         set_state(AnimationState.FINISHED);
-        done();
+        if (tick_id == 0 && _state == AnimationState.FINISHED) done();
         return false;
     }
 

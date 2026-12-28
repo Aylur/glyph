@@ -204,6 +204,7 @@ public class Glyph.Terminal : Object {
         device.open();
         active = true;
         this.fullscreen = fullscreen;
+        device.set_restore(restore_sequence());
         write((fullscreen ? "\x1b[?1049h" + ENABLE_MOUSE : "") + "\x1b[?25l" + ENABLE_INPUT);
         if (enabled_graphemes) write("\x1b[?2027h");
 
@@ -211,10 +212,28 @@ public class Glyph.Terminal : Object {
             write(QUERIES);
             detection_source = Timeout.add(DETECTION_TIMEOUT_MS, () => {
                 detection_source = 0;
-                detected = true;
+                finish_detection();
                 return Source.REMOVE;
             });
         }
+    }
+
+    private void finish_detection() {
+        if (detection_source > 0) Source.remove(detection_source);
+        detection_source = 0;
+        probing = false;
+        parser.expect_cursor_position = false;
+        detected = true;
+    }
+
+    // what puts the terminal back the way `enter()` found it
+    private string restore_sequence() {
+        return (
+            (enabled_graphemes ? "\x1b[?2027l" : "") +
+            DISABLE_INPUT +
+            "\x1b[0m\x1b[?25h" +
+            (fullscreen ? "\x1b[?1049l" : "")
+        );
     }
 
     /**
@@ -231,8 +250,7 @@ public class Glyph.Terminal : Object {
         parser.expect_cursor_position = false;
         parser.reset();
 
-        if (enabled_graphemes) write("\x1b[?2027l");
-        write(DISABLE_INPUT + "\x1b[0m\x1b[?25h" + (fullscreen ? "\x1b[?1049l" : ""));
+        write(restore_sequence());
         device.close();
         active = false;
     }
@@ -388,6 +406,7 @@ public class Glyph.Terminal : Object {
                     if (reply.value == 2 && active) {
                         write("\x1b[?2027h");
                         enabled_graphemes = true;
+                        device.set_restore(restore_sequence());
                     }
                     grapheme_clusters = grapheme_clusters || supported;
                 }
@@ -424,11 +443,7 @@ public class Glyph.Terminal : Object {
                     write(GRAPHEME_PROBE);
                     break;
                 }
-                if (detection_source > 0) Source.remove(detection_source);
-                detection_source = 0;
-                probing = false;
-                parser.expect_cursor_position = false;
-                detected = true;
+                finish_detection();
                 break;
         }
     }
@@ -519,4 +534,10 @@ internal abstract class Glyph.Device {
     public abstract void open() throws TerminalError;
     public abstract void close();
     public abstract void write(string data);
+
+    /**
+     * Called while open with the sequence that restores the terminal, for a
+     * device that has to do so when the process ends without leaving.
+     */
+    public virtual void set_restore(string sequence) {}
 }

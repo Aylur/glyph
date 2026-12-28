@@ -54,10 +54,13 @@ public class Glyph.Application : GLib.Application {
         return open;
     }
 
-    // called before `root` enters the terminal
-    internal void presenting(Root root) {
+    // called before `root` enters the terminal, returns the root that made room for it
+    internal Root? presenting(Root root) {
         var top = get_active_root();
-        if (top != null && top != root) top.suspend();
+        if (top == null || top == root || !top.is_presented()) return null;
+
+        top.suspend();
+        return top;
     }
 
     // called once `root` is on screen
