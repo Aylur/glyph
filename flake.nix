@@ -65,7 +65,7 @@
 
         postInstall = ''
           cat ${urlmap} > urlmap.js
-          ${docgen}/bin/gi-docgen generate --config ${docgenConfig} src/${girName}.gir
+          ${docgen}/bin/gi-docgen generate --config ${docgenConfig} glyph/${girName}.gir
           mkdir -p $out/share/doc/glyph
           mv ${girName}/* $out/share/doc/glyph
         '';

@@ -25,5 +25,4 @@ libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
 girpy = files('gir.py')
 
-subdir('src')
-subdir('tests')
+subdir('glyph')
