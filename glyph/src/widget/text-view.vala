@@ -152,7 +152,7 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         notify_property("selection-bound");
         queue_resize();
         if (!scroll) return;
-        for (var widget = (Widget?)parent; widget != null; widget = widget.parent)
+        for (var widget = parent; widget != null; widget = widget.parent)
             (widget as Viewport)?.scroll_to_cursor(this);
     }
 

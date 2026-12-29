@@ -20,7 +20,7 @@ public class Glyph.Inline : Root {
             if (_static == value) return;
 
             var keep_alive = value;
-            keep_alive?.parent?.remove_child(keep_alive);
+            (keep_alive?.parent as Container)?.remove_child(keep_alive);
             if (_static != null) _static.parent = null;
             _static = keep_alive;
             if (keep_alive != null) {

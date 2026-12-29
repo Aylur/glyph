@@ -100,7 +100,12 @@ public class Glyph.Text : Widget {
         }
 
         uint index = 0;
-        if (after != null) spans.find(after, out index);
+        if (after != null) {
+            index = spans.length - 1;
+            // looking it up would make appending many spans slow
+            if (spans[index] != after)
+                spans.find(after, out index);
+        }
         spans.insert(after == null ? 0 : (int)index + 1, keep_alive);
         keep_alive.set_parent(this);
         invalidate();
@@ -112,7 +117,12 @@ public class Glyph.Text : Widget {
         // the array may hold the only reference, so the span is detached first
         span.notify.disconnect(on_span_changed);
         span.set_parent(null);
-        spans.remove(span);
+        // looking it up would make removing many spans slow
+        if (spans[spans.length - 1] == span) {
+            spans.remove_index(spans.length - 1);
+        } else {
+            spans.remove(span);
+        }
         invalidate();
     }
 

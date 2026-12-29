@@ -20,7 +20,7 @@ public enum Glyph.Align {
 }
 
 public class Glyph.Widget : Object, EventTarget {
-    private unowned Container? _parent;
+    private unowned Widget? _parent;
     // set on the top of the tree while `Terminal.print()` draws a widget in it
     private unowned Terminal? printing;
 
@@ -127,12 +127,13 @@ public class Glyph.Widget : Object, EventTarget {
     public int height { get; private set; }
 
     /**
-     * Meant to be set by [class@Container] implementations, which store the
-     * child themselves. Setting it does not add or remove the widget from a
-     * container's children.
+     * Meant to be set by the implementation of the parent, which stores the
+     * child itself. Setting it does not add or remove the widget from a
+     * container's children. Children of a widget that is not a [class@Container]
+     * are private to it: they are neither picked nor reached by moving the focus.
      */
     [CCode (notify=false)]
-    public Container? parent {
+    public Widget? parent {
         get { return _parent; }
         set {
             if (_parent == value) return;
@@ -170,8 +171,8 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     internal bool is_ancestor_of(Widget widget) {
-        for (var parent = widget.parent; parent != null; parent = ((Widget)parent).parent) {
-            if ((Widget)parent == this) return true;
+        for (var parent = widget.parent; parent != null; parent = parent.parent) {
+            if (parent == this) return true;
         }
         return false;
     }
@@ -212,8 +213,7 @@ public class Glyph.Widget : Object, EventTarget {
         if (root == null) return false;
 
         // scrolled out of view
-        for (var parent = this.parent; parent != null; parent = ((Widget)parent).parent) {
-            var container = (Widget)parent;
+        for (var container = parent; container != null; container = container.parent) {
             translate_coordinates(container, cursor_x, cursor_y, out x, out y);
             int inner_x, inner_y, inner_width, inner_height;
             container.content_box(out inner_x, out inner_y, out inner_width, out inner_height);
@@ -398,7 +398,7 @@ public class Glyph.Widget : Object, EventTarget {
     protected virtual void snapshot(Canvas canvas) {}
 
     protected void snapshot_child(Widget child, Canvas canvas) {
-        if ((Widget?)child._parent != this) {
+        if (child._parent != this) {
             critical("snapshot_child called on a widget that is not a child");
             return;
         }
@@ -464,9 +464,8 @@ public class Glyph.Widget : Object, EventTarget {
     private void origin(out int origin_x, out int origin_y) {
         origin_x = 0;
         origin_y = 0;
-        for (unowned Widget widget = this; widget._parent != null; widget =
-            (Widget)widget._parent) {
-            var parent = (Widget)widget._parent;
+        for (unowned Widget widget = this; widget._parent != null; widget = widget._parent) {
+            unowned var parent = widget._parent;
             int content_x, content_y, content_width, content_height;
             parent.content_box(out content_x, out content_y, out content_width, out content_height);
             origin_x += widget.x + content_x;
@@ -490,9 +489,9 @@ public class Glyph.Widget : Object, EventTarget {
         target_y = y;
 
         unowned Widget root = this;
-        while (root._parent != null) root = (Widget)root._parent;
+        while (root._parent != null) root = root._parent;
         unowned Widget target_root = target;
-        while (target_root._parent != null) target_root = (Widget)target_root._parent;
+        while (target_root._parent != null) target_root = target_root._parent;
         if (root != target_root) return false;
 
         int from_x, from_y, to_x, to_y;
@@ -519,7 +518,7 @@ public class Glyph.Widget : Object, EventTarget {
 
     private unowned Widget get_top() {
         unowned Widget widget = this;
-        while (widget._parent != null) widget = (Widget)widget._parent;
+        while (widget._parent != null) widget = widget._parent;
         return widget;
     }
 

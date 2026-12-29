@@ -4,8 +4,7 @@ project(
   'c',
   version: run_command(
     'sed',
-    '-n',
-    '''s/^  "version": "\(.*\)",$/\1/p''',
+    '-n', '''s/^  "version": "\(.*\)",$/\1/p''',
     meson.project_source_root() / 'package.json',
     check: true,
   ).stdout().strip(),
@@ -26,3 +25,7 @@ datadir = prefix / get_option('datadir')
 girpy = files('gir.py')
 
 subdir('glyph')
+
+if get_option('code')
+  subdir('glyph-code')
+endif

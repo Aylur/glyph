@@ -31,9 +31,14 @@ deps = pkgconfig_deps + [
 
 sources = [config] + files(
   'src/animation/animation.vala',
-  'src/application.vala',
   'src/animation/bezier.vala',
   'src/animation/timed.vala',
+  'src/application.vala',
+  'src/border.vala',
+  'src/buffer.vala',
+  'src/canvas.vala',
+  'src/color.vala',
+  'src/edges.vala',
   'src/event/click.vala',
   'src/event/controller.vala',
   'src/event/dispatch.vala',
@@ -51,11 +56,7 @@ sources = [config] + files(
   'src/layout/grid-layout.vala',
   'src/layout/layout-manager.vala',
   'src/layout/overlay-layout.vala',
-  'src/text/editor.vala',
-  'src/text/layout.vala',
-  'src/text/span.vala',
-  'src/text/unibreak.vala',
-  'src/text/width.vala',
+  'src/style.vala',
   'src/terminal/clock.vala',
   'src/terminal/event.vala',
   'src/terminal/graphics.vala',
@@ -63,6 +64,12 @@ sources = [config] + files(
   'src/terminal/parser.vala',
   'src/terminal/terminal.vala',
   'src/terminal/tty.vala',
+  'src/text/editor.vala',
+  'src/text/layout.vala',
+  'src/text/span.vala',
+  'src/text/unibreak.vala',
+  'src/text/width.vala',
+  'src/texture.vala',
   'src/view/filter.vala',
   'src/view/list-item.vala',
   'src/view/list-view.vala',
@@ -95,13 +102,6 @@ sources = [config] + files(
   'src/widget/viewport.vala',
   'src/widget/widget.vala',
   'src/widget/window.vala',
-  'src/border.vala',
-  'src/buffer.vala',
-  'src/canvas.vala',
-  'src/color.vala',
-  'src/edges.vala',
-  'src/style.vala',
-  'src/texture.vala',
 )
 
 lib = library(
@@ -114,6 +114,11 @@ lib = library(
   version: version,
   install: true,
   install_dir: [true, true, true],
+)
+
+glyph_dep = declare_dependency(
+  link_with: lib,
+  include_directories: include_directories('.'),
 )
 
 gir_tgt = custom_target(

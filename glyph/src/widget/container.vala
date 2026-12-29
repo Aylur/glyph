@@ -33,7 +33,7 @@ public class Glyph.Container : Widget {
         if (child.parent == this) {
             children.remove(child);
         } else {
-            child.parent?.remove_child(child);
+            (child.parent as Container)?.remove_child(child);
         }
 
         uint index = children.length;
@@ -57,7 +57,7 @@ public class Glyph.Container : Widget {
 
         // the old parent may hold the only reference
         var keep_alive = child;
-        keep_alive?.parent?.remove_child(keep_alive);
+        (keep_alive?.parent as Container)?.remove_child(keep_alive);
         if (first_child != null) {
             first_child.parent = null;
             children.remove_index(0);

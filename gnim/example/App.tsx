@@ -1,6 +1,7 @@
 import Gio from "gi://Gio?version=2.0"
 import GLib from "gi://GLib?version=2.0"
 import Glyph from "gi://Glyph?version=0.1"
+import GlyphCode from "gi://GlyphCode?version=0.1"
 import GObject from "gi://GObject?version=2.0"
 import { createListItemFactory } from "glyph/gnim"
 import {
@@ -110,6 +111,67 @@ function TextViewExample() {
         />
       </Glyph.Clamp>
     </Glyph.Clamp>
+  )
+}
+
+function fetchLanguage(
+  url: string,
+  revision: string,
+  cancellable: Gio.Cancellable,
+) {
+  return new Promise<GlyphCode.Language>((resolve, reject) => {
+    GlyphCode.Language.fetch(
+      url,
+      revision,
+      null,
+      null,
+      cancellable,
+      (_, result) => {
+        try {
+          resolve(GlyphCode.Language.fetch_finish(result))
+        } catch (error) {
+          reject(error)
+        }
+      },
+    )
+  })
+}
+
+function CodeExample() {
+  const [language, setLanguage] = createState<GlyphCode.Language | null>(null)
+  const [status, setStatus] = createState("fetching the grammar")
+  const cancellable = new Gio.Cancellable()
+
+  fetchLanguage(
+    "https://github.com/tree-sitter/tree-sitter-javascript",
+    "58404d8cf191d69f2674a8fd507bd5776f46cb11",
+    cancellable,
+  )
+    .then((language) => {
+      setLanguage(language)
+      setStatus("")
+    })
+    .catch((error) => setStatus(error.message))
+
+  onCleanup(() => cancellable.cancel())
+
+  const snippet = [
+    "// greets everyone on the list",
+    "function greet(names) {",
+    "  for (const name of names) {",
+    "    console.log(`hello ${name}!`)",
+    "  }",
+    "  return names.length > 0",
+    "}",
+  ]
+
+  return (
+    <Glyph.Box hexpand spacing={2}>
+      <GlyphCode.Code language={language} content={snippet.join("\n")} />
+      <Glyph.Text wrap hexpand style={new Glyph.Style({ fg: gray })}>
+        {status}
+      </Glyph.Text>
+    </Glyph.Box>
   )
 }
 
@@ -526,6 +588,9 @@ export default function App(app: Glyph.Application) {
               </Row>
               <Row name="TextView">
                 <TextViewExample />
+              </Row>
+              <Row name="Code">
+                <CodeExample />
               </Row>
               <Row name="ListView">
                 <ListViewExample />

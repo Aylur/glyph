@@ -11,7 +11,7 @@
 
     version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
     ver = builtins.splitVersion version;
-    girName = "Glyph-${builtins.elemAt ver 0}.${builtins.elemAt ver 1}";
+    apiVersion = "${builtins.elemAt ver 0}.${builtins.elemAt ver 1}";
 
     nativeBuildInputs = pkgs:
       with pkgs; [
@@ -30,10 +30,9 @@
         patches = [./nix/gi-docgen.patch];
       };
 
-      docgenConfig = (pkgs.formats.toml {}).generate "glyph" {
+      docgenConfig = description: (pkgs.formats.toml {}).generate "glyph" {
         library = {
-          inherit version;
-          description = "A TUI toolkit for the GObject ecosystem";
+          inherit version description;
           authors = "Aylur";
           license = "LGPL-2.1-or-later";
           dependencies = ["GObject-2.0"];
@@ -60,14 +59,21 @@
         src = ./.;
         outputs = ["out" "dev" "doc"];
         nativeBuildInputs = nativeBuildInputs pkgs;
-        buildInputs = [pkgs.libunibreak];
+        buildInputs = [pkgs.libunibreak pkgs.tree-sitter];
         propagatedBuildInputs = [pkgs.glib];
 
         postInstall = ''
           cat ${urlmap} > urlmap.js
-          ${docgen}/bin/gi-docgen generate --config ${docgenConfig} glyph/${girName}.gir
-          mkdir -p $out/share/doc/glyph
-          mv ${girName}/* $out/share/doc/glyph
+          mkdir -p $out/share/doc
+          ${docgen}/bin/gi-docgen generate \
+            --config ${docgenConfig "A TUI toolkit for the GObject ecosystem"} \
+            glyph/Glyph-${apiVersion}.gir
+          mv Glyph-${apiVersion} $out/share/doc/glyph
+          ${docgen}/bin/gi-docgen generate \
+            --config ${docgenConfig "Highlighted code for Glyph"} \
+            --add-include-path glyph \
+            glyph-code/GlyphCode-${apiVersion}.gir
+          mv GlyphCode-${apiVersion} $out/share/doc/glyph-code
         '';
 
         meta.license = pkgs.lib.licenses.lgpl21Plus;
@@ -83,9 +89,16 @@
           ++ (with pkgs; [
             glib
             libunibreak
+            tree-sitter
             gjs
             (python3.withPackages (ps: [ps.pygobject3]))
           ]);
+
+        GLYPH_TEST_GRAMMARS = pkgs.linkFarm "grammars" (with pkgs.tree-sitter-grammars; {
+          python = tree-sitter-python;
+          javascript = tree-sitter-javascript;
+          python-source = tree-sitter-python.src;
+        });
       };
     });
   };

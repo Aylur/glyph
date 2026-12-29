@@ -1,8 +1,8 @@
+import argparse
 import html
 import os
 import re
 import subprocess
-import sys
 import xml.etree.ElementTree as ET
 
 NAMESPACES = {
@@ -43,7 +43,7 @@ def fix_properties(root: ET.Element):
                 prop.set("getter", name)
 
 
-def fix_gir(gir: str, out: str):
+def fix_gir(gir: str, out: str, header: str):
     for prefix, uri in NAMESPACES.items():
         ET.register_namespace(prefix, uri)
 
@@ -56,31 +56,39 @@ def fix_gir(gir: str, out: str):
             doc.text = ulink_to_markdown(text)
 
     if (include := root.find("c:include", NAMESPACES)) is not None:
-        include.set("name", "glyph.h")
+        include.set("name", header)
 
     fix_properties(root)
     tree.write(out, encoding="utf-8", xml_declaration=True)
 
 
-out, sources = sys.argv[1], sys.argv[2:]
-gir = os.path.basename(out)
+parser = argparse.ArgumentParser()
+parser.add_argument("--package", default="glyph")
+parser.add_argument("--pkg", action="append", default=[])
+parser.add_argument("--vapidir", action="append", default=[])
+parser.add_argument("out")
+parser.add_argument("sources", nargs="+")
+args = parser.parse_args()
+gir = os.path.basename(args.out)
 
 subprocess.run(
     [
         "valadoc",
         "--force",
         "-o",
-        "docs",
+        f"docs-{args.package}",
         "--package-name",
-        "glyph",
+        args.package,
         "--gir",
         gir,
         "--pkg=glib-2.0",
         "--pkg=gobject-2.0",
         "--pkg=gio-2.0",
         "--pkg=posix",
-        *sources,
+        *(f"--pkg={pkg}" for pkg in args.pkg),
+        *(f"--vapidir={path}" for path in args.vapidir),
+        *args.sources,
     ],
     check=True,
 )
-fix_gir(gir, out)
+fix_gir(gir, args.out, f"{args.package}.h")

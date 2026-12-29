@@ -93,3 +93,12 @@ await app.runAsync()
 ```
 
 [gnim/example](./gnim/example) shows most available widgets.
+
+## TODO
+
+- [ ] Right-to-left text and layouts
+- [ ] `GridView`
+- [ ] `ColumnView`
+- [ ] `TreeView`
+- [ ] `Style.parse()`, `Color.parse()` and `Style.to_string()`, with a format like
+      `bold underline:curly fg:blue bg:#1e1e2e`
