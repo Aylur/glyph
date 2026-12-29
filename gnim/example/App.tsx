@@ -86,6 +86,40 @@ function InputExample() {
   )
 }
 
+function StyleExample() {
+  const initial = "bold underline:curly fg:gradient(0, blue, #ff388b)"
+  const [focused, setFocused] = createState(false)
+  const [style, setStyle] = createState(Glyph.Style.parse(initial))
+  const [status, setStatus] = createState("edit the style")
+
+  function onEdit(text: string) {
+    try {
+      const style = Glyph.Style.parse(text)
+      setStyle(style)
+      setStatus(style.to_string() || "no style")
+    } catch (error) {
+      setStatus((error as Error).message)
+    }
+  }
+
+  return (
+    <Glyph.Box hexpand orientation={Glyph.Orientation.VERTICAL}>
+      <Glyph.Input
+        text={initial}
+        border={border(focused)}
+        onNotifyHasFocus={(self) => setFocused(self.hasFocus)}
+        onNotifyText={(self) => onEdit(self.text)}
+      />
+      <Glyph.Text halign={Glyph.Align.START} style={style}>
+        the quick brown fox jumps over the lazy dog
+      </Glyph.Text>
+      <Glyph.Text wrap style={Glyph.Style.parse("fg:bright-black")}>
+        {status}
+      </Glyph.Text>
+    </Glyph.Box>
+  )
+}
+
 const pinkToGreen = Glyph.GradientColor.new(
   [
     Glyph.RgbColor.hex(0xff388b),
@@ -380,23 +414,39 @@ function TableExample() {
 }
 
 function MeterExample() {
-  const from = Glyph.RgbColor.hex(0x40a02b)
-  const to = Glyph.RgbColor.hex(0xd20f39)
-  const value = 0.66
+  const c1 = Glyph.RgbColor.hex(0x40a02b)
+  const c2 = Glyph.RgbColor.hex(0xd20f39)
+
+  const [value, setValue] = createState(0)
+  const label = computed(() => `${Math.round(value() * 100)}%`)
+
+  const timeout = setInterval(() => setValue((v) => (v + 0.01) % 1), 100)
+  onCleanup(() => clearInterval(timeout))
 
   return (
-    <Glyph.Meter value={value} widthRequest={40}>
-      <Glyph.Track grapheme="🬋" style={new Glyph.Style({ fg: gray })}>
-        <Glyph.Fill
-          onStyleCell={(_, cell, length) =>
-            new Glyph.Style({ fg: from.mix(to, cell / (length - 1)) })
-          }
-        />
-        <Glyph.Text
-          halign={Glyph.Align.CENTER}
-        >{`${Math.round(value * 100)}%`}</Glyph.Text>
-      </Glyph.Track>
-    </Glyph.Meter>
+    <Glyph.Box orientation={Glyph.Orientation.VERTICAL}>
+      <Glyph.Meter value={value} widthRequest={40}>
+        <Glyph.Track style={new Glyph.Style({ bg: gray })}>
+          <Glyph.Fill
+            onStyleCell={(_, cell, length) =>
+              new Glyph.Style({ fg: c1.mix(c2, cell / (length - 1)) })
+            }
+          />
+          <Glyph.Text halign={Glyph.Align.CENTER}>{label}</Glyph.Text>
+        </Glyph.Track>
+      </Glyph.Meter>
+      <Glyph.Meter value={value} widthRequest={40}>
+        <Glyph.Track grapheme="─" style={new Glyph.Style({ fg: gray })}>
+          <Glyph.Fill
+            grapheme="🬋"
+            onStyleCell={(_, cell, length) =>
+              new Glyph.Style({ fg: c2.mix(c1, cell / (length - 1)) })
+            }
+          />
+          <Glyph.Text halign={Glyph.Align.CENTER}>{label}</Glyph.Text>
+        </Glyph.Track>
+      </Glyph.Meter>
+    </Glyph.Box>
   )
 }
 
@@ -582,6 +632,9 @@ export default function App(app: Glyph.Application) {
             >
               <Row name="Text">
                 <TextExample />
+              </Row>
+              <Row name="Style">
+                <StyleExample />
               </Row>
               <Row name="Input">
                 <InputExample />

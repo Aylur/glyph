@@ -100,5 +100,3 @@ await app.runAsync()
 - [ ] `GridView`
 - [ ] `ColumnView`
 - [ ] `TreeView`
-- [ ] `Style.parse()`, `Color.parse()` and `Style.to_string()`, with a format like
-      `bold underline:curly fg:blue bg:#1e1e2e`

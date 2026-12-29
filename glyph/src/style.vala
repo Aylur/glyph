@@ -22,6 +22,13 @@ public enum Glyph.Underline {
     DASHED,
 }
 
+public errordomain Glyph.StyleError {
+    /**
+     * The text is not a style.
+     */
+    PARSE,
+}
+
 /**
  * Colors and attributes of a cell. Immutable; null where a style is accepted
  * means the terminal's default colors without attributes.
@@ -51,6 +58,103 @@ public class Glyph.Style : Object {
             underline: underline,
             underline_color: underline_color
         );
+    }
+
+    /**
+     * The style written in `text`, such as `bold underline:curly fg:blue bg:#1e1e2e`:
+     * words separated by spaces, in any order. Where two set the same thing the last
+     * one wins.
+     *
+     * Attributes are `bold`, `dim`, `italic`, `blink`, `reverse` and `strikethrough`.
+     * `underline` is a single underline, and `underline:` takes the name of any
+     * [enum@Underline].
+     *
+     * `fg:`, `bg:` and `underline-color:` take a color, which is `#rrggbb`, `#rgb`, the
+     * name of an [enum@AnsiColor] such as `bright-black`, or an index of the terminal's
+     * palette from `0` to `255`. A [class@GradientColor] is its angle followed by its
+     * colors, such as `gradient(45, blue, #ff8800)`.
+     */
+    public static Style parse(string text) throws StyleError {
+        Color? fg = null;
+        Color? bg = null;
+        Color? underline_color = null;
+        Attributes attributes = NONE;
+        Underline underline = NONE;
+
+        foreach (var word in Color.split(text, ' ')) {
+            if (word == "") continue;
+            var parts = word.split(":", 2);
+            if (parts.length == 1) {
+                if (word == "underline") {
+                    underline = SINGLE;
+                    continue;
+                }
+                unowned var attribute = attributes_class().get_value_by_nick(word);
+                // some versions of GLib ignore the case
+                if (attribute?.value_nick != word || attribute.value == 0)
+                    throw new StyleError.PARSE("\"%s\" is not an attribute", word);
+                attributes |= (Attributes)attribute.value;
+                continue;
+            }
+            switch (parts[0]) {
+                case "fg":
+                    fg = Color.parse(parts[1]);
+                    break;
+                case "bg":
+                    bg = Color.parse(parts[1]);
+                    break;
+                case "underline-color":
+                    underline_color = Color.parse(parts[1]);
+                    break;
+                case "underline":
+                    unowned var kind = underline_class().get_value_by_nick(parts[1]);
+                    if (kind?.value_nick != parts[1])
+                        throw new StyleError.PARSE("\"%s\" is not an underline", parts[1]);
+                    underline = (Underline)kind.value;
+                    break;
+                default:
+                    throw new StyleError.PARSE("\"%s\" is not part of a style", word);
+            }
+        }
+        return new Style(fg, bg, attributes, underline, underline_color);
+    }
+
+    /**
+     * The style in the form [func@Style.parse] reads.
+     */
+    public string to_string() {
+        var sb = new StringBuilder();
+        foreach (unowned var attribute in attributes_class().values) {
+            if (attribute.value != 0 && (Attributes)attribute.value in attributes)
+                add_word(sb, attribute.value_nick);
+        }
+        if (underline == SINGLE) {
+            add_word(sb, "underline");
+        } else if (underline != NONE) {
+            add_word(sb, "underline:" + underline_class().get_value(underline).value_nick);
+        }
+        add_color(sb, "underline-color:", underline_color);
+        add_color(sb, "fg:", fg);
+        add_color(sb, "bg:", bg);
+        return sb.str;
+    }
+
+    private static void add_word(StringBuilder sb, string word) {
+        if (sb.len > 0) sb.append_c(' ');
+        sb.append(word);
+    }
+
+    private static void add_color(StringBuilder sb, string key, Color? color) {
+        var text = color?.serialize();
+        if (text != null) add_word(sb, key + text);
+    }
+
+    private static FlagsClass attributes_class() {
+        return (FlagsClass)typeof(Attributes).class_ref();
+    }
+
+    private static EnumClass underline_class() {
+        return (EnumClass)typeof(Underline).class_ref();
     }
 
     internal static bool same(Style? a, Style? b) {

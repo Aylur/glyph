@@ -42,6 +42,72 @@ public abstract class Glyph.Color : Object {
         return null;
     }
 
+    // null for colors that cannot be written as text
+    [GIR (visible=false)]
+    internal virtual string? serialize() {
+        return null;
+    }
+
+    internal static Color parse(string text) throws StyleError {
+        if (text.has_prefix("#")) return parse_hex(text);
+        if (text.has_prefix("gradient(") && text.has_suffix(")"))
+            return parse_gradient(text.slice("gradient(".length, -1));
+        if (Regex.match_simple("^[0-9]{1,3}$", text) && int.parse(text) <= 255)
+            return new PaletteColor((uint8)int.parse(text));
+
+        unowned var name = ansi_class().get_value_by_nick(text);
+        // some versions of GLib ignore the case
+        if (name?.value_nick != text)
+            throw new StyleError.PARSE("\"%s\" is not a color", text);
+        return new PaletteColor((uint8)name.value);
+    }
+
+    private static Color parse_hex(string text) throws StyleError {
+        if (!Regex.match_simple("^#([0-9a-fA-F]{3}){1,2}$", text))
+            throw new StyleError.PARSE("\"%s\" is not a color", text);
+        var hex = (uint)uint64.parse(text.substring(1), 16);
+        if (text.length == 7) return new RgbColor.hex(hex);
+        return new RgbColor(
+            (uint8)((hex >> 8) * 0x11),
+            (uint8)((hex >> 4 & 0xf) * 0x11),
+            (uint8)((hex & 0xf) * 0x11)
+        );
+    }
+
+    private static Color parse_gradient(string text) throws StyleError {
+        var parts = split(text, ',');
+        double angle;
+        var valid = double.try_parse(parts[0], out angle) && angle.is_finite();
+        // an empty string is parsed as 0
+        if (!valid || parts[0] == "")
+            throw new StyleError.PARSE("\"%s\" is not the angle of a gradient", parts[0]);
+        Color[] colors = {};
+        foreach (var part in parts[1:]) colors += parse(part);
+        return new GradientColor(colors, angle);
+    }
+
+    internal static EnumClass ansi_class() {
+        return (EnumClass)typeof(AnsiColor).class_ref();
+    }
+
+    // the parts of `text` without the space around them, leaving what is in parentheses
+    // together; a space as the `separator` stands for any whitespace
+    internal static string[] split(string text, char separator) {
+        string[] parts = {};
+        var start = 0;
+        var depth = 0;
+        for (int i = 0; i < text.length; i++) {
+            var c = text[i];
+            if (c == '(') depth++;
+            if (c == ')') depth--;
+            if (depth > 0 || (c != separator && !(separator == ' ' && c.isspace()))) continue;
+            parts += text.slice(start, i).strip();
+            start = i + 1;
+        }
+        parts += text.substring(start).strip();
+        return parts;
+    }
+
     // xterm's default colors for the first 16 palette slots, used to pick the nearest
     // one since the actual colors depend on the user's theme
     private const uint32[] ANSI_RGB = {
@@ -224,6 +290,10 @@ public class Glyph.RgbColor : Color {
         return rgb != null && rgb.red == red && rgb.green == green && rgb.blue == blue;
     }
 
+    internal override string? serialize() {
+        return "#%02x%02x%02x".printf(red, green, blue);
+    }
+
     internal override RgbColor? to_rgb(Terminal? terminal) {
         return this;
     }
@@ -260,6 +330,11 @@ public class Glyph.PaletteColor : Color {
     internal override bool equal(Color other) {
         var palette = other as PaletteColor;
         return palette != null && palette.index == index;
+    }
+
+    internal override string? serialize() {
+        unowned var name = ansi_class().get_value(index);
+        return name != null ? name.value_nick : index.to_string();
     }
 
     internal override RgbColor? to_rgb(Terminal? terminal) {
@@ -333,6 +408,19 @@ public class Glyph.GradientColor : Color {
 
     private static Color? plain(Color color, Terminal? terminal) {
         return (color is GradientColor) ? color.to_rgb(terminal) : color;
+    }
+
+    internal override string? serialize() {
+        var sb = new StringBuilder("gradient(");
+        sb.append(angle.to_string());
+        foreach (var color in colors) {
+            var text = color.serialize();
+            if (text == null) return null;
+            sb.append(", ");
+            sb.append(text);
+        }
+        sb.append_c(')');
+        return sb.str;
     }
 
     internal override RgbColor? to_rgb(Terminal? terminal) {

@@ -53,6 +53,71 @@ void add_styling_tests() {
         assert_cmpstr(Glyph.Style.sgr(curly, terminal_with(NO_COLOR)), EQ, "\x1b[0;4:3;39;49m");
     });
 
+    Test.add_func("/styling/parse", () => {
+        string[,] cases = {
+            { "", "" },
+            {
+                "bg:#1e1e2e fg:blue  underline:curly\n\tbold",
+                "bold underline:curly fg:blue bg:#1e1e2e",
+            },
+            {
+                "strikethrough reverse blink italic dim underline",
+                "dim italic blink reverse strikethrough underline",
+            },
+            { "underline-color:#F80 fg:15 bg:16", "underline-color:#ff8800 fg:bright-white bg:16" },
+            { "underline fg:red fg:0 underline:none", "fg:black" },
+            { "bg:gradient( -22.5,blue , #fff) dim", "dim bg:gradient(-22.5, blue, #ffffff)" },
+            {
+                "fg:gradient(0, gradient(90, red, 200), 255)",
+                "fg:gradient(0, gradient(90, red, 200), 255)",
+            },
+        };
+        for (int i = 0; i < cases.length[0]; i++) {
+            try {
+                var style = Glyph.Style.parse(cases[i, 0]);
+                assert_cmpstr(style.to_string(), EQ, cases[i, 1]);
+                assert_true(Glyph.Style.same(Glyph.Style.parse(cases[i, 1]), style));
+            } catch (Error error) {
+                Test.message("%s: %s", cases[i, 0], error.message);
+                Test.fail();
+            }
+        }
+    });
+
+    Test.add_func("/styling/parse-errors", () => {
+        string[] cases = {
+            "bolt",
+            "none",
+            "Bold",
+            "color:red",
+            "underline:wavy",
+            "underline:Curly",
+            "fg:",
+            "fg: red",
+            "fg:purple",
+            "fg:Bright_Red",
+            "fg:256",
+            "fg:-1",
+            "fg:#12345",
+            "fg:#12345g",
+            "fg:gradient(red, blue)",
+            "fg:gradient(nan, blue)",
+            "fg:gradient(45, blue,)",
+            "fg:gradient(45, blue",
+            "fg:gradient(45, blue))",
+            "fg:gradient()",
+        };
+        foreach (var text in cases) {
+            try {
+                Glyph.Style.parse(text);
+                Test.message("\"%s\" is accepted", text);
+                Test.fail();
+            } catch (Glyph.StyleError error) {
+                assert_true(error is Glyph.StyleError.PARSE);
+            }
+        }
+    });
+
     Test.add_func("/styling/border-over-content", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 1);
         var blue = new Glyph.PaletteColor(4);
