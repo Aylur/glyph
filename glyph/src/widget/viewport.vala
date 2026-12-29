@@ -119,34 +119,30 @@ public class Glyph.Viewport : Container, Scrollable {
 
     private bool on_key(KeyEvent event) {
         var modifiers = event.modifiers & ~(Modifiers.CAPS_LOCK | Modifiers.NUM_LOCK);
-        if (modifiers != Modifiers.NONE) return false;
+        if (modifiers != NONE) return false;
 
         // also when the cursor cannot move any further, which should not scroll it away
-        var arrow =
-            event.key == Key.UP ||
-            event.key == Key.DOWN ||
-            event.key == Key.LEFT ||
-            event.key == Key.RIGHT;
+        var arrow = event.key == UP || event.key == DOWN || event.key == LEFT || event.key == RIGHT;
         if (arrow && get_root()?.focus_widget is Editable) return false;
 
         // a row of the last page stays to keep one's place
         var page = int.max(1, view_height - 1);
         switch (event.key) {
-            case Key.UP:
+            case UP:
                 return scroll_by(0, -1);
-            case Key.DOWN:
+            case DOWN:
                 return scroll_by(0, 1);
-            case Key.LEFT:
+            case LEFT:
                 return scroll_by(-1, 0);
-            case Key.RIGHT:
+            case RIGHT:
                 return scroll_by(1, 0);
-            case Key.PAGE_UP:
+            case PAGE_UP:
                 return scroll_by(0, -page);
-            case Key.PAGE_DOWN:
+            case PAGE_DOWN:
                 return scroll_by(0, page);
-            case Key.HOME:
+            case HOME:
                 return scroll_by(0, -max_scroll_y);
-            case Key.END:
+            case END:
                 return scroll_by(0, max_scroll_y);
             default:
                 return false;
@@ -158,7 +154,7 @@ public class Glyph.Viewport : Container, Scrollable {
         if (!hscroll) return width;
 
         int minimum, natural;
-        child.measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+        child.measure(HORIZONTAL, -1, out minimum, out natural);
         return int.max(width, natural);
     }
 
@@ -171,7 +167,7 @@ public class Glyph.Viewport : Container, Scrollable {
         minimum = natural = 0;
         if (child == null || !child.visible) return;
 
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         if (horizontal) {
             child.measure(orientation, vscroll ? -1 : for_size, out minimum, out natural);
         } else {
@@ -188,7 +184,7 @@ public class Glyph.Viewport : Container, Scrollable {
             content_width = child_width(width);
             if (vscroll) {
                 int minimum, natural;
-                child.measure(Orientation.VERTICAL, content_width, out minimum, out natural);
+                child.measure(VERTICAL, content_width, out minimum, out natural);
                 content_height = int.max(height, natural);
             }
         }

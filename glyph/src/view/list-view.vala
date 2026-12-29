@@ -209,7 +209,7 @@ public class Glyph.ListView : Container, Scrollable {
         add_controller(keys);
 
         var click = new ClickController();
-        click.button = MouseButton.LEFT;
+        click.button = LEFT;
         click.pressed.connect(on_click);
         add_controller(click);
 
@@ -374,7 +374,7 @@ public class Glyph.ListView : Container, Scrollable {
 
     private void measure_row(ListItem row) {
         int minimum = 0, natural = 0;
-        row.child?.measure(Orientation.VERTICAL, heights_width, out minimum, out natural);
+        row.child?.measure(VERTICAL, heights_width, out minimum, out natural);
         // without a height every row after it would be on screen as well
         natural = int.max(1, natural);
         row.height = natural;
@@ -638,8 +638,8 @@ public class Glyph.ListView : Container, Scrollable {
     private void move_cursor(uint position, Modifiers modifiers) {
         set_cursor(position);
         scroll_to(position);
-        if (Modifiers.CTRL in modifiers) return;
-        select_to(position, Modifiers.SHIFT in modifiers);
+        if (CTRL in modifiers) return;
+        select_to(position, SHIFT in modifiers);
     }
 
     private void select_to(uint position, bool extend) {
@@ -674,41 +674,37 @@ public class Glyph.ListView : Container, Scrollable {
         // the keys it does not use, such as the arrow keys at the end of its text
         if (get_root()?.focus_widget is Editable)
             return false;
-        if (count() == 0 || Modifiers.ALT in event.modifiers) return false;
+        if (count() == 0 || ALT in event.modifiers) return false;
 
         var last = count() - 1;
         switch (event.key) {
-            case Key.UP:
+            case UP:
                 move_cursor(cursor > 0 ? cursor - 1 : 0, event.modifiers);
                 return true;
-            case Key.DOWN:
+            case DOWN:
                 move_cursor(uint.min(cursor + 1, last), event.modifiers);
                 return true;
-            case Key.PAGE_UP:
+            case PAGE_UP:
                 move_cursor(cursor - uint.min(cursor, page()), event.modifiers);
                 return true;
-            case Key.PAGE_DOWN:
+            case PAGE_DOWN:
                 move_cursor(uint.min(cursor + page(), last), event.modifiers);
                 return true;
-            case Key.HOME:
+            case HOME:
                 move_cursor(0, event.modifiers);
                 return true;
-            case Key.END:
+            case END:
                 move_cursor(last, event.modifiers);
                 return true;
-            case Key.ENTER:
+            case ENTER:
                 activate(cursor);
                 return true;
-            case Key.CHARACTER:
+            case CHARACTER:
                 if (event.codepoint == ' ') {
                     toggle(cursor);
                     return true;
                 }
-                return (
-                    event.codepoint == 'a' &&
-                    Modifiers.CTRL in event.modifiers &&
-                    _model.select_all()
-                );
+                return (event.codepoint == 'a' && CTRL in event.modifiers && _model.select_all());
             default:
                 return false;
         }
@@ -736,10 +732,10 @@ public class Glyph.ListView : Container, Scrollable {
         set_cursor(position);
         // what is under the pointer does not move for a header
         reveal_item(position, false);
-        if (Modifiers.CTRL in event.modifiers) {
+        if (CTRL in event.modifiers) {
             toggle(position);
         } else {
-            select_to(position, Modifiers.SHIFT in event.modifiers);
+            select_to(position, SHIFT in event.modifiers);
             if (repeated) activate(position);
         }
         return true;
@@ -760,7 +756,7 @@ public class Glyph.ListView : Container, Scrollable {
             for (uint i = top; i < end; i++) realize(i);
         }
 
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             foreach (var row in rows) {
                 int row_minimum = 0, row_natural = 0;
                 row.child?.measure(orientation, -1, out row_minimum, out row_natural);

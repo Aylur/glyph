@@ -30,7 +30,7 @@ public class Glyph.Text : Widget {
     /**
      * How lines are aligned relative to each other.
      */
-    public Justification justify { get; set; default = Justification.LEFT; }
+    public Justification justify { get; set; default = LEFT; }
 
     /**
      * Whether lines wider than the widget continue on the next line. Lines break
@@ -44,7 +44,7 @@ public class Glyph.Text : Widget {
      * Where to cut lines wider than the widget, replacing the cut text with an
      * ellipsis. Also marks text cut off by [property@Text:lines].
      */
-    public EllipsizeMode ellipsize { get; set; default = EllipsizeMode.NONE; }
+    public EllipsizeMode ellipsize { get; set; default = NONE; }
 
     /**
      * The maximum number of lines to show, -1 for no limit.
@@ -178,11 +178,11 @@ public class Glyph.Text : Widget {
         out int natural
     ) {
         var layout = get_layout();
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             natural = layout.natural_width;
             if (wrap) {
                 minimum = layout.widest_cluster;
-            } else if (ellipsize != EllipsizeMode.NONE) {
+            } else if (ellipsize != NONE) {
                 minimum = int.min(natural, 1);
             } else {
                 minimum = 0;
@@ -242,7 +242,7 @@ public class Glyph.Text : Widget {
 
     // the width lines are justified within
     private int block_width(TextLine[] text_lines, int width) {
-        if (justify == Justification.FILL || justify == Justification.FILL_LAST_LINE) return width;
+        if (justify == FILL || justify == FILL_LAST_LINE) return width;
 
         var longest = 0;
         foreach (var line in text_lines) longest = int.max(longest, line.width);
@@ -256,16 +256,15 @@ public class Glyph.Text : Widget {
         var x = 0;
         var stretch = 0;
         switch (justify) {
-            case Justification.CENTER:
+            case CENTER:
                 x = extra / 2;
                 break;
-            case Justification.RIGHT:
+            case RIGHT:
                 x = extra;
                 break;
-            case Justification.FILL:
-            case Justification.FILL_LAST_LINE:
-                if (justify == Justification.FILL_LAST_LINE || !line.ends_paragraph)
-                    stretch = extra;
+            case FILL:
+            case FILL_LAST_LINE:
+                if (justify == FILL_LAST_LINE || !line.ends_paragraph) stretch = extra;
                 break;
             default:
                 break;

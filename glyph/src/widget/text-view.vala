@@ -121,7 +121,7 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         add_controller(keys);
 
         var click = new ClickController();
-        click.button = MouseButton.LEFT;
+        click.button = LEFT;
         click.pressed.connect(on_click);
         click.dragged.connect((event, x, y) => {
             editor.drag(event, position_at_pointer(x, y, true), position_at_pointer(x, y, false));
@@ -268,36 +268,36 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     }
 
     private bool on_key(KeyController controller, KeyEvent event) {
-        var ctrl = Modifiers.CTRL in event.modifiers;
-        var alt = Modifiers.ALT in event.modifiers;
-        var shift = Modifiers.SHIFT in event.modifiers;
+        var ctrl = CTRL in event.modifiers;
+        var alt = ALT in event.modifiers;
+        var shift = SHIFT in event.modifiers;
         // a row of the last page stays to keep one's place
         var page = int.max(1, view_height - 1);
 
         switch (event.key) {
-            case Key.UP:
+            case UP:
                 return !ctrl && !alt && move_rows(-1, shift);
-            case Key.DOWN:
+            case DOWN:
                 return !ctrl && !alt && move_rows(1, shift);
-            case Key.PAGE_UP:
+            case PAGE_UP:
                 return move_rows(-page, shift);
-            case Key.PAGE_DOWN:
+            case PAGE_DOWN:
                 return move_rows(page, shift);
-            case Key.HOME:
+            case HOME:
                 if (ctrl) {
                     editor.move_to(0, shift);
                 } else {
                     move_in_row(false, shift);
                 }
                 return true;
-            case Key.END:
+            case END:
                 if (ctrl) {
                     editor.move_to(editor.length, shift);
                 } else {
                     move_in_row(true, shift);
                 }
                 return true;
-            case Key.ENTER:
+            case ENTER:
                 if (ctrl || alt) return false;
                 editor.insert("\n");
                 return true;
@@ -313,7 +313,7 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
             position_at_pointer(x, y, false),
             x,
             y,
-            Modifiers.SHIFT in event.modifiers
+            SHIFT in event.modifiers
         );
         return true;
     }
@@ -347,7 +347,7 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         out int natural
     ) {
         minimum = 1;
-        natural = orientation == Orientation.HORIZONTAL ? natural_width() : count_rows(for_size);
+        natural = orientation == HORIZONTAL ? natural_width() : count_rows(for_size);
     }
 
     protected override void allocate_content(int width, int height) {

@@ -93,7 +93,7 @@ public class Glyph.Spinner : Widget {
         out int natural
     ) {
         minimum = natural = 1;
-        if (measured == Orientation.VERTICAL) return;
+        if (measured == VERTICAL) return;
 
         var terminal = get_terminal();
         var graphemes = terminal != null && terminal.grapheme_clusters;

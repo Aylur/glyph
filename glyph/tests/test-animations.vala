@@ -42,19 +42,19 @@ void add_animation_tests() {
         var done = 0;
         animation.done.connect(() => done++);
 
-        assert_true(animation.state == Glyph.AnimationState.IDLE);
+        assert_true(animation.state == IDLE);
         animation.play();
-        assert_true(animation.state == Glyph.AnimationState.PLAYING);
-        assert_cmpfloat(animation.value, CompareOperator.EQ, 0);
+        assert_true(animation.state == PLAYING);
+        assert_cmpfloat(animation.value, EQ, 0);
         run_for(200);
 
-        assert_true(animation.state == Glyph.AnimationState.FINISHED);
-        assert_cmpfloat(animation.value, CompareOperator.EQ, 10);
-        assert_cmpint(done, CompareOperator.EQ, 1);
+        assert_true(animation.state == FINISHED);
+        assert_cmpfloat(animation.value, EQ, 10);
+        assert_cmpint(done, EQ, 1);
         // the handler saw every value, rising from start to end
-        assert_cmpstr(values.entries[0], CompareOperator.EQ, "0.0");
-        assert_cmpstr(values.entries[values.entries.length - 1], CompareOperator.EQ, "10.0");
-        assert_cmpint(values.entries.length, CompareOperator.GT, 3);
+        assert_cmpstr(values.entries[0], EQ, "0.0");
+        assert_cmpstr(values.entries[values.entries.length - 1], EQ, "10.0");
+        assert_cmpint(values.entries.length, GT, 3);
         for (int i = 1; i < values.entries.length; i++) {
             assert_true(double.parse(values.entries[i]) >= double.parse(values.entries[i - 1]));
         }
@@ -67,18 +67,18 @@ void add_animation_tests() {
         run_for(50);
         animation.pause();
         var paused_value = animation.value;
-        assert_true(animation.state == Glyph.AnimationState.PAUSED);
+        assert_true(animation.state == PAUSED);
         assert_true(paused_value > 0 && paused_value < 10);
 
         run_for(200);
-        assert_cmpfloat(animation.value, CompareOperator.EQ, paused_value);
+        assert_cmpfloat(animation.value, EQ, paused_value);
 
         // continues where it stopped instead of jumping ahead by the time paused
         animation.resume();
         run_for(30);
-        assert_true(animation.state == Glyph.AnimationState.PLAYING);
+        assert_true(animation.state == PLAYING);
         run_for(200);
-        assert_true(animation.state == Glyph.AnimationState.FINISHED);
+        assert_true(animation.state == FINISHED);
     });
 
     Test.add_func("/animations/reset-and-replay", () => {
@@ -88,20 +88,20 @@ void add_animation_tests() {
         animation.play();
         run_for(40);
         animation.reset();
-        assert_true(animation.state == Glyph.AnimationState.IDLE);
-        assert_cmpfloat(animation.value, CompareOperator.EQ, 0);
+        assert_true(animation.state == IDLE);
+        assert_cmpfloat(animation.value, EQ, 0);
 
         var count = values.entries.length;
         run_for(80);
-        assert_cmpint(values.entries.length, CompareOperator.EQ, count);
+        assert_cmpint(values.entries.length, EQ, count);
 
         // play after finishing starts over
         animation.play();
         run_for(200);
-        assert_true(animation.state == Glyph.AnimationState.FINISHED);
+        assert_true(animation.state == FINISHED);
         animation.play();
-        assert_cmpfloat(animation.value, CompareOperator.EQ, 0);
-        assert_true(animation.state == Glyph.AnimationState.PLAYING);
+        assert_cmpfloat(animation.value, EQ, 0);
+        assert_true(animation.state == PLAYING);
         animation.reset();
     });
 
@@ -113,7 +113,7 @@ void add_animation_tests() {
         animation.play();
         run_for(30);
         assert_true(done);
-        assert_cmpfloat(animation.value, CompareOperator.EQ, 10);
+        assert_cmpfloat(animation.value, EQ, 10);
     });
 
     Test.add_func("/animations/replay-from-handler", () => {
@@ -131,11 +131,11 @@ void add_animation_tests() {
         // played again from the handler of its last value, it is not finished yet
         animation.play();
         while (!replayed) MainContext.default().iteration(true);
-        assert_true(animation.state == Glyph.AnimationState.PLAYING);
-        assert_cmpint(done, CompareOperator.EQ, 0);
+        assert_true(animation.state == PLAYING);
+        assert_cmpint(done, EQ, 0);
 
         run_for(200);
-        assert_true(animation.state == Glyph.AnimationState.FINISHED);
-        assert_cmpint(done, CompareOperator.EQ, 1);
+        assert_true(animation.state == FINISHED);
+        assert_cmpint(done, EQ, 1);
     });
 }

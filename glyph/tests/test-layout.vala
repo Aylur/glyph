@@ -49,12 +49,12 @@ void add_layout_tests() {
         layout.center_widget.hexpand = true;
         terminal.resize(15, 1);
         settle();
-        assert_cmpstr(bounds(layout.center_widget), CompareOperator.EQ, "5,0 5x1");
+        assert_cmpstr(bounds(layout.center_widget), EQ, "5,0 5x1");
 
         // no longer a child
         box.remove(layout.end_widget);
         settle();
-        assert_cmpstr(bounds(layout.center_widget), CompareOperator.EQ, "1,0 13x1");
+        assert_cmpstr(bounds(layout.center_widget), EQ, "1,0 13x1");
         window.close();
     });
 
@@ -62,15 +62,15 @@ void add_layout_tests() {
         var terminal = new Glyph.HeadlessTerminal(12, 4);
         var layout = new Glyph.FixedLayout();
         var box = laid_out(layout, { "one", "two" });
-        box.halign = Glyph.Align.START;
-        box.valign = Glyph.Align.START;
+        box.halign = START;
+        box.valign = START;
         var first = (Glyph.FixedLayoutChild)layout.get_layout_child(nth_child(box, 0));
         var second = (Glyph.FixedLayoutChild)layout.get_layout_child(nth_child(box, 1));
         first.x = 4;
         second.y = 2;
         var window = present(terminal, box);
         assert_screen(terminal, "    one\n\ntwo\n");
-        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 7x3");
+        assert_cmpstr(bounds(box), EQ, "0,0 7x3");
 
         second.x = 6;
         second.y = 1;
@@ -90,27 +90,27 @@ void add_layout_tests() {
         // columns 2 and 3 and row 2 are empty
         attach(grid, nth_child(box, 3), 4, 1);
         attach(grid, nth_child(box, 4), 0, 3, 2);
-        box.halign = Glyph.Align.START;
+        box.halign = START;
         var window = present(terminal, box);
         // the first two columns are widened evenly to 4 and 5 for the last child
         assert_screen(terminal, "a    bbb\ncc         d\na wide one\n\n");
-        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 12x5");
+        assert_cmpstr(bounds(box), EQ, "0,0 12x5");
 
         // now only the column that expands is
         nth_child(box, 1).hexpand = true;
-        box.halign = Glyph.Align.FILL;
+        box.halign = FILL;
         settle();
         assert_screen(terminal, "a  bbb\ncc             d\na wide one\n\n");
-        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "3,0 11x1");
-        assert_cmpstr(bounds(nth_child(box, 4)), CompareOperator.EQ, "0,2 14x1");
+        assert_cmpstr(bounds(nth_child(box, 1)), EQ, "3,0 11x1");
+        assert_cmpstr(bounds(nth_child(box, 4)), EQ, "0,2 14x1");
         window.close();
     });
 
     Test.add_func("/layout/grid-lines", () => {
         var terminal = new Glyph.HeadlessTerminal(9, 7);
         var grid = new Glyph.Grid();
-        grid.halign = Glyph.Align.START;
-        grid.valign = Glyph.Align.START;
+        grid.halign = START;
+        grid.valign = START;
         grid.lines = new Glyph.Border.single();
         grid.attach(text_of("title"), 0, 0, 2);
         grid.attach(text_of("b"), 2, 0, 1, 2);
@@ -126,12 +126,12 @@ void add_layout_tests() {
         );
 
         // sides that are left out take no space
-        grid.lines = new Glyph.Border.single(null, Glyph.Sides.TOP | Glyph.Sides.RIGHT);
+        grid.lines = new Glyph.Border.single(null, TOP | RIGHT);
         settle();
         assert_screen(terminal, "─────┬─┐\ntitle│b│\n──┬──┤ │\ncc│d │ │\n──┼──┼─┤\ne │ff│ │\n");
 
         // the inner lines are there without any outer one
-        grid.lines = new Glyph.Border.single(null, Glyph.Sides.NONE);
+        grid.lines = new Glyph.Border.single(null, NONE);
         settle();
         assert_screen(terminal, "title│b\n──┬──┤\ncc│d │\n──┼──┼─\ne │ff│\n\n");
         window.close();
@@ -160,24 +160,23 @@ void add_layout_tests() {
     Test.add_func("/layout/grid-inner-lines", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 8);
         var grid = new Glyph.Grid();
-        grid.halign = Glyph.Align.START;
-        grid.valign = Glyph.Align.START;
+        grid.halign = START;
+        grid.valign = START;
         grid.lines = new Glyph.Border.single();
         for (int i = 0; i < 8; i++) grid.attach(text_of(i.to_string()), i % 2, i / 2);
         var window = present(terminal, grid);
 
-        grid.inner_lines =
-            Glyph.GridLines.HEADER | Glyph.GridLines.FOOTER | Glyph.GridLines.COLUMNS;
+        grid.inner_lines = HEADER | FOOTER | COLUMNS;
         settle();
         assert_screen(terminal, "┌─┬─┐\n│0│1│\n├─┼─┤\n│2│3│\n│4│5│\n├─┼─┤\n│6│7│\n└─┴─┘");
 
         // lines go on through the spacing where there are none across
-        grid.inner_lines = Glyph.GridLines.HEADER;
+        grid.inner_lines = HEADER;
         grid.column_spacing = 2;
         settle();
         assert_screen(terminal, "┌────┐\n│0  1│\n├────┤\n│2  3│\n│4  5│\n│6  7│\n└────┘\n");
-        grid.inner_lines = Glyph.GridLines.COLUMNS;
-        grid.lines = new Glyph.Border.single(null, Glyph.Sides.NONE);
+        grid.inner_lines = COLUMNS;
+        grid.lines = new Glyph.Border.single(null, NONE);
         grid.row_spacing = 1;
         settle();
         assert_screen(terminal, "0│1\n │\n2│3\n │\n4│5\n │\n6│7\n");
@@ -187,8 +186,8 @@ void add_layout_tests() {
     Test.add_func("/layout/grid-lines-border", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 7);
         var grid = new Glyph.Grid();
-        grid.halign = Glyph.Align.START;
-        grid.valign = Glyph.Align.START;
+        grid.halign = START;
+        grid.valign = START;
         grid.lines = new Glyph.Border.single();
         var middle = text_of("e");
         string[] letters = { "a", "b", "c", "d", "", "f", "g", "h", "i" };
@@ -202,7 +201,7 @@ void add_layout_tests() {
         assert_screen(terminal, "┌─┬─┬─┐\n│a│b│c│\n├─┏━┓─┤\n│d┃e┃f│\n├─┗━┛─┤\n│g│h│i│\n└─┴─┴─┘");
 
         // a single side leaves the crossings alone
-        middle.border = new Glyph.Border.heavy(null, Glyph.Sides.BOTTOM);
+        middle.border = new Glyph.Border.heavy(null, BOTTOM);
         settle();
         assert_screen(terminal, "┌─┬─┬─┐\n│a│b│c│\n├─┼─┼─┤\n│d│e│f│\n├─┼━┼─┤\n│g│h│i│\n└─┴─┴─┘");
 
@@ -226,30 +225,30 @@ void add_layout_tests() {
         attach(grid, nth_child(box, 2), 1, 0, 1, 2);
         ((Glyph.Text)nth_child(box, 2)).wrap = true;
         var window = present(terminal, box);
-        assert_cmpstr(bounds(nth_child(box, 0)), CompareOperator.EQ, "0,0 3x2");
-        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "4,0 3x2");
-        assert_cmpstr(bounds(nth_child(box, 2)), CompareOperator.EQ, "8,0 3x4");
+        assert_cmpstr(bounds(nth_child(box, 0)), EQ, "0,0 3x2");
+        assert_cmpstr(bounds(nth_child(box, 1)), EQ, "4,0 3x2");
+        assert_cmpstr(bounds(nth_child(box, 2)), EQ, "8,0 3x4");
         // rows are measured for the width of the columns, where the last child takes 4 lines
         int minimum, natural;
-        box.measure(Glyph.Orientation.VERTICAL, 11, out minimum, out natural);
-        assert_cmpint(natural, CompareOperator.EQ, 4);
+        box.measure(VERTICAL, 11, out minimum, out natural);
+        assert_cmpint(natural, EQ, 4);
         window.close();
     });
 
     Test.add_func("/layout/overlay-measure", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
         var overlay = new Glyph.Overlay();
-        overlay.halign = Glyph.Align.START;
+        overlay.halign = START;
         var label = text_of("label");
         overlay.append(text_of("ab"));
         overlay.append(label);
         var window = present(terminal, overlay);
-        assert_cmpint(overlay.width, CompareOperator.EQ, 2);
+        assert_cmpint(overlay.width, EQ, 2);
 
         var layout = (Glyph.OverlayLayout)overlay.layout_manager;
         ((Glyph.OverlayLayoutChild)layout.get_layout_child(label)).measure = true;
         settle();
-        assert_cmpint(overlay.width, CompareOperator.EQ, 5);
+        assert_cmpint(overlay.width, EQ, 5);
         window.close();
     });
 
@@ -258,26 +257,26 @@ void add_layout_tests() {
         var text = text_of("aa bb cc dd");
         text.wrap = true;
         var clamp = new Glyph.Clamp() { child = text, maximum_size = 5 };
-        clamp.valign = Glyph.Align.START;
+        clamp.valign = START;
         var window = present(terminal, clamp);
         // as tall as the text is when it wraps at the limit, not at the width of the clamp
-        assert_cmpstr(bounds(clamp), CompareOperator.EQ, "0,0 10x2");
-        assert_cmpstr(bounds(text), CompareOperator.EQ, "2,0 5x2");
+        assert_cmpstr(bounds(clamp), EQ, "0,0 10x2");
+        assert_cmpstr(bounds(text), EQ, "2,0 5x2");
 
         terminal.resize(4, 5);
         settle();
-        assert_cmpstr(bounds(text), CompareOperator.EQ, "0,0 4x4");
+        assert_cmpstr(bounds(text), EQ, "0,0 4x4");
 
         // asks for no more than the limit
         terminal.resize(10, 5);
-        clamp.halign = Glyph.Align.START;
+        clamp.halign = START;
         settle();
-        assert_cmpstr(bounds(clamp), CompareOperator.EQ, "0,0 5x2");
+        assert_cmpstr(bounds(clamp), EQ, "0,0 5x2");
 
         // the minimum of the child wins
         text.width_request = 7;
         settle();
-        assert_cmpstr(bounds(text), CompareOperator.EQ, "0,0 7x2");
+        assert_cmpstr(bounds(text), EQ, "0,0 7x2");
         window.close();
     });
 
@@ -286,18 +285,18 @@ void add_layout_tests() {
         var view = new Glyph.TextView() { text = "1\n2\n3\n4" };
         var rows = new Glyph.Clamp() {
             child = view,
-            orientation = Glyph.Orientation.VERTICAL,
+            orientation = VERTICAL,
             maximum_size = 2,
         };
         var columns = new Glyph.Clamp() { child = rows, maximum_size = 4 };
         var window = present(terminal, columns);
-        assert_cmpstr(bounds(rows), CompareOperator.EQ, "3,0 4x6");
-        assert_cmpstr(bounds(view), CompareOperator.EQ, "0,2 4x2");
-        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 2);
+        assert_cmpstr(bounds(rows), EQ, "3,0 4x6");
+        assert_cmpstr(bounds(view), EQ, "0,2 4x2");
+        assert_cmpint(view.max_scroll_y, EQ, 2);
 
-        columns.valign = Glyph.Align.START;
+        columns.valign = START;
         settle();
-        assert_cmpstr(bounds(columns), CompareOperator.EQ, "0,0 10x2");
+        assert_cmpstr(bounds(columns), EQ, "0,0 10x2");
         window.close();
     });
 
@@ -329,13 +328,13 @@ void add_layout_tests() {
         var grid = new Glyph.GridLayout();
         grid.column_homogeneous = true;
         var box = laid_out(grid, { "abc", "d" });
-        box.halign = Glyph.Align.START;
+        box.halign = START;
         // the column between them has no children and takes no space
         attach(grid, nth_child(box, 0), 0, 0);
         attach(grid, nth_child(box, 1), 2, 0);
         var window = present(terminal, box);
-        assert_cmpstr(bounds(box), CompareOperator.EQ, "0,0 6x1");
-        assert_cmpstr(bounds(nth_child(box, 1)), CompareOperator.EQ, "3,0 3x1");
+        assert_cmpstr(bounds(box), EQ, "0,0 6x1");
+        assert_cmpstr(bounds(nth_child(box, 1)), EQ, "3,0 3x1");
         window.close();
     });
 }

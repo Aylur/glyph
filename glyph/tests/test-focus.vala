@@ -24,7 +24,7 @@ Glyph.Text focusable_text(string content) {
 void add_focus_tests() {
     Test.add_func("/focus/grab", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var a = focusable_text("a");
         var plain = text_of("plain");
         box.append(a);
@@ -54,8 +54,8 @@ void add_focus_tests() {
 
     Test.add_func("/focus/controller", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var outer = new Glyph.Box(Glyph.Orientation.VERTICAL);
-        var inner = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var outer = new Glyph.Box(VERTICAL);
+        var inner = new Glyph.Box(VERTICAL);
         var a = focusable_text("a");
         var b = focusable_text("b");
         inner.append(a);
@@ -75,18 +75,18 @@ void add_focus_tests() {
         }
 
         a.grab_focus();
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "outer enter, inner enter, a enter");
+        assert_cmpstr(log.to_string(), EQ, "outer enter, inner enter, a enter");
 
         log.entries = {};
         b.grab_focus();
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "a leave, inner leave, b enter");
+        assert_cmpstr(log.to_string(), EQ, "a leave, inner leave, b enter");
         window.close();
     });
 
     Test.add_func("/focus/tab", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 5);
-        var outer = new Glyph.Box(Glyph.Orientation.VERTICAL);
-        var inner = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var outer = new Glyph.Box(VERTICAL);
+        var inner = new Glyph.Box(VERTICAL);
         var a = focusable_text("a");
         var b = focusable_text("b");
         var hidden = focusable_text("hidden");
@@ -115,7 +115,7 @@ void add_focus_tests() {
 
         // a handler stopping tab keeps the focus where it is
         var keys = new Glyph.KeyController();
-        keys.key_pressed.connect((event) => event.key == Glyph.Key.TAB);
+        keys.key_pressed.connect((event) => event.key == TAB);
         c.add_controller(keys);
         terminal.send("\t");
         assert_true(window.focus_widget == c);
@@ -124,7 +124,7 @@ void add_focus_tests() {
 
     Test.add_func("/focus/cursor", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         box.border = new Glyph.Border.single();
         var entry = new Entry();
         entry.append(new Glyph.Span("abc"));
@@ -143,13 +143,13 @@ void add_focus_tests() {
         settle();
         assert_true(terminal.get_cursor(out x, out y));
         // border, padding, then two cells into the content
-        assert_cmpint(x, CompareOperator.EQ, 4);
-        assert_cmpint(y, CompareOperator.EQ, 1);
+        assert_cmpint(x, EQ, 4);
+        assert_cmpint(y, EQ, 1);
 
         entry.move(0);
         settle();
         assert_true(terminal.get_cursor(out x, out y));
-        assert_cmpint(x, CompareOperator.EQ, 2);
+        assert_cmpint(x, EQ, 2);
 
         entry.move(0, false);
         settle();

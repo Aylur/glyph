@@ -74,7 +74,7 @@ public abstract class Glyph.LayoutManager : Object {
     }
 
     internal static bool expands(Widget child, Orientation orientation) {
-        return orientation == Orientation.HORIZONTAL ? child.hexpand : child.vexpand;
+        return orientation == HORIZONTAL ? child.hexpand : child.vexpand;
     }
 
     // hands out `available` cells, first up to the natural sizes and the rest to those that expand

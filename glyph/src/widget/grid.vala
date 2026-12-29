@@ -190,7 +190,7 @@ public class Glyph.Grid : Container {
                 } else if (left && right) {
                     canvas.fill(x, y, gap_width, 1, horizontal, lines.style);
                 } else if (up && down) {
-                    canvas.repeat(Orientation.VERTICAL, x, y, 1, gap_height, vertical, lines.style);
+                    canvas.repeat(VERTICAL, x, y, 1, gap_height, vertical, lines.style);
                 }
 
                 x += gap_width;
@@ -200,7 +200,7 @@ public class Glyph.Grid : Container {
                 }
                 if (down) {
                     canvas.repeat(
-                        Orientation.VERTICAL,
+                        VERTICAL,
                         xs[column],
                         y,
                         1,

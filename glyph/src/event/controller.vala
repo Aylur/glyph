@@ -38,12 +38,12 @@ public abstract class Glyph.EventController : Object {
         get { return _owner; }
     }
 
-    public PropagationPhase propagation_phase { get; set; default = PropagationPhase.BUBBLE; }
+    public PropagationPhase propagation_phase { get; set; default = BUBBLE; }
 
     internal bool handles(PropagationPhase phase, bool is_target) {
-        if (phase == PropagationPhase.CAPTURE) return propagation_phase == PropagationPhase.CAPTURE;
-        if (propagation_phase == PropagationPhase.TARGET) return is_target;
-        return propagation_phase == PropagationPhase.BUBBLE;
+        if (phase == CAPTURE) return propagation_phase == CAPTURE;
+        if (propagation_phase == TARGET) return is_target;
+        return propagation_phase == BUBBLE;
     }
 
     internal static void attach(

@@ -2,9 +2,9 @@ string describe_event(Object event) {
     if (event is Glyph.KeyEvent) {
         var key = (Glyph.KeyEvent)event;
         switch (key.action) {
-            case Glyph.KeyAction.REPEAT:
+            case REPEAT:
                 return key.to_string() + ":repeat";
-            case Glyph.KeyAction.RELEASE:
+            case RELEASE:
                 return key.to_string() + ":release";
             default:
                 return key.to_string();
@@ -25,19 +25,19 @@ string describe_event(Object event) {
     if (event is Glyph.InputParser.Reply) {
         var reply = (Glyph.InputParser.Reply)event;
         switch (reply.kind) {
-            case Glyph.InputParser.ReplyKind.DEVICE_ATTRIBUTES:
+            case DEVICE_ATTRIBUTES:
                 return "reply:da";
-            case Glyph.InputParser.ReplyKind.KITTY_KEYBOARD:
+            case KITTY_KEYBOARD:
                 return "reply:kitty:%d".printf(reply.value);
-            case Glyph.InputParser.ReplyKind.MODE:
+            case MODE:
                 return "reply:mode:%d:%d".printf(reply.mode, reply.value);
-            case Glyph.InputParser.ReplyKind.VERSION:
+            case VERSION:
                 return "reply:version:" + reply.text;
-            case Glyph.InputParser.ReplyKind.CURSOR_POSITION:
+            case CURSOR_POSITION:
                 return "reply:cursor:%d,%d".printf(reply.mode, reply.value);
-            case Glyph.InputParser.ReplyKind.GRAPHICS:
+            case GRAPHICS:
                 return "reply:graphics:" + reply.text;
-            case Glyph.InputParser.ReplyKind.COLOR:
+            case COLOR:
                 if (reply.mode == 4) return "reply:palette:%d:%s".printf(reply.value, reply.text);
                 return "reply:color:%d:%s".printf(reply.mode, reply.text);
         }
@@ -55,7 +55,7 @@ void assert_parses(string input, string expected) {
     var parser = new Glyph.InputParser();
     var events = parser.feed(input.data);
     events.extend_and_steal(parser.flush());
-    assert_cmpstr(parse_all(parser, events), CompareOperator.EQ, expected);
+    assert_cmpstr(parse_all(parser, events), EQ, expected);
 }
 
 void add_input_tests() {
@@ -68,24 +68,24 @@ void add_input_tests() {
     Test.add_func("/input/ctrl-space", () => {
         uint8[] nul = { 0 };
         var parser = new Glyph.InputParser();
-        assert_cmpstr(parse_all(parser, parser.feed(nul)), CompareOperator.EQ, "ctrl+space");
+        assert_cmpstr(parse_all(parser, parser.feed(nul)), EQ, "ctrl+space");
     });
 
     Test.add_func("/input/split-utf8", () => {
         var parser = new Glyph.InputParser();
         var bytes = "日".data;
-        assert_cmpuint(parser.feed(bytes[0:2]).length, CompareOperator.EQ, 0);
-        assert_cmpstr(parse_all(parser, parser.feed(bytes[2:3])), CompareOperator.EQ, "日");
+        assert_cmpuint(parser.feed(bytes[0:2]).length, EQ, 0);
+        assert_cmpstr(parse_all(parser, parser.feed(bytes[2:3])), EQ, "日");
     });
 
     Test.add_func("/input/escape-timeout", () => {
         var parser = new Glyph.InputParser();
-        assert_cmpuint(parser.feed("\x1b".data).length, CompareOperator.EQ, 0);
+        assert_cmpuint(parser.feed("\x1b".data).length, EQ, 0);
         assert_true(parser.needs_flush);
-        assert_cmpstr(parse_all(parser, parser.flush()), CompareOperator.EQ, "escape");
+        assert_cmpstr(parse_all(parser, parser.flush()), EQ, "escape");
 
-        assert_cmpuint(parser.feed("\x1b[".data).length, CompareOperator.EQ, 0);
-        assert_cmpstr(parse_all(parser, parser.flush()), CompareOperator.EQ, "alt+[");
+        assert_cmpuint(parser.feed("\x1b[".data).length, EQ, 0);
+        assert_cmpstr(parse_all(parser, parser.flush()), EQ, "alt+[");
     });
 
     Test.add_func("/input/alt", () => {
@@ -101,8 +101,8 @@ void add_input_tests() {
 
     Test.add_func("/input/split-sequence", () => {
         var parser = new Glyph.InputParser();
-        assert_cmpuint(parser.feed("\x1b[1;".data).length, CompareOperator.EQ, 0);
-        assert_cmpstr(parse_all(parser, parser.feed("5C".data)), CompareOperator.EQ, "ctrl+right");
+        assert_cmpuint(parser.feed("\x1b[1;".data).length, EQ, 0);
+        assert_cmpstr(parse_all(parser, parser.feed("5C".data)), EQ, "ctrl+right");
     });
 
     Test.add_func("/input/kitty", () => {
@@ -113,7 +113,7 @@ void add_input_tests() {
 
         var parser = new Glyph.InputParser();
         var key = (Glyph.KeyEvent)parser.feed("\x1b[97;2;65u".data)[0];
-        assert_cmpstr(key.text, CompareOperator.EQ, "A");
+        assert_cmpstr(key.text, EQ, "A");
     });
 
     Test.add_func("/input/mouse", () => {
@@ -131,7 +131,7 @@ void add_input_tests() {
         parser.feed("\x1b[200~a".data);
         parser.feed("b\x1b[2".data);
         assert_false(parser.needs_flush);
-        assert_cmpstr(parse_all(parser, parser.feed("01~".data)), CompareOperator.EQ, "paste:ab");
+        assert_cmpstr(parse_all(parser, parser.feed("01~".data)), EQ, "paste:ab");
     });
 
     Test.add_func("/input/focus-and-replies", () => {

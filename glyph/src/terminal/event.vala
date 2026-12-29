@@ -83,14 +83,14 @@ public class Glyph.KeyEvent : Object {
      */
     public string to_string() {
         var sb = new StringBuilder();
-        if (Modifiers.CTRL in modifiers) sb.append("ctrl+");
-        if (Modifiers.ALT in modifiers) sb.append("alt+");
-        if (Modifiers.SHIFT in modifiers) sb.append("shift+");
-        if (Modifiers.SUPER in modifiers) sb.append("super+");
-        if (Modifiers.HYPER in modifiers) sb.append("hyper+");
-        if (Modifiers.META in modifiers) sb.append("meta+");
+        if (CTRL in modifiers) sb.append("ctrl+");
+        if (ALT in modifiers) sb.append("alt+");
+        if (SHIFT in modifiers) sb.append("shift+");
+        if (SUPER in modifiers) sb.append("super+");
+        if (HYPER in modifiers) sb.append("hyper+");
+        if (META in modifiers) sb.append("meta+");
 
-        if (key != Key.CHARACTER) {
+        if (key != CHARACTER) {
             sb.append(((EnumClass)typeof(Key).class_ref()).get_value(key).value_nick);
         } else if (codepoint == ' ') {
             sb.append("space");

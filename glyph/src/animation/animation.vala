@@ -16,7 +16,7 @@ public abstract class Glyph.Animation : Object {
     // milliseconds played before the last pause
     private uint paused_at = 0;
 
-    private AnimationState _state = AnimationState.IDLE;
+    private AnimationState _state = IDLE;
     private double _value = 0;
 
     public FrameClock clock { get; construct; }
@@ -54,7 +54,7 @@ public abstract class Glyph.Animation : Object {
     public void play() {
         stop_ticking();
         paused_at = 0;
-        set_state(AnimationState.PLAYING);
+        set_state(PLAYING);
         rewind();
         start_ticking();
     }
@@ -63,20 +63,20 @@ public abstract class Glyph.Animation : Object {
      * Stops a playing animation where it is, see [method@Animation.resume].
      */
     public void pause() {
-        if (_state != AnimationState.PLAYING) return;
+        if (_state != PLAYING) return;
 
         paused_at = elapsed();
         stop_ticking();
-        set_state(AnimationState.PAUSED);
+        set_state(PAUSED);
     }
 
     /**
      * Continues a paused animation where it stopped.
      */
     public void resume() {
-        if (_state != AnimationState.PAUSED) return;
+        if (_state != PAUSED) return;
 
-        set_state(AnimationState.PLAYING);
+        set_state(PLAYING);
         start_ticking();
     }
 
@@ -86,7 +86,7 @@ public abstract class Glyph.Animation : Object {
     public void reset() {
         stop_ticking();
         paused_at = 0;
-        set_state(AnimationState.IDLE);
+        set_state(IDLE);
         rewind();
     }
 
@@ -123,8 +123,8 @@ public abstract class Glyph.Animation : Object {
         if (t < duration) return true;
 
         tick_id = 0;
-        set_state(AnimationState.FINISHED);
-        if (tick_id == 0 && _state == AnimationState.FINISHED) done();
+        set_state(FINISHED);
+        if (tick_id == 0 && _state == FINISHED) done();
         return false;
     }
 

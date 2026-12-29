@@ -27,7 +27,7 @@ Glyph.Window present(Glyph.HeadlessTerminal terminal, Glyph.Widget child) {
 void add_headless_tests() {
     Test.add_func("/headless/box-and-border", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 4);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         box.border = new Glyph.Border.rounded();
         box.append(text_of("one"));
         box.append(text_of("日本"));
@@ -35,7 +35,7 @@ void add_headless_tests() {
 
         assert_cmpstr(
             terminal.get_text(),
-            CompareOperator.EQ,
+            EQ,
             string.joinv(
                 "\n",
                 {
@@ -52,7 +52,7 @@ void add_headless_tests() {
     Test.add_func("/headless/style", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 1);
         var text = text_of("hi");
-        text.style = new Glyph.Style(new Glyph.RgbColor.hex(0x89b4fa), null, Glyph.Attributes.BOLD);
+        text.style = new Glyph.Style(new Glyph.RgbColor.hex(0x89b4fa), null, BOLD);
         var window = present(terminal, text);
 
         var style = terminal.get_style(0, 0);
@@ -70,7 +70,7 @@ void add_headless_tests() {
 
         set_content(text, "abd");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abd");
+        assert_cmpstr(terminal.get_text(), EQ, "abd");
 
         var output = terminal.take_output();
         assert_true(output.contains("d"));
@@ -80,19 +80,19 @@ void add_headless_tests() {
         set_content(text, "abc");
         settle();
         output = terminal.take_output();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abc");
+        assert_cmpstr(terminal.get_text(), EQ, "abc");
         assert_true(output.contains("c"));
         assert_false(output.contains("ab"));
 
         set_content(text, "x");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "x");
+        assert_cmpstr(terminal.get_text(), EQ, "x");
         window.close();
     });
 
     Test.add_func("/headless/homogeneous", () => {
         var terminal = new Glyph.HeadlessTerminal(13, 1);
-        var box = new Glyph.Box(Glyph.Orientation.HORIZONTAL, 1);
+        var box = new Glyph.Box(HORIZONTAL, 1);
         box.homogeneous = true;
         box.append(text_of("a"));
         box.append(text_of("bbb"));
@@ -102,16 +102,16 @@ void add_headless_tests() {
 
         // 11 cells without the gaps, the ones left over go to the first children
         assert_screen(terminal, "a    bbb  c");
-        assert_cmpint(box.get_children().last().data.width, CompareOperator.EQ, 3);
+        assert_cmpint(box.get_children().last().data.width, EQ, 3);
 
         // as wide as the widest child for each of them
-        box.halign = Glyph.Align.START;
+        box.halign = START;
         settle();
-        assert_cmpint(box.width, CompareOperator.EQ, 11);
+        assert_cmpint(box.width, EQ, 11);
         assert_screen(terminal, "a   bbb c");
 
         // hidden children get no share
-        box.halign = Glyph.Align.FILL;
+        box.halign = FILL;
         box.get_children().nth_data(0).visible = false;
         settle();
         assert_screen(terminal, "bbb    c");
@@ -120,12 +120,12 @@ void add_headless_tests() {
 
     Test.add_func("/headless/halign", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 4);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         Glyph.Align[] aligns = {
-            Glyph.Align.FILL,
-            Glyph.Align.START,
-            Glyph.Align.CENTER,
-            Glyph.Align.END,
+            FILL,
+            START,
+            CENTER,
+            END,
         };
         foreach (var align in aligns) {
             var text = text_of("ab");
@@ -134,14 +134,14 @@ void add_headless_tests() {
         }
         var window = present(terminal, box);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "ab\nab\n    ab\n        ab");
+        assert_cmpstr(terminal.get_text(), EQ, "ab\nab\n    ab\n        ab");
         window.close();
     });
 
     Test.add_func("/headless/valign", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 5);
-        var box = new Glyph.Box(Glyph.Orientation.HORIZONTAL);
-        Glyph.Align[] aligns = { Glyph.Align.START, Glyph.Align.CENTER, Glyph.Align.END };
+        var box = new Glyph.Box(HORIZONTAL);
+        Glyph.Align[] aligns = { START, CENTER, END };
         foreach (var align in aligns) {
             var text = text_of("x");
             text.valign = align;
@@ -149,35 +149,35 @@ void add_headless_tests() {
         }
         var window = present(terminal, box);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "x\n\n x\n\n  x");
+        assert_cmpstr(terminal.get_text(), EQ, "x\n\n x\n\n  x");
         window.close();
     });
 
     Test.add_func("/headless/align-bordered", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 5);
-        var inner = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var inner = new Glyph.Box(VERTICAL);
         inner.border = new Glyph.Border.rounded();
-        inner.halign = Glyph.Align.CENTER;
-        inner.valign = Glyph.Align.CENTER;
+        inner.halign = CENTER;
+        inner.valign = CENTER;
         inner.margin = new Glyph.Edges(0, 1, 0, 0);
         inner.append(text_of("hi"));
         var window = present(terminal, inner);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "\n  ╭──╮\n  │hi│\n  ╰──╯\n");
+        assert_cmpstr(terminal.get_text(), EQ, "\n  ╭──╮\n  │hi│\n  ╰──╯\n");
         window.close();
     });
 
     Test.add_func("/headless/text-lines", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 4);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var text = text_of("one\ntwo three\n日本");
         box.append(text);
         box.append(text_of("after"));
         var window = present(terminal, box);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "one\ntwo three\n日本\nafter");
-        assert_cmpint(text.width, CompareOperator.EQ, 10);
-        assert_cmpint(text.height, CompareOperator.EQ, 3);
+        assert_cmpstr(terminal.get_text(), EQ, "one\ntwo three\n日本\nafter");
+        assert_cmpint(text.width, EQ, 10);
+        assert_cmpint(text.height, EQ, 3);
         window.close();
     });
 
@@ -186,40 +186,40 @@ void add_headless_tests() {
         var text = text_of("a\nbbbbb\ncc");
         var window = present(terminal, text);
 
-        text.justify = Glyph.Justification.CENTER;
+        text.justify = CENTER;
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "  a\nbbbbb\n cc");
+        assert_cmpstr(terminal.get_text(), EQ, "  a\nbbbbb\n cc");
 
-        text.justify = Glyph.Justification.RIGHT;
+        text.justify = RIGHT;
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "    a\nbbbbb\n   cc");
+        assert_cmpstr(terminal.get_text(), EQ, "    a\nbbbbb\n   cc");
         window.close();
     });
 
     Test.add_func("/headless/text-align", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 4);
         var text = text_of("ab\nc");
-        text.halign = Glyph.Align.END;
-        text.valign = Glyph.Align.END;
+        text.halign = END;
+        text.valign = END;
         var window = present(terminal, text);
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "\n\n        ab\n        c");
+        assert_cmpstr(terminal.get_text(), EQ, "\n\n        ab\n        c");
 
-        text.halign = Glyph.Align.CENTER;
-        text.valign = Glyph.Align.CENTER;
-        text.justify = Glyph.Justification.RIGHT;
+        text.halign = CENTER;
+        text.valign = CENTER;
+        text.justify = RIGHT;
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "\n    ab\n     c\n");
+        assert_cmpstr(terminal.get_text(), EQ, "\n    ab\n     c\n");
         window.close();
     });
 
     Test.add_func("/headless/text-clipped", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 2);
         var text = text_of("abcdef\nxy");
-        text.justify = Glyph.Justification.RIGHT;
-        text.halign = Glyph.Align.END;
+        text.justify = RIGHT;
+        text.halign = END;
         var window = present(terminal, text);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abcd\n  xy");
+        assert_cmpstr(terminal.get_text(), EQ, "abcd\n  xy");
         window.close();
     });
 
@@ -228,28 +228,28 @@ void add_headless_tests() {
         var text = text_of("the quick brown fox jumps");
         text.wrap = true;
         var window = present(terminal, text);
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "the quick\nbrown fox\njumps\n");
+        assert_cmpstr(terminal.get_text(), EQ, "the quick\nbrown fox\njumps\n");
 
         set_content(text, "abcdefghijklm x\n  indented");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abcdefghij\nklm x\n  indented\n");
+        assert_cmpstr(terminal.get_text(), EQ, "abcdefghij\nklm x\n  indented\n");
 
         text.wrap = false;
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "abcdefghij\n  indented\n\n");
+        assert_cmpstr(terminal.get_text(), EQ, "abcdefghij\n  indented\n\n");
         window.close();
     });
 
     Test.add_func("/headless/text-wrap-in-box", () => {
         var terminal = new Glyph.HeadlessTerminal(7, 4);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var text = text_of("aaa bbb ccc");
         text.wrap = true;
         box.append(text);
         box.append(text_of("after"));
         var window = present(terminal, box);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "aaa bbb\nccc\nafter\n");
+        assert_cmpstr(terminal.get_text(), EQ, "aaa bbb\nccc\nafter\n");
         window.close();
     });
 
@@ -259,7 +259,7 @@ void add_headless_tests() {
         text.wrap = true;
         var window = present(terminal, text);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "日本\n語で\nす");
+        assert_cmpstr(terminal.get_text(), EQ, "日本\n語で\nす");
         window.close();
     });
 
@@ -267,37 +267,37 @@ void add_headless_tests() {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
         var text = text_of("aaaa bbbb c d e ffff gg");
         text.wrap = true;
-        text.justify = Glyph.Justification.FILL;
+        text.justify = FILL;
         var window = present(terminal, text);
 
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "aaaa  bbbb\nc d e ffff\ngg");
+        assert_cmpstr(terminal.get_text(), EQ, "aaaa  bbbb\nc d e ffff\ngg");
 
         set_content(text, "aaaa bbbb c d ee f");
-        text.justify = Glyph.Justification.FILL_LAST_LINE;
+        text.justify = FILL_LAST_LINE;
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "aaaa  bbbb\nc  d  ee f\n");
+        assert_cmpstr(terminal.get_text(), EQ, "aaaa  bbbb\nc  d  ee f\n");
 
         text.wrap = false;
         set_content(text, "a b\nc");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "a        b\nc\n");
+        assert_cmpstr(terminal.get_text(), EQ, "a        b\nc\n");
 
         text.wrap = true;
         set_content(text, "single");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "single\n\n");
+        assert_cmpstr(terminal.get_text(), EQ, "single\n\n");
         window.close();
     });
 
     Test.add_func("/headless/resize", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var box = new Glyph.Box(Glyph.Orientation.HORIZONTAL);
+        var box = new Glyph.Box(HORIZONTAL);
         box.border = new Glyph.Border.single();
         var window = present(terminal, box);
 
         terminal.resize(6, 2);
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "┌────┐\n└────┘");
+        assert_cmpstr(terminal.get_text(), EQ, "┌────┐\n└────┘");
         window.close();
     });
 
@@ -310,7 +310,7 @@ void add_headless_tests() {
         assert_true(terminal.kitty_keyboard);
         assert_true(terminal.synchronized_output);
         assert_false(terminal.grapheme_clusters);
-        assert_cmpstr(terminal.program, CompareOperator.EQ, "test(1.0)");
+        assert_cmpstr(terminal.program, EQ, "test(1.0)");
         window.close();
     });
 
@@ -323,8 +323,8 @@ void add_headless_tests() {
         var window = present(terminal, text_of(""));
 
         terminal.send("a\x1b\x1b[1;5C\x1b[200~xy\x1b[201~");
-        assert_cmpstr(string.joinv(" ", keys), CompareOperator.EQ, "a escape ctrl+right");
-        assert_cmpstr(pasted, CompareOperator.EQ, "xy");
+        assert_cmpstr(string.joinv(" ", keys), EQ, "a escape ctrl+right");
+        assert_cmpstr(pasted, EQ, "xy");
         window.close();
     });
 
@@ -338,8 +338,8 @@ void add_headless_tests() {
         assert_true(terminal.take_output().contains("\x1b[>3u"));
 
         terminal.send("a\x1b[97;1:2u\x1b[97;1:3u\x1b[1;5:3A");
-        assert_cmpstr(string.joinv(" ", pressed), CompareOperator.EQ, "a a");
-        assert_cmpstr(string.joinv(" ", released), CompareOperator.EQ, "a ctrl+up");
+        assert_cmpstr(string.joinv(" ", pressed), EQ, "a a");
+        assert_cmpstr(string.joinv(" ", released), EQ, "a ctrl+up");
         window.close();
     });
 }

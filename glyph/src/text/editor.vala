@@ -152,7 +152,7 @@ internal class Glyph.Edit {
         if (kind != next.kind) return false;
 
         switch (kind) {
-            case EditKind.TYPING:
+            case TYPING:
                 if (next.removed != "" || next.start != start + inserted.length) return false;
                 if (next.inserted == "\n") return false;
                 // a step is a word with the spaces after it
@@ -160,7 +160,7 @@ internal class Glyph.Edit {
                 if (last.isspace() && !next.inserted.get_char().isspace()) return false;
                 inserted += next.inserted;
                 return true;
-            case EditKind.DELETION:
+            case DELETION:
                 if (next.start == start) {
                     removed += next.removed;
                 } else if (next.start + next.removed.length == start) {
@@ -373,15 +373,15 @@ internal class Glyph.TextEditor : Object {
     }
 
     // in place of the selection
-    public void insert(string text, EditKind kind = EditKind.OTHER) {
+    public void insert(string text, EditKind kind = OTHER) {
         var sanitized = string.joinv("\n", sanitize(text));
         if (sanitized != "") replace(selection_start, selection_end, sanitized, kind);
     }
 
     // the selection instead when there is one
-    private void delete_range(int start, int end, EditKind kind = EditKind.OTHER) {
+    private void delete_range(int start, int end, EditKind kind = OTHER) {
         if (has_selection) {
-            replace(selection_start, selection_end, "", EditKind.OTHER);
+            replace(selection_start, selection_end, "", OTHER);
         } else {
             replace(start, end, "", kind);
         }
@@ -464,7 +464,7 @@ internal class Glyph.TextEditor : Object {
 
     public void drag(MouseEvent event, int nearest, int under) {
         // the release was missed
-        if (event.button != MouseButton.LEFT)
+        if (event.button != LEFT)
             dragging = false;
         if (dragging) select_to(nearest, under);
     }
@@ -507,7 +507,7 @@ internal class Glyph.TextEditor : Object {
 
     private static CharKind kind_of(string cluster) {
         var c = cluster.get_char();
-        if (c.isspace()) return CharKind.SPACE;
+        if (c.isspace()) return SPACE;
         return c.ispunct() && c != '_' ? CharKind.PUNCTUATION : CharKind.WORD;
     }
 
@@ -521,7 +521,7 @@ internal class Glyph.TextEditor : Object {
     // punctuation next to each other is a word of its own
     private int word_start() {
         var i = cursor;
-        while (i > 0 && kind_at(i - 1) == CharKind.SPACE) i--;
+        while (i > 0 && kind_at(i - 1) == SPACE) i--;
         if (i == 0) return 0;
         var kind = kind_at(i - 1);
         while (i > 0 && kind_at(i - 1) == kind) i--;
@@ -530,7 +530,7 @@ internal class Glyph.TextEditor : Object {
 
     private int word_end() {
         var i = cursor;
-        while (i < length && kind_at(i) == CharKind.SPACE) i++;
+        while (i < length && kind_at(i) == SPACE) i++;
         if (i == length) return length;
         var kind = kind_at(i);
         while (i < length && kind_at(i) == kind) i++;
@@ -540,8 +540,8 @@ internal class Glyph.TextEditor : Object {
     // of the word with the punctuation in it, which is what Ctrl+W deletes in a shell
     private int spaced_word_start() {
         var i = cursor;
-        while (i > 0 && kind_at(i - 1) == CharKind.SPACE) i--;
-        while (i > 0 && kind_at(i - 1) != CharKind.SPACE) i--;
+        while (i > 0 && kind_at(i - 1) == SPACE) i--;
+        while (i > 0 && kind_at(i - 1) != SPACE) i--;
         return i;
     }
 
@@ -567,40 +567,40 @@ internal class Glyph.TextEditor : Object {
     }
 
     public bool handle_key(KeyEvent event) {
-        var ctrl = Modifiers.CTRL in event.modifiers;
-        var alt = Modifiers.ALT in event.modifiers;
-        var shift = Modifiers.SHIFT in event.modifiers;
+        var ctrl = CTRL in event.modifiers;
+        var alt = ALT in event.modifiers;
+        var shift = SHIFT in event.modifiers;
 
         switch (event.key) {
-            case Key.LEFT:
+            case LEFT:
                 if (ctrl || alt) {
                     move_to(word_start(), shift);
                 } else {
                     move_back(shift);
                 }
                 return true;
-            case Key.RIGHT:
+            case RIGHT:
                 if (ctrl || alt) {
                     move_to(word_end(), shift);
                 } else {
                     move_forward(shift);
                 }
                 return true;
-            case Key.BACKSPACE:
+            case BACKSPACE:
                 if (ctrl || alt) {
                     delete_range(word_start(), cursor);
                 } else {
-                    delete_range(cursor - 1, cursor, EditKind.DELETION);
+                    delete_range(cursor - 1, cursor, DELETION);
                 }
                 return true;
-            case Key.DELETE:
+            case DELETE:
                 if (ctrl || alt) {
                     delete_range(cursor, word_end());
                 } else {
-                    delete_range(cursor, cursor + 1, EditKind.DELETION);
+                    delete_range(cursor, cursor + 1, DELETION);
                 }
                 return true;
-            case Key.CHARACTER:
+            case CHARACTER:
                 break;
             default:
                 return false;
@@ -622,10 +622,10 @@ internal class Glyph.TextEditor : Object {
                     move_forward(shift);
                     return true;
                 case 'd':
-                    delete_range(cursor, cursor + 1, EditKind.DELETION);
+                    delete_range(cursor, cursor + 1, DELETION);
                     return true;
                 case 'h':
-                    delete_range(cursor - 1, cursor, EditKind.DELETION);
+                    delete_range(cursor - 1, cursor, DELETION);
                     return true;
                 case 'w':
                     delete_range(spaced_word_start(), cursor);
@@ -682,7 +682,7 @@ internal class Glyph.TextEditor : Object {
         }
 
         if (event.text == "") return false;
-        insert(event.text, EditKind.TYPING);
+        insert(event.text, TYPING);
         return true;
     }
 

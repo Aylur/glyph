@@ -49,7 +49,7 @@ public class Glyph.ClampLayout : LayoutManager {
 
     public override void allocate(Widget widget, int width, int height) {
         foreach (var child in visible_children(widget)) {
-            if (orientation == Orientation.HORIZONTAL) {
+            if (orientation == HORIZONTAL) {
                 var size = clamp_size(child, width, -1);
                 child.allocate((width - size) / 2, 0, size, height);
             } else {

@@ -55,7 +55,7 @@ public abstract class Glyph.Range : Container {
 
     // whether the lowest value is at the right or bottom end
     internal bool is_mirrored() {
-        return (orientation == Orientation.VERTICAL) != inverted;
+        return (orientation == VERTICAL) != inverted;
     }
 
     // how far along the track `value` is, from 0 to 1

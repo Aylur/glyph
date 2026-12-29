@@ -15,7 +15,7 @@ public class Glyph.HeadlessTerminal : Terminal {
 
     construct {
         // independent of the environment the tests run in
-        color_profile = ColorProfile.TRUE_COLOR;
+        color_profile = TRUE_COLOR;
         device = new HeadlessDevice(this);
         set_device(device);
         device.resize(columns, rows);
@@ -416,46 +416,46 @@ internal class Glyph.HeadlessDevice : Device {
             switch (code) {
                 case 0:
                     fg = bg = underline_color = null;
-                    attributes = Attributes.NONE;
-                    underline = Underline.NONE;
+                    attributes = NONE;
+                    underline = NONE;
                     break;
                 case 1:
-                    attributes |= Attributes.BOLD;
+                    attributes |= BOLD;
                     break;
                 case 2:
-                    attributes |= Attributes.DIM;
+                    attributes |= DIM;
                     break;
                 case 3:
-                    attributes |= Attributes.ITALIC;
+                    attributes |= ITALIC;
                     break;
                 case 4:
                     // 4:0 to 4:5 select the underline style, 4 alone is a single underline
                     var parts = fields[i].split(":");
                     var kind = parts.length > 1 ? int.parse(parts[1]) : 1;
                     Underline[] kinds = {
-                        Underline.NONE,
-                        Underline.SINGLE,
-                        Underline.DOUBLE,
-                        Underline.CURLY,
-                        Underline.DOTTED,
-                        Underline.DASHED,
+                        NONE,
+                        SINGLE,
+                        DOUBLE,
+                        CURLY,
+                        DOTTED,
+                        DASHED,
                     };
                     underline = kind >= 0 && kind < kinds.length ? kinds[kind] : Underline.SINGLE;
                     break;
                 case 24:
-                    underline = Underline.NONE;
+                    underline = NONE;
                     break;
                 case 59:
                     underline_color = null;
                     break;
                 case 5:
-                    attributes |= Attributes.BLINK;
+                    attributes |= BLINK;
                     break;
                 case 7:
-                    attributes |= Attributes.REVERSE;
+                    attributes |= REVERSE;
                     break;
                 case 9:
-                    attributes |= Attributes.STRIKETHROUGH;
+                    attributes |= STRIKETHROUGH;
                     break;
                 case 30:
                 case 31:
@@ -532,8 +532,8 @@ internal class Glyph.HeadlessDevice : Device {
         var plain =
             fg == null &&
             bg == null &&
-            attributes == Attributes.NONE &&
-            underline == Underline.NONE &&
+            attributes == NONE &&
+            underline == NONE &&
             underline_color == null;
         style = plain ? null : new Style(fg, bg, attributes, underline, underline_color);
     }

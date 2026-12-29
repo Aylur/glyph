@@ -15,7 +15,7 @@ public class Glyph.Separator : Widget {
 
     public Style? style { get; set; }
 
-    public Separator(Orientation orientation = Orientation.HORIZONTAL) {
+    public Separator(Orientation orientation = HORIZONTAL) {
         Object(orientation: orientation);
     }
 
@@ -26,7 +26,7 @@ public class Glyph.Separator : Widget {
     }
 
     private string line() {
-        return grapheme ?? (orientation == Orientation.HORIZONTAL ? "─" : "│");
+        return grapheme ?? (orientation == HORIZONTAL ? "─" : "│");
     }
 
     private int line_width() {
@@ -39,11 +39,11 @@ public class Glyph.Separator : Widget {
         out int minimum,
         out int natural
     ) {
-        minimum = natural = measured == Orientation.HORIZONTAL ? line_width() : 1;
+        minimum = natural = measured == HORIZONTAL ? line_width() : 1;
     }
 
     protected override void snapshot(Canvas canvas) {
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             canvas.fill(0, 0, canvas.width, 1, line(), style);
         } else {
             canvas.repeat(orientation, 0, 0, line_width(), canvas.height, line(), style);

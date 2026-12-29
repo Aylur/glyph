@@ -29,7 +29,7 @@ public class Glyph.Track : Container {
         notify["style"].connect(() => queue_draw());
 
         var click = new ClickController();
-        click.button = MouseButton.LEFT;
+        click.button = LEFT;
         click.pressed.connect(on_pressed);
         click.dragged.connect(on_dragged);
         click.released.connect(on_released);
@@ -105,7 +105,7 @@ public class Glyph.Track : Container {
     private int position_at(int x, int y, out int length) {
         int content_x, content_y, content_width, content_height;
         content_box(out content_x, out content_y, out content_width, out content_height);
-        var horizontal = layout.orientation == Orientation.HORIZONTAL;
+        var horizontal = layout.orientation == HORIZONTAL;
         length = horizontal ? content_width : content_height;
         var position = horizontal ? x - content_x : y - content_y;
         return is_mirrored() ? length - 1 - position : position;
@@ -164,7 +164,7 @@ public class Glyph.Track : Container {
         var slider = get_range() as Slider;
         if (drag_thumb == null) return;
         // the release was missed, or the thumb is gone
-        if (event.button != MouseButton.LEFT || slider == null || drag_thumb.parent != this) {
+        if (event.button != LEFT || slider == null || drag_thumb.parent != this) {
             end_drag();
             return;
         }
@@ -230,7 +230,7 @@ internal class Glyph.TrackLayout : LayoutManager {
     private const int NATURAL_LENGTH = 20;
 
     // follows the range, see `RangeLayout`
-    public Orientation orientation = Orientation.HORIZONTAL;
+    public Orientation orientation = HORIZONTAL;
 
     // all thumbs are as long as the longest, so that they are in the same place for the same value
     public int thumb_length(Track track, Thumb[] thumbs, int length) {
@@ -287,7 +287,7 @@ internal class Glyph.TrackLayout : LayoutManager {
         var track = (Track)widget;
         var range = track.get_range();
         var mirrored = track.is_mirrored();
-        var length = orientation == Orientation.HORIZONTAL ? width : height;
+        var length = orientation == HORIZONTAL ? width : height;
         var thumbs = track.get_thumbs();
         var thumb_size = thumb_length(track, thumbs, length);
         var starts = thumb_starts(track, thumbs, length - thumb_size);
@@ -328,9 +328,9 @@ internal class Glyph.TrackLayout : LayoutManager {
 
     // `start` counts from the end of the track with the lowest value
     private void place(Widget child, int start, int size, bool mirrored, int width, int height) {
-        var length = orientation == Orientation.HORIZONTAL ? width : height;
+        var length = orientation == HORIZONTAL ? width : height;
         var position = mirrored ? length - start - size : start;
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             child.allocate(position, 0, size, height);
         } else {
             child.allocate(0, position, width, size);

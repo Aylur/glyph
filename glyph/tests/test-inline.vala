@@ -11,7 +11,7 @@ Glyph.Inline present_inline(Glyph.HeadlessTerminal terminal, Glyph.Widget child)
 }
 
 Glyph.Box column(string[] lines) {
-    var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+    var box = new Glyph.Box(VERTICAL);
     foreach (var line in lines) box.append(text_of(line));
     return box;
 }
@@ -24,7 +24,7 @@ void add_inline_tests() {
 
         assert_false(terminal.alternate_screen);
         assert_screen(terminal, "$ run\none\ntwo\n\n");
-        assert_cmpint(root.height, CompareOperator.EQ, 2);
+        assert_cmpint(root.height, EQ, 2);
         root.close();
     });
 
@@ -48,7 +48,7 @@ void add_inline_tests() {
         for (int i = 0; i < 8; i++)
             box.append(text_of(i.to_string()));
         settle();
-        assert_cmpint(root.height, CompareOperator.EQ, 5);
+        assert_cmpint(root.height, EQ, 5);
         root.close();
     });
 
@@ -59,7 +59,7 @@ void add_inline_tests() {
 
         // the frame did not fit below the prompt, so the screen scrolled up
         assert_screen(terminal, "c\n$ run\none\ntwo");
-        assert_cmpstr(string.joinv(",", terminal.get_scrollback()), CompareOperator.EQ, "a,b");
+        assert_cmpstr(string.joinv(",", terminal.get_scrollback()), EQ, "a,b");
         root.close();
     });
 
@@ -73,16 +73,12 @@ void add_inline_tests() {
         root.static.append(column({ "log 2", "log 3" }));
         settle();
         assert_screen(terminal, "log 1\nlog 2\nlog 3\nframe");
-        assert_cmpstr(string.joinv(",", terminal.get_scrollback()), CompareOperator.EQ, "$ run");
+        assert_cmpstr(string.joinv(",", terminal.get_scrollback()), EQ, "$ run");
 
         root.static.append(text_of("log 4"));
         settle();
         assert_screen(terminal, "log 2\nlog 3\nlog 4\nframe");
-        assert_cmpstr(
-            string.joinv(",", terminal.get_scrollback()),
-            CompareOperator.EQ,
-            "$ run,log 1"
-        );
+        assert_cmpstr(string.joinv(",", terminal.get_scrollback()), EQ, "$ run,log 1");
         root.close();
     });
 
@@ -97,8 +93,8 @@ void add_inline_tests() {
         assert_screen(terminal, "$ run\none\ntwo\n\n");
         int x, y;
         assert_true(terminal.get_cursor(out x, out y));
-        assert_cmpint(x, CompareOperator.EQ, 0);
-        assert_cmpint(y, CompareOperator.EQ, 3);
+        assert_cmpint(x, EQ, 0);
+        assert_cmpint(y, EQ, 3);
     });
 
     Test.add_func("/inline/close-draws-pending", () => {
@@ -161,12 +157,12 @@ void add_inline_tests() {
 
         // the probe's cursor position report on the first row reads like Alt+F3 otherwise
         assert_true(terminal.detected);
-        assert_cmpstr(string.joinv(", ", keys.entries), CompareOperator.EQ, "");
+        assert_cmpstr(string.joinv(", ", keys.entries), EQ, "");
         assert_screen(terminal, "x\n\n");
 
         terminal.send("\x1b[1;3R");
         settle();
-        assert_cmpstr(string.joinv(", ", keys.entries), CompareOperator.EQ, "alt+f3");
+        assert_cmpstr(string.joinv(", ", keys.entries), EQ, "alt+f3");
         root.close();
     });
 
@@ -203,11 +199,11 @@ void add_inline_tests() {
         root.static = new Glyph.Static();
 
         var text = text_of("a b");
-        var bold = new Glyph.Style(null, null, Glyph.Attributes.BOLD);
+        var bold = new Glyph.Style(null, null, BOLD);
         text.style = bold;
         var box = new Glyph.Box();
         box.border = new Glyph.Border.ascii();
-        box.halign = Glyph.Align.START;
+        box.halign = START;
         box.append(text);
         root.static.append(box);
         settle();

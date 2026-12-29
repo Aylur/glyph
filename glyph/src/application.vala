@@ -22,10 +22,7 @@ public class Glyph.Application : GLib.Application {
         construct { _terminal = value; }
     }
 
-    public Application(
-        string? application_id = null,
-        ApplicationFlags flags = ApplicationFlags.DEFAULT_FLAGS
-    ) {
+    public Application(string? application_id = null, ApplicationFlags flags = DEFAULT_FLAGS) {
         Object(application_id: application_id, flags: flags);
     }
 

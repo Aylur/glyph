@@ -29,8 +29,8 @@ void assert_cursor(Glyph.HeadlessTerminal terminal, int expected_x, int expected
     settle();
     int x, y;
     assert_true(terminal.get_cursor(out x, out y));
-    assert_cmpint(x, CompareOperator.EQ, expected_x);
-    assert_cmpint(y, CompareOperator.EQ, expected_y);
+    assert_cmpint(x, EQ, expected_x);
+    assert_cmpint(y, EQ, expected_y);
 }
 
 // which cells of a row are drawn reversed, as `#`
@@ -39,7 +39,7 @@ string selected_cells(Glyph.HeadlessTerminal terminal, int y) {
     var sb = new StringBuilder();
     for (int x = 0; x < terminal.columns; x++) {
         var attributes = terminal.get_style(x, y)?.attributes ?? Glyph.Attributes.NONE;
-        sb.append_c(Glyph.Attributes.REVERSE in attributes ? '#' : '.');
+        sb.append_c(REVERSE in attributes ? '#' : '.');
     }
     return sb.str;
 }
@@ -55,18 +55,18 @@ void add_editing_tests() {
         var input = focused_input(terminal, out window, "one two");
 
         terminal.send("\x1b[1;2C\x1b[1;6C");
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "###.........");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, "###.........");
         // moving without shift goes to the side of the selection it moves to
         terminal.send("\x1b[D");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 0);
-        assert_cmpint(input.selection_bound, CompareOperator.EQ, 0);
+        assert_cmpint(input.cursor, EQ, 0);
+        assert_cmpint(input.selection_bound, EQ, 0);
         terminal.send("\x1b[1;6C\x1b[C");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 3);
+        assert_cmpint(input.cursor, EQ, 3);
 
         terminal.send("\x1b[1;2FX");
-        assert_cmpstr(input.text, CompareOperator.EQ, "oneX");
+        assert_cmpstr(input.text, EQ, "oneX");
         terminal.send("\x1b[1;2H\x7f");
-        assert_cmpstr(input.text, CompareOperator.EQ, "");
+        assert_cmpstr(input.text, EQ, "");
         window.close();
     });
 
@@ -77,15 +77,15 @@ void add_editing_tests() {
         view.cursor = 1;
 
         terminal.send("\x1b[1;2B\x1b[1;2B");
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, ".###.");
-        assert_cmpstr(selected_cells(terminal, 1), CompareOperator.EQ, "#....");
-        assert_cmpstr(selected_cells(terminal, 2), CompareOperator.EQ, "#....");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, ".###.");
+        assert_cmpstr(selected_cells(terminal, 1), EQ, "#....");
+        assert_cmpstr(selected_cells(terminal, 2), EQ, "#....");
         // on the last row it reaches to the end
         terminal.send("\x1b[1;2B");
-        assert_cmpstr(selected_cells(terminal, 2), CompareOperator.EQ, "###..");
+        assert_cmpstr(selected_cells(terminal, 2), EQ, "###..");
 
         terminal.send("\r");
-        assert_cmpstr(view.text, CompareOperator.EQ, "a\n");
+        assert_cmpstr(view.text, EQ, "a\n");
         window.close();
     });
 
@@ -95,25 +95,25 @@ void add_editing_tests() {
         var view = focused_view(terminal, out window, "one two four\nend");
 
         terminal.send(mouse(0, 1, 0) + mouse(32, 1, 1) + mouse(0, 1, 1, true));
-        assert_cmpint(view.selection_bound, CompareOperator.EQ, 1);
-        assert_cmpint(view.cursor, CompareOperator.EQ, 14);
+        assert_cmpint(view.selection_bound, EQ, 1);
+        assert_cmpint(view.cursor, EQ, 14);
         // moving after the release does not select
         terminal.send(mouse(35, 3, 0));
-        assert_cmpint(view.cursor, CompareOperator.EQ, 14);
+        assert_cmpint(view.cursor, EQ, 14);
 
         // a double click selects a word, also while dragging back over the ones before it
         var click = mouse(0, 5, 0) + mouse(0, 5, 0, true);
         terminal.send(click + mouse(0, 5, 0));
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "....###......");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, "....###......");
         terminal.send(mouse(32, 1, 0));
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "#######......");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, "#######......");
         terminal.send(mouse(32, 9, 0) + mouse(0, 9, 0, true));
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "....########.");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, "....########.");
 
         // and one more the line
         terminal.send(click);
-        assert_cmpint(view.selection_bound, CompareOperator.EQ, 0);
-        assert_cmpint(view.cursor, CompareOperator.EQ, 12);
+        assert_cmpint(view.selection_bound, EQ, 0);
+        assert_cmpint(view.cursor, EQ, 12);
         window.close();
     });
 
@@ -131,18 +131,18 @@ void add_editing_tests() {
 
         terminal.take_output();
         terminal.send("\x03\x18");
-        assert_cmpstr(string.joinv(" ", unhandled), CompareOperator.EQ, "ctrl+c ctrl+x");
+        assert_cmpstr(string.joinv(" ", unhandled), EQ, "ctrl+c ctrl+x");
         assert_false(terminal.take_output().contains("\x1b]52"));
 
         view.cursor = 6;
         view.selection_bound = 1;
         terminal.send("\x03");
         assert_true(terminal.take_output().contains(clipboard_sequence("é\nb\nc")));
-        assert_cmpint(view.selection_bound, CompareOperator.EQ, 1);
+        assert_cmpint(view.selection_bound, EQ, 1);
         terminal.send("\x18");
         assert_true(terminal.take_output().contains(clipboard_sequence("é\nb\nc")));
-        assert_cmpstr(view.text, CompareOperator.EQ, "ad");
-        assert_cmpint(unhandled.length, CompareOperator.EQ, 2);
+        assert_cmpstr(view.text, EQ, "ad");
+        assert_cmpint(unhandled.length, EQ, 2);
         window.close();
     });
 
@@ -154,27 +154,27 @@ void add_editing_tests() {
         // typing is undone by word
         terminal.send("one two\rx");
         terminal.send("\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one two\n");
+        assert_cmpstr(view.text, EQ, "one two\n");
         terminal.send("\x1a\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one ");
+        assert_cmpstr(view.text, EQ, "one ");
         terminal.send("\x19");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one two");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 7);
+        assert_cmpstr(view.text, EQ, "one two");
+        assert_cmpint(view.cursor, EQ, 7);
         terminal.send("\x1b[122;6u");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one two\n");
+        assert_cmpstr(view.text, EQ, "one two\n");
 
         // a new edit leaves nothing to redo
         terminal.send("\x1a!\x19");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one two!");
+        assert_cmpstr(view.text, EQ, "one two!");
 
         // deleting in a row is one step, which moving the cursor ends
         terminal.send("\x7f\x7f\x7f\x1b[D\x7f");
-        assert_cmpstr(view.text, CompareOperator.EQ, "onet");
+        assert_cmpstr(view.text, EQ, "onet");
         terminal.send("\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one t");
+        assert_cmpstr(view.text, EQ, "one t");
         terminal.send("\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "one two!");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 8);
+        assert_cmpstr(view.text, EQ, "one two!");
+        assert_cmpint(view.cursor, EQ, 8);
         window.close();
     });
 
@@ -188,11 +188,11 @@ void add_editing_tests() {
         input.text = "";
         terminal.send("b");
         settle();
-        assert_cmpstr(input.text, CompareOperator.EQ, "b");
+        assert_cmpstr(input.text, EQ, "b");
         // what was typed before is not part of the history anymore
         terminal.send("\x1a\x1a");
         settle();
-        assert_cmpstr(input.text, CompareOperator.EQ, "");
+        assert_cmpstr(input.text, EQ, "");
         window.close();
     });
 
@@ -205,18 +205,18 @@ void add_editing_tests() {
 
         // the accent joins the letter before it, so the number of clusters changes
         terminal.send("\x1b[200~\u0301\na\x1b[201~");
-        assert_cmpstr(view.text, CompareOperator.EQ, "e\u0301\na2\n3");
+        assert_cmpstr(view.text, EQ, "e\u0301\na2\n3");
         terminal.send("\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "e1\n日2\n3");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 1);
-        assert_cmpint(view.selection_bound, CompareOperator.EQ, 4);
+        assert_cmpstr(view.text, EQ, "e1\n日2\n3");
+        assert_cmpint(view.cursor, EQ, 1);
+        assert_cmpint(view.selection_bound, EQ, 4);
         terminal.send("\x19");
-        assert_cmpstr(view.text, CompareOperator.EQ, "e\u0301\na2\n3");
+        assert_cmpstr(view.text, EQ, "e\u0301\na2\n3");
 
         // steps from before the text is replaced would not fit it
         view.text = "new";
         terminal.send("\x1a");
-        assert_cmpstr(view.text, CompareOperator.EQ, "new");
+        assert_cmpstr(view.text, EQ, "new");
         window.close();
     });
 
@@ -226,7 +226,7 @@ void add_editing_tests() {
         var view = focused_view(terminal, out window, "");
 
         terminal.send("first\rx\rthird");
-        assert_cmpstr(view.text, CompareOperator.EQ, "first\nx\nthird");
+        assert_cmpstr(view.text, EQ, "first\nx\nthird");
         assert_cursor(terminal, 5, 2);
         assert_screen(terminal, "first\nx\nthird\n");
 
@@ -240,14 +240,14 @@ void add_editing_tests() {
 
         // deleting a line break joins the lines
         terminal.send("\x7f");
-        assert_cmpstr(view.text, CompareOperator.EQ, "first\nxthird");
+        assert_cmpstr(view.text, EQ, "first\nxthird");
         terminal.send("\x15\x15");
-        assert_cmpstr(view.text, CompareOperator.EQ, "firstthird");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 5);
+        assert_cmpstr(view.text, EQ, "firstthird");
+        assert_cmpint(view.cursor, EQ, 5);
         terminal.send("\x1b[200~\r\na\tb\rc\x1b[201~\x0b");
-        assert_cmpstr(view.text, CompareOperator.EQ, "first\na\tb\nc");
+        assert_cmpstr(view.text, EQ, "first\na\tb\nc");
         terminal.send("\x1b[A\x05\x0b");
-        assert_cmpstr(view.text, CompareOperator.EQ, "first\na\tbc");
+        assert_cmpstr(view.text, EQ, "first\na\tbc");
         window.close();
     });
 
@@ -257,9 +257,9 @@ void add_editing_tests() {
         var view = focused_view(terminal, out window, "");
         // an accent typed on its own belongs to the letter before it
         terminal.send("xe\u0301");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 2);
+        assert_cmpint(view.cursor, EQ, 2);
         terminal.send("\x7f");
-        assert_cmpstr(view.text, CompareOperator.EQ, "x");
+        assert_cmpstr(view.text, EQ, "x");
         window.close();
     });
 
@@ -274,9 +274,9 @@ void add_editing_tests() {
         terminal.send("\x1b[B");
         assert_cursor(terminal, 1, 1);
         terminal.send("\x1b[H");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 4);
+        assert_cmpint(view.cursor, EQ, 4);
         terminal.send("\x1b[F");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 8);
+        assert_cmpint(view.cursor, EQ, 8);
         terminal.send("\x1b[B\x1b[B\x1b[F");
         assert_cursor(terminal, 5, 3);
         terminal.send("\x1b[C");
@@ -299,7 +299,7 @@ void add_editing_tests() {
         var terminal = new Glyph.HeadlessTerminal(4, 3);
         Glyph.Window window;
         var view = focused_view(terminal, out window, "1\n2\n3\n4\n5\nlong line");
-        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 3);
+        assert_cmpint(view.max_scroll_y, EQ, 3);
         assert_screen(terminal, "1\n2\n3");
 
         terminal.send("\x1b[6~");
@@ -335,13 +335,13 @@ void add_editing_tests() {
         settle();
 
         // one more column than the text for the cursor
-        assert_cmpint(view.max_scroll_x, CompareOperator.EQ, 4);
-        assert_cmpint(view.max_scroll_y, CompareOperator.EQ, 2);
-        assert_cmpint(view.view_width, CompareOperator.EQ, 4);
-        assert_cmpint(view.view_height, CompareOperator.EQ, 2);
+        assert_cmpint(view.max_scroll_x, EQ, 4);
+        assert_cmpint(view.max_scroll_y, EQ, 2);
+        assert_cmpint(view.view_width, EQ, 4);
+        assert_cmpint(view.view_height, EQ, 2);
         assert_cmpstr(
             string.joinv(" ", notified),
-            CompareOperator.EQ,
+            EQ,
             "view-width view-height max-scroll-x max-scroll-y"
         );
 
@@ -350,7 +350,7 @@ void add_editing_tests() {
         assert_screen(terminal, "┌────┐\n│cdef│\n│    │\n└────┘");
         view.scroll_x = 99;
         settle();
-        assert_cmpint(view.scroll_x, CompareOperator.EQ, 4);
+        assert_cmpint(view.scroll_x, EQ, 4);
         window.close();
     });
 
@@ -362,16 +362,16 @@ void add_editing_tests() {
         settle();
         // the right half of 日, behind the border
         terminal.send("\x1b[<0;3;3M\x1b[<0;3;3m");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 4);
+        assert_cmpint(view.cursor, EQ, 4);
         // after the end of a line
         terminal.send("\x1b[<0;7;2M\x1b[<0;7;2m");
-        assert_cmpint(view.cursor, CompareOperator.EQ, 2);
+        assert_cmpint(view.cursor, EQ, 2);
         window.close();
     });
 
     Test.add_func("/editing/arrows-in-viewport", () => {
         var terminal = new Glyph.HeadlessTerminal(4, 2);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var input = new Glyph.Input("a");
         var view = new Glyph.TextView("b");
         box.append(input);
@@ -386,7 +386,7 @@ void add_editing_tests() {
             editable.grab_focus();
             terminal.send("\x1b[B\x1b[B");
             settle();
-            assert_cmpint(viewport.scroll_y, CompareOperator.EQ, 0);
+            assert_cmpint(viewport.scroll_y, EQ, 0);
         }
         window.close();
     });
@@ -415,21 +415,21 @@ void add_editing_tests() {
         var input = focused_input(terminal, out window);
 
         terminal.send("héllo");
-        assert_cmpstr(input.text, CompareOperator.EQ, "héllo");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 5);
+        assert_cmpstr(input.text, EQ, "héllo");
+        assert_cmpint(input.cursor, EQ, 5);
 
         terminal.send("\x1b[D\x1b[DX");
-        assert_cmpstr(input.text, CompareOperator.EQ, "hélXlo");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 4);
+        assert_cmpstr(input.text, EQ, "hélXlo");
+        assert_cmpint(input.cursor, EQ, 4);
 
         terminal.send("\x1b[H\x7f\x1b[3~");
-        assert_cmpstr(input.text, CompareOperator.EQ, "élXlo");
+        assert_cmpstr(input.text, EQ, "élXlo");
 
         settle();
-        assert_cmpstr(terminal.get_line(0), CompareOperator.EQ, "élXlo");
+        assert_cmpstr(terminal.get_line(0), EQ, "élXlo");
         int x, y;
         assert_true(terminal.get_cursor(out x, out y));
-        assert_cmpint(x, CompareOperator.EQ, 0);
+        assert_cmpint(x, EQ, 0);
         window.close();
     });
 
@@ -440,9 +440,9 @@ void add_editing_tests() {
 
         input.cursor = 2;
         terminal.send("\x7f");
-        assert_cmpstr(input.text, CompareOperator.EQ, FAMILY);
+        assert_cmpstr(input.text, EQ, FAMILY);
         terminal.send("\x7f");
-        assert_cmpstr(input.text, CompareOperator.EQ, "");
+        assert_cmpstr(input.text, EQ, "");
         window.close();
     });
 
@@ -453,21 +453,21 @@ void add_editing_tests() {
         input.cursor = 11;
 
         terminal.send("\x17");
-        assert_cmpstr(input.text, CompareOperator.EQ, "foo bar ");
+        assert_cmpstr(input.text, EQ, "foo bar ");
 
         terminal.send("\x1b" + "b");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 4);
+        assert_cmpint(input.cursor, EQ, 4);
         terminal.send("\x1b[1;5D");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 0);
+        assert_cmpint(input.cursor, EQ, 0);
         terminal.send("\x1b[1;5C");
-        assert_cmpint(input.cursor, CompareOperator.EQ, 3);
+        assert_cmpint(input.cursor, EQ, 3);
 
         terminal.send("\x0b");
-        assert_cmpstr(input.text, CompareOperator.EQ, "foo");
+        assert_cmpstr(input.text, EQ, "foo");
         terminal.send("\x1b[HX\x05Y");
-        assert_cmpstr(input.text, CompareOperator.EQ, "XfooY");
+        assert_cmpstr(input.text, EQ, "XfooY");
         terminal.send("\x02\x15");
-        assert_cmpstr(input.text, CompareOperator.EQ, "Y");
+        assert_cmpstr(input.text, EQ, "Y");
         window.close();
     });
 
@@ -482,20 +482,20 @@ void add_editing_tests() {
             stops += input.cursor;
         }
         int[] ends = { 1, 7, 8, 11, 14, 16 };
-        for (int i = 0; i < ends.length; i++) assert_cmpint(stops[i], CompareOperator.EQ, ends[i]);
+        for (int i = 0; i < ends.length; i++) assert_cmpint(stops[i], EQ, ends[i]);
 
         input.cursor = 14;
         terminal.send("\x1b\x7f");
-        assert_cmpstr(input.text, CompareOperator.EQ, "a foo_b.bar c");
+        assert_cmpstr(input.text, EQ, "a foo_b.bar c");
         // back to the space, as in a shell
         terminal.send("\x17");
-        assert_cmpstr(input.text, CompareOperator.EQ, "a  c");
+        assert_cmpstr(input.text, EQ, "a  c");
 
         input.text = "foo.bar";
         var click = mouse(0, 5, 0) + mouse(0, 5, 0, true);
         terminal.send(click + click);
-        assert_cmpint(input.selection_bound, CompareOperator.EQ, 4);
-        assert_cmpint(input.cursor, CompareOperator.EQ, 7);
+        assert_cmpint(input.selection_bound, EQ, 4);
+        assert_cmpint(input.cursor, EQ, 7);
         window.close();
     });
 
@@ -507,10 +507,10 @@ void add_editing_tests() {
 
         terminal.send("\x01");
         // without scrolling to the end, where the cursor is
-        assert_cmpstr(selected_cells(terminal, 0), CompareOperator.EQ, "##..");
+        assert_cmpstr(selected_cells(terminal, 0), EQ, "##..");
         assert_screen(terminal, "a\nb");
         terminal.send("x");
-        assert_cmpstr(view.text, CompareOperator.EQ, "x");
+        assert_cmpstr(view.text, EQ, "x");
         window.close();
     });
 
@@ -530,16 +530,16 @@ void add_editing_tests() {
         window.add_controller(keys);
 
         terminal.send("q\r\x1b[A");
-        assert_cmpstr(input.text, CompareOperator.EQ, "q");
-        assert_cmpint(activated, CompareOperator.EQ, 1);
+        assert_cmpstr(input.text, EQ, "q");
+        assert_cmpint(activated, EQ, 1);
         // keys the input does not use still bubble
-        assert_cmpstr(reached.to_string(), CompareOperator.EQ, "up");
+        assert_cmpstr(reached.to_string(), EQ, "up");
         window.close();
     });
 
     Test.add_func("/editing/paste", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 2);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var a = new Glyph.Input();
         var b = new Glyph.Input();
         box.append(a);
@@ -548,17 +548,17 @@ void add_editing_tests() {
 
         a.grab_focus();
         terminal.send("\x1b[200~one\ntwo\r\nthree\x1b[201~");
-        assert_cmpstr(a.text, CompareOperator.EQ, "one two three");
-        assert_cmpstr(b.text, CompareOperator.EQ, "");
+        assert_cmpstr(a.text, EQ, "one two three");
+        assert_cmpstr(b.text, EQ, "");
 
         b.grab_focus();
         terminal.send("\x1b[200~x\x1b[201~");
-        assert_cmpstr(a.text, CompareOperator.EQ, "one two three");
-        assert_cmpstr(b.text, CompareOperator.EQ, "x");
+        assert_cmpstr(a.text, EQ, "one two three");
+        assert_cmpstr(b.text, EQ, "x");
 
         window.focus_widget = null;
         terminal.send("\x1b[200~y\x1b[201~");
-        assert_cmpstr(b.text, CompareOperator.EQ, "x");
+        assert_cmpstr(b.text, EQ, "x");
         window.close();
     });
 
@@ -569,24 +569,24 @@ void add_editing_tests() {
 
         terminal.send("abcdefgh");
         settle();
-        assert_cmpstr(input.text, CompareOperator.EQ, "abcdefgh");
+        assert_cmpstr(input.text, EQ, "abcdefgh");
         // the cursor sits in the last column after the text
-        assert_cmpstr(terminal.get_line(0), CompareOperator.EQ, "efgh");
+        assert_cmpstr(terminal.get_line(0), EQ, "efgh");
         int x, y;
         terminal.get_cursor(out x, out y);
-        assert_cmpint(x, CompareOperator.EQ, 4);
+        assert_cmpint(x, EQ, 4);
 
         terminal.send("\x1b[H");
         settle();
-        assert_cmpstr(terminal.get_line(0), CompareOperator.EQ, "abcde");
+        assert_cmpstr(terminal.get_line(0), EQ, "abcde");
         terminal.get_cursor(out x, out y);
-        assert_cmpint(x, CompareOperator.EQ, 0);
+        assert_cmpint(x, EQ, 0);
         window.close();
     });
 
     Test.add_func("/editing/click", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 4);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var other = new Glyph.Input("other");
         var input = new Glyph.Input("日本語");
         input.border = new Glyph.Border.single();
@@ -598,7 +598,7 @@ void add_editing_tests() {
         // the right half of 本 at cell 4 of the content, behind the border
         terminal.send("\x1b[<0;5;3M\x1b[<0;5;3m");
         assert_true(input.has_focus);
-        assert_cmpint(input.cursor, CompareOperator.EQ, 2);
+        assert_cmpint(input.cursor, EQ, 2);
         window.close();
     });
 
@@ -606,11 +606,11 @@ void add_editing_tests() {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
         Glyph.Window window;
         var input = focused_input(terminal, out window, "ab\ncd\x1b");
-        assert_cmpstr(input.text, CompareOperator.EQ, "ab cd");
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "ab cd\n");
+        assert_cmpstr(input.text, EQ, "ab cd");
+        assert_cmpstr(terminal.get_text(), EQ, "ab cd\n");
 
         input.text = "a\r\nb\tc\x07";
-        assert_cmpstr(input.text, CompareOperator.EQ, "a b\tc");
+        assert_cmpstr(input.text, EQ, "a b\tc");
         window.close();
     });
 
@@ -631,8 +631,8 @@ void add_editing_tests() {
 
         // only the root on screen gets what is pasted
         terminal.send("\x1b[200~hi\x1b[201~");
-        assert_cmpstr(shown.text, CompareOperator.EQ, "hi");
-        assert_cmpstr(hidden.text, CompareOperator.EQ, "");
+        assert_cmpstr(shown.text, EQ, "hi");
+        assert_cmpstr(hidden.text, EQ, "");
         above.close();
         below.close();
     });

@@ -8,8 +8,8 @@ public class Glyph.FixedLayout : LayoutManager {
 
     private static void natural_size(Widget child, out int width, out int height) {
         int minimum;
-        child.measure(Orientation.HORIZONTAL, -1, out minimum, out width);
-        child.measure(Orientation.VERTICAL, width, out minimum, out height);
+        child.measure(HORIZONTAL, -1, out minimum, out width);
+        child.measure(VERTICAL, width, out minimum, out height);
     }
 
     public override void measure(
@@ -26,7 +26,7 @@ public class Glyph.FixedLayout : LayoutManager {
             natural_size(child, out width, out height);
             natural = int.max(
                 natural,
-                orientation == Orientation.HORIZONTAL ? position.x + width : position.y + height
+                orientation == HORIZONTAL ? position.x + width : position.y + height
             );
         }
         minimum = natural;

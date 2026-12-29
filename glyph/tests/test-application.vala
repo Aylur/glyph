@@ -32,7 +32,7 @@ void add_application_tests() {
         present_root(b);
         assert_screen(terminal, "b");
         assert_true(application.get_active_root() == b);
-        assert_cmpint(application.get_roots().length, CompareOperator.EQ, 2);
+        assert_cmpint(application.get_roots().length, EQ, 2);
 
         // and closing it presents the one below again
         b.close();
@@ -50,7 +50,7 @@ void add_application_tests() {
         b.close();
         settle();
         assert_screen(terminal, "a");
-        assert_cmpint(application.get_roots().length, CompareOperator.EQ, 1);
+        assert_cmpint(application.get_roots().length, EQ, 1);
 
         a.close();
         assert_false(terminal.active);
@@ -74,8 +74,8 @@ void add_application_tests() {
         });
 
         // runs while a root is open
-        assert_cmpint(application.run({ "glyph-tests" }), CompareOperator.EQ, 0);
-        assert_cmpstr(shown, CompareOperator.EQ, "hi");
+        assert_cmpint(application.run({ "glyph-tests" }), EQ, 0);
+        assert_cmpstr(shown, EQ, "hi");
         assert_false(terminal.active);
     });
 
@@ -93,9 +93,9 @@ void add_application_tests() {
         });
 
         // SIGINT quits, closing every root without presenting the ones below again
-        assert_cmpint(application.run({ "glyph-tests" }), CompareOperator.EQ, 0);
+        assert_cmpint(application.run({ "glyph-tests" }), EQ, 0);
         assert_false(terminal.active);
-        assert_cmpint(application.get_roots().length, CompareOperator.EQ, 0);
+        assert_cmpint(application.get_roots().length, EQ, 0);
     });
 
     Test.add_func("/application/foreign-root", () => {

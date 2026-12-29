@@ -56,7 +56,7 @@ public class Glyph.Image : Widget {
         var rows = int.max(1, (int)Math.ceil(texture.height / cell_height));
 
         minimum = 1;
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             natural = for_size < 0 || for_size >= rows
                 ? columns
                 : int.max(1, (int)Math.round(for_size * ratio()));

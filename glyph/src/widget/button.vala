@@ -30,7 +30,7 @@ public class Glyph.Button : Container {
         layout_manager = new BinLayout();
 
         var click = new ClickController();
-        click.button = MouseButton.LEFT;
+        click.button = LEFT;
         click.pressed.connect(on_pressed);
         click.released.connect(on_released);
         add_controller(click);
@@ -42,7 +42,7 @@ public class Glyph.Button : Container {
 
         var keys = new KeyController();
         // keys for a focusable widget inside of the button do not click it
-        keys.propagation_phase = PropagationPhase.TARGET;
+        keys.propagation_phase = TARGET;
         keys.key_pressed.connect(on_key);
         add_controller(keys);
     }
@@ -79,11 +79,11 @@ public class Glyph.Button : Container {
 
     private bool on_key(KeyEvent event) {
         var modifiers = event.modifiers & ~(Modifiers.CAPS_LOCK | Modifiers.NUM_LOCK);
-        var space = event.key == Key.CHARACTER && event.codepoint == ' ';
-        if (modifiers != Modifiers.NONE || (event.key != Key.ENTER && !space)) return false;
+        var space = event.key == CHARACTER && event.codepoint == ' ';
+        if (modifiers != NONE || (event.key != ENTER && !space)) return false;
 
         // holding the key down clicks once
-        if (event.action == KeyAction.PRESS)
+        if (event.action == PRESS)
             clicked();
         return true;
     }

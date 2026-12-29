@@ -31,7 +31,7 @@ Glyph.ClickController recording_click(string name, Log log, bool stop = false) {
 void add_event_tests() {
     Test.add_func("/events/click-bubbles", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 3);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         box.border = new Glyph.Border.single();
         var text = text_of("hello");
         box.append(text);
@@ -42,50 +42,46 @@ void add_event_tests() {
         text.add_controller(recording_click("text", log));
 
         terminal.send(mouse(0, 2, 1));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "text pressed 1,0, box pressed 2,1");
+        assert_cmpstr(log.to_string(), EQ, "text pressed 1,0, box pressed 2,1");
 
         // a press on the border only reaches the box
         log.entries = {};
         terminal.send(mouse(0, 0, 0));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "box pressed 0,0");
+        assert_cmpstr(log.to_string(), EQ, "box pressed 0,0");
         window.close();
     });
 
     Test.add_func("/events/stop-and-capture", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var text = text_of("hello");
         box.append(text);
         var window = present(terminal, box);
 
         var log = new Log();
         var capture = recording_click("box capture", log);
-        capture.propagation_phase = Glyph.PropagationPhase.CAPTURE;
+        capture.propagation_phase = CAPTURE;
         box.add_controller(capture);
         box.add_controller(recording_click("box", log));
         text.add_controller(recording_click("text", log, true));
 
         terminal.send(mouse(0, 1, 0));
-        assert_cmpstr(
-            log.to_string(),
-            CompareOperator.EQ,
-            "box capture pressed 1,0, text pressed 1,0"
-        );
+        assert_cmpstr(log.to_string(), EQ, "box capture pressed 1,0, text pressed 1,0");
 
         // TARGET controllers only see events aimed at their own widget
         log.entries = {};
         var target_only = recording_click("box target", log);
-        target_only.propagation_phase = Glyph.PropagationPhase.TARGET;
+        target_only.propagation_phase = TARGET;
         box.remove_controller(capture);
         box.add_controller(target_only);
         terminal.send(mouse(0, 1, 0));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "text pressed 1,0");
+        assert_cmpstr(log.to_string(), EQ, "text pressed 1,0");
         window.close();
     });
 
     Test.add_func("/events/release-goes-to-press", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var a = text_of("aaa");
         var b = text_of("bbb");
         box.append(a);
@@ -98,20 +94,16 @@ void add_event_tests() {
 
         terminal.send(mouse(0, 1, 0));
         terminal.send(mouse(0, 1, 1, true));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "a pressed 1,0, a released 1,1");
+        assert_cmpstr(log.to_string(), EQ, "a pressed 1,0, a released 1,1");
 
         // a controller filtering for another button sees nothing
         log.entries = {};
         var right = recording_click("right", log);
-        right.button = Glyph.MouseButton.RIGHT;
+        right.button = RIGHT;
         b.add_controller(right);
         terminal.send(mouse(0, 0, 1));
         terminal.send(mouse(2, 0, 1));
-        assert_cmpstr(
-            log.to_string(),
-            CompareOperator.EQ,
-            "b pressed 0,0, b pressed 0,0, right pressed 0,0"
-        );
+        assert_cmpstr(log.to_string(), EQ, "b pressed 0,0, b pressed 0,0, right pressed 0,0");
         window.close();
     });
 
@@ -129,17 +121,17 @@ void add_event_tests() {
         text.add_controller(recording_click("text", log));
 
         terminal.send(mouse(0, 4, 0));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "link pressed 4,0, text pressed 4,0");
+        assert_cmpstr(log.to_string(), EQ, "link pressed 4,0, text pressed 4,0");
 
         log.entries = {};
         terminal.send(mouse(0, 1, 0));
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "text pressed 1,0");
+        assert_cmpstr(log.to_string(), EQ, "text pressed 1,0");
         window.close();
     });
 
     Test.add_func("/events/motion", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var a = text_of("aaa");
         var b = text_of("bbb");
         box.append(a);
@@ -161,21 +153,17 @@ void add_event_tests() {
         terminal.send(mouse(35, 1, 0));
         assert_cmpstr(
             string.joinv(", ", log),
-            CompareOperator.EQ,
+            EQ,
             "box enter 1,0, a enter 1,0, box motion, a motion"
         );
 
         log = {};
         terminal.send(mouse(35, 1, 1));
-        assert_cmpstr(
-            string.joinv(", ", log),
-            CompareOperator.EQ,
-            "a leave, b enter 1,0, box motion, b motion"
-        );
+        assert_cmpstr(string.joinv(", ", log), EQ, "a leave, b enter 1,0, box motion, b motion");
 
         log = {};
         window.close();
-        assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "box leave, b leave");
+        assert_cmpstr(string.joinv(", ", log), EQ, "box leave, b leave");
     });
 
     Test.add_func("/events/scroll", () => {
@@ -192,13 +180,13 @@ void add_event_tests() {
         text.add_controller(scroll);
 
         terminal.send(mouse(64, 0, 0) + mouse(65, 0, 0) + mouse(66, 0, 0) + mouse(67, 0, 0));
-        assert_cmpstr(string.joinv(" ", log), CompareOperator.EQ, "0,-1 0,1 -1,0 1,0");
+        assert_cmpstr(string.joinv(" ", log), EQ, "0,-1 0,1 -1,0 1,0");
         window.close();
     });
 
     Test.add_func("/events/keys", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 2);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var text = text_of("hello");
         box.append(text);
         var window = present(terminal, box);
@@ -222,26 +210,26 @@ void add_event_tests() {
 
         // without a focus widget keys go to the root
         terminal.send("a");
-        assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "window a");
+        assert_cmpstr(string.joinv(", ", log), EQ, "window a");
 
         log = {};
         window.focus_widget = text;
         terminal.send("a\x1b[97;1:3u");
         assert_cmpstr(
             string.joinv(", ", log),
-            CompareOperator.EQ,
+            EQ,
             "text a, box a, window a, text released a, box released a, window released a"
         );
 
         log = {};
         terminal.send("q");
-        assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "text q, box q");
+        assert_cmpstr(string.joinv(", ", log), EQ, "text q, box q");
 
         // a focus widget outside of the root is ignored
         log = {};
         window.focus_widget = text_of("elsewhere");
         terminal.send("a");
-        assert_cmpstr(string.joinv(", ", log), CompareOperator.EQ, "window a");
+        assert_cmpstr(string.joinv(", ", log), EQ, "window a");
         window.close();
     });
 

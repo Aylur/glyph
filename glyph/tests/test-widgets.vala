@@ -4,8 +4,8 @@ const string PLACEHOLDER = "\xf4\x8e\xbb\xae";
 Glyph.Button button_with(string label) {
     var button = new Glyph.Button();
     button.child = text_of(label);
-    button.halign = Glyph.Align.START;
-    button.valign = Glyph.Align.START;
+    button.halign = START;
+    button.valign = START;
     return button;
 }
 
@@ -62,22 +62,22 @@ void add_widget_tests() {
         terminal.send(mouse(0, 1, 0));
         assert_true(button.pressed);
         assert_true(button.has_focus);
-        assert_cmpint(clicks, CompareOperator.EQ, 0);
+        assert_cmpint(clicks, EQ, 0);
         terminal.send(mouse(0, 1, 0, true));
         assert_false(button.pressed);
-        assert_cmpint(clicks, CompareOperator.EQ, 1);
+        assert_cmpint(clicks, EQ, 1);
 
         // released somewhere else
         terminal.send(mouse(0, 1, 0));
         terminal.send(mouse(0, 5, 1, true));
         assert_false(button.pressed);
-        assert_cmpint(clicks, CompareOperator.EQ, 1);
+        assert_cmpint(clicks, EQ, 1);
 
         // the right button
         terminal.send(mouse(2, 1, 0));
         assert_false(button.pressed);
         terminal.send(mouse(2, 1, 0, true));
-        assert_cmpint(clicks, CompareOperator.EQ, 1);
+        assert_cmpint(clicks, EQ, 1);
         window.close();
     });
 
@@ -93,18 +93,18 @@ void add_widget_tests() {
         button.grab_focus();
         terminal.send("\r");
         terminal.send(" ");
-        assert_cmpint(clicks, CompareOperator.EQ, 2);
+        assert_cmpint(clicks, EQ, 2);
         // held down, with a modifier and another key
         terminal.send("\x1b[13;1:2u");
         terminal.send("\x1b[13;5u");
         terminal.send("x");
-        assert_cmpint(clicks, CompareOperator.EQ, 2);
+        assert_cmpint(clicks, EQ, 2);
 
         input.grab_focus();
         terminal.send(" ");
         terminal.send("\r");
-        assert_cmpint(clicks, CompareOperator.EQ, 2);
-        assert_cmpstr(input.text, CompareOperator.EQ, " ");
+        assert_cmpint(clicks, EQ, 2);
+        assert_cmpstr(input.text, EQ, " ");
         window.close();
     });
 
@@ -170,7 +170,7 @@ void add_widget_tests() {
 
     Test.add_func("/separator/pattern", () => {
         var terminal = new Glyph.HeadlessTerminal(3, 3);
-        var line = new Glyph.Separator(Glyph.Orientation.VERTICAL);
+        var line = new Glyph.Separator(VERTICAL);
         line.grapheme = "|:";
         var window = present(terminal, line);
         // a single line even when it is given more room
@@ -186,8 +186,8 @@ void add_widget_tests() {
         var meter = new Glyph.Meter(0.625);
         var track = new Glyph.Track();
         var fill = new Glyph.Fill();
-        meter.orientation = Glyph.Orientation.VERTICAL;
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        meter.orientation = VERTICAL;
+        var box = new Glyph.Box(VERTICAL);
         box.append(track);
         box.append(text_of("x"));
         meter.child = box;
@@ -195,7 +195,7 @@ void add_widget_tests() {
         track.style = new Glyph.Style(null, blue);
         fill.style = new Glyph.Style(green, red);
         fill.style_cell.connect((cell, length) => {
-            assert_cmpint(length, CompareOperator.EQ, 4);
+            assert_cmpint(length, EQ, 4);
             return cell == 0 ? new Glyph.Style(red) : null;
         });
         var window = present(terminal, meter);
@@ -242,32 +242,32 @@ void add_widget_tests() {
         // from the step it is shown at
         thumb.grab_focus();
         terminal.send("\x1b[C");
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 45);
+        assert_cmpfloat(thumb.value, EQ, 45);
         terminal.send("\x1b[B");
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 40);
+        assert_cmpfloat(thumb.value, EQ, 40);
         terminal.send("\x1b[5~");
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 50);
+        assert_cmpfloat(thumb.value, EQ, 50);
         terminal.send("\x1b[F");
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 100);
+        assert_cmpfloat(thumb.value, EQ, 100);
         settle();
         assert_screen(terminal, "==========o");
-        assert_cmpint(changes, CompareOperator.EQ, 4);
+        assert_cmpint(changes, EQ, 4);
 
         // already at the end
         terminal.send("\x1b[C");
-        assert_cmpint(changes, CompareOperator.EQ, 4);
-        assert_cmpint(ends, CompareOperator.EQ, 4);
+        assert_cmpint(changes, EQ, 4);
+        assert_cmpint(ends, EQ, 4);
 
         slider.inverted = true;
         terminal.send("\x1b[C");
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 95);
+        assert_cmpfloat(thumb.value, EQ, 95);
         window.close();
     });
 
     Test.add_func("/slider/drag", () => {
         var terminal = new Glyph.HeadlessTerminal(11, 3);
         var slider = slider_with({ 33 });
-        slider.valign = Glyph.Align.START;
+        slider.valign = START;
         var thumb = slider.get_thumbs()[0];
         var window = present(terminal, slider);
         var ends = 0;
@@ -277,29 +277,29 @@ void add_widget_tests() {
         terminal.send(mouse(0, 3, 0));
         assert_true(thumb.dragging && thumb.has_focus);
         terminal.send(mouse(32, 3, 1));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 33);
+        assert_cmpfloat(thumb.value, EQ, 33);
 
         // off the track, and past its end
         terminal.send(mouse(32, 6, 2));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 60);
+        assert_cmpfloat(thumb.value, EQ, 60);
         thumb.value = 0;
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 60);
+        assert_cmpfloat(thumb.value, EQ, 60);
         // another button does not end it
         terminal.send(mouse(2, 6, 2));
         terminal.send(mouse(2, 6, 2, true));
         terminal.send(mouse(32, 20, 2));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 100);
-        assert_cmpint(ends, CompareOperator.EQ, 0);
+        assert_cmpfloat(thumb.value, EQ, 100);
+        assert_cmpint(ends, EQ, 0);
         terminal.send(mouse(0, 20, 2, true));
         assert_false(thumb.dragging);
-        assert_cmpint(ends, CompareOperator.EQ, 1);
+        assert_cmpint(ends, EQ, 1);
         terminal.send(mouse(35, 2, 0));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 100);
+        assert_cmpfloat(thumb.value, EQ, 100);
         settle();
 
         // a press on the track moves it there
         terminal.send(mouse(0, 2, 0));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 20);
+        assert_cmpfloat(thumb.value, EQ, 20);
 
         // closing while it is held
         window.close();
@@ -317,7 +317,7 @@ void add_widget_tests() {
         terminal.send(mouse(0, 2, 0));
         terminal.send(mouse(32, 9, 0));
         terminal.send(mouse(0, 9, 0, true));
-        assert_cmpfloat(thumbs[0].value, CompareOperator.EQ, 60);
+        assert_cmpfloat(thumbs[0].value, EQ, 60);
         settle();
         assert_screen(terminal, "------o----");
 
@@ -325,21 +325,21 @@ void add_widget_tests() {
         terminal.send(mouse(0, 6, 0));
         terminal.send(mouse(32, 4, 0));
         terminal.send(mouse(0, 4, 0, true));
-        assert_cmpfloat(thumbs[0].value, CompareOperator.EQ, 40);
-        assert_cmpfloat(thumbs[1].value, CompareOperator.EQ, 60);
+        assert_cmpfloat(thumbs[0].value, EQ, 40);
+        assert_cmpfloat(thumbs[1].value, EQ, 60);
         settle();
 
         // a press on the track moves the closest one
         terminal.send(mouse(0, 9, 0));
         terminal.send(mouse(0, 9, 0, true));
-        assert_cmpfloat(thumbs[1].value, CompareOperator.EQ, 90);
+        assert_cmpfloat(thumbs[1].value, EQ, 90);
         window.close();
     });
 
     Test.add_func("/slider/scrollbar", () => {
         var terminal = new Glyph.HeadlessTerminal(1, 10);
         var slider = slider_with({ 0 });
-        slider.orientation = Glyph.Orientation.VERTICAL;
+        slider.orientation = VERTICAL;
         slider.inverted = true;
         slider.max_value = 24;
         slider.page_size = 8;
@@ -349,12 +349,12 @@ void add_widget_tests() {
         assert_screen(terminal, "o\no\no\n-\n-\n-\n-\n-\n-\n-");
 
         terminal.send(mouse(65, 0, 5));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 4);
+        assert_cmpfloat(thumb.value, EQ, 4);
         // held by its last cell
         settle();
         terminal.send(mouse(0, 0, 3));
         terminal.send(mouse(32, 0, 9));
-        assert_cmpfloat(thumb.value, CompareOperator.EQ, 24);
+        assert_cmpfloat(thumb.value, EQ, 24);
         settle();
         assert_screen(terminal, "=\n=\n=\n=\n=\n=\n=\no\no\no");
         window.close();
@@ -392,18 +392,18 @@ void add_widget_tests() {
         var terminal = new Glyph.HeadlessTerminal(40, 40);
         // 200x100 pixels are 20x5 cells of 10x20 pixels
         var image = new Glyph.Image(new Glyph.Texture(new Bytes(new uint8[80000]), 200, 100));
-        image.halign = Glyph.Align.START;
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        image.halign = START;
+        var box = new Glyph.Box(VERTICAL);
         box.append(image);
         var window = present(terminal, box);
-        assert_cmpint(image.width, CompareOperator.EQ, 20);
-        assert_cmpint(image.height, CompareOperator.EQ, 5);
+        assert_cmpint(image.width, EQ, 20);
+        assert_cmpint(image.height, EQ, 5);
 
         // the height follows when there is less space
         terminal.resize(8, 40);
         settle();
-        assert_cmpint(image.width, CompareOperator.EQ, 8);
-        assert_cmpint(image.height, CompareOperator.EQ, 2);
+        assert_cmpint(image.width, EQ, 8);
+        assert_cmpint(image.height, EQ, 2);
         window.close();
     });
 
@@ -411,8 +411,8 @@ void add_widget_tests() {
         var terminal = new Glyph.HeadlessTerminal(6, 4);
         var texture = new Glyph.Texture(new Bytes(new uint8[40 * 40 * 4]), 40, 40);
         var image = new Glyph.Image(texture);
-        image.halign = Glyph.Align.START;
-        image.valign = Glyph.Align.START;
+        image.halign = START;
+        image.valign = START;
         var window = present(terminal, image);
         terminal.take_output();
 
@@ -420,13 +420,13 @@ void add_widget_tests() {
         settle();
         var output = terminal.take_output();
         // 6400 bytes go in 3 chunks
-        assert_cmpint(output.split("m=1;").length - 1, CompareOperator.EQ, 2);
-        assert_cmpint(output.split("m=0;").length - 1, CompareOperator.EQ, 1);
+        assert_cmpint(output.split("m=1;").length - 1, EQ, 2);
+        assert_cmpint(output.split("m=0;").length - 1, EQ, 1);
         assert_true(output.contains("a=t,f=32,q=2"));
         assert_true(output.contains("c=4,r=2\x1b\\"));
         // row 1, column 3
         assert_true(terminal.get_text().contains(PLACEHOLDER + "\u030d\u0310"));
-        assert_cmpint(terminal.get_line(0).char_count(), CompareOperator.EQ, 4 * 3);
+        assert_cmpint(terminal.get_line(0).char_count(), EQ, 4 * 3);
 
         // moving it draws other cells, but does not send the image again
         image.margin = new Glyph.Edges(1, 0, 0, 1);
@@ -474,13 +474,13 @@ void add_widget_tests() {
         below.style = new Glyph.Style(null, blue);
         var above = text_of("XY");
         above.style = new Glyph.Style(red);
-        above.halign = Glyph.Align.END;
+        above.halign = END;
         var tall = text_of("1\n2\n3");
-        tall.halign = Glyph.Align.START;
+        tall.halign = START;
 
         var overlay = new Glyph.Overlay();
-        overlay.halign = Glyph.Align.START;
-        overlay.valign = Glyph.Align.START;
+        overlay.halign = START;
+        overlay.valign = START;
         overlay.append(below);
         overlay.append(above);
         overlay.append(tall);
@@ -488,7 +488,7 @@ void add_widget_tests() {
 
         // as large as the first child, which stays visible around the others
         assert_screen(terminal, "1bcdXY\n");
-        assert_cmpint(overlay.height, CompareOperator.EQ, 1);
+        assert_cmpint(overlay.height, EQ, 1);
 
         // text without a background keeps the one it covers
         assert_true(Glyph.Style.same(terminal.get_style(4, 0), new Glyph.Style(red, blue)));
@@ -506,7 +506,7 @@ void add_widget_tests() {
         var window = present(terminal, viewport);
         viewport.grab_focus();
         assert_screen(terminal, "1\n2\n3");
-        assert_cmpint(viewport.max_scroll_y, CompareOperator.EQ, 5);
+        assert_cmpint(viewport.max_scroll_y, EQ, 5);
 
         terminal.send(mouse(65, 0, 0));
         settle();
@@ -521,14 +521,14 @@ void add_widget_tests() {
         viewport.scroll_y = int.MAX;
         settle();
         assert_screen(terminal, "6\n7\n8");
-        assert_cmpint(viewport.scroll_y, CompareOperator.EQ, 5);
+        assert_cmpint(viewport.scroll_y, EQ, 5);
 
         terminal.send("\x1b[5~");
         settle();
         assert_screen(terminal, "4\n5\n6");
 
         // printing shows all of it and leaves it where it was
-        assert_cmpstr(terminal.print(viewport), CompareOperator.EQ, "1\n2\n3\n4\n5\n6\n7\n8");
+        assert_cmpstr(terminal.print(viewport), EQ, "1\n2\n3\n4\n5\n6\n7\n8");
         settle();
         assert_screen(terminal, "4\n5\n6");
 
@@ -555,7 +555,7 @@ void add_widget_tests() {
         // half of 日 is out of view, so none of it is drawn
         viewport.scroll_x = 7;
         settle();
-        assert_cmpint(viewport.scroll_x, CompareOperator.EQ, 6);
+        assert_cmpint(viewport.scroll_x, EQ, 6);
         viewport.scroll_x = 3;
         settle();
         assert_screen(terminal, "cd\n");
@@ -565,7 +565,7 @@ void add_widget_tests() {
     Test.add_func("/viewport/scroll-to", () => {
         var terminal = new Glyph.HeadlessTerminal(6, 3);
         var viewport = new Glyph.Viewport();
-        viewport.border = new Glyph.Border.single(null, Glyph.Sides.TOP);
+        viewport.border = new Glyph.Border.single(null, TOP);
         var box = column({ "1", "2", "3" });
         var first = new Glyph.Input("first");
         var last = new Glyph.Input("last");
@@ -578,7 +578,7 @@ void add_widget_tests() {
         first.grab_focus();
         settle();
         assert_true(terminal.get_cursor(out x, out y));
-        assert_cmpint(y, CompareOperator.EQ, 1);
+        assert_cmpint(y, EQ, 1);
 
         // the cursor goes away with the input
         terminal.send(mouse(65, 0, 1));
@@ -592,7 +592,7 @@ void add_widget_tests() {
         settle();
         assert_screen(terminal, "──────\n3\nlast");
         assert_true(terminal.get_cursor(out x, out y));
-        assert_cmpint(y, CompareOperator.EQ, 2);
+        assert_cmpint(y, EQ, 2);
 
         // before it was ever laid out
         var added = text_of("added");
@@ -630,7 +630,7 @@ void add_widget_tests() {
         var terminal = new Glyph.HeadlessTerminal(4, 1);
         var spinner = new Glyph.Spinner({ "a", "bb" });
         spinner.interval = 20;
-        var box = new Glyph.Box(Glyph.Orientation.HORIZONTAL);
+        var box = new Glyph.Box(HORIZONTAL);
         box.append(spinner);
         box.append(text_of("|"));
         var window = present(terminal, box);
@@ -641,7 +641,7 @@ void add_widget_tests() {
             seen.add(terminal.get_text());
         }
         // the text after it does not move
-        assert_cmpuint(seen.length, CompareOperator.EQ, 2);
+        assert_cmpuint(seen.length, EQ, 2);
         assert_true(seen.contains("a |"));
         assert_true(seen.contains("bb|"));
         window.close();
@@ -668,7 +668,7 @@ void add_widget_tests() {
             var shown = int.parse(terminal.get_text());
             assert_true(Glyph.Style.same(terminal.get_style(0, 0), styles[shown]));
         }
-        assert_cmpint(steps, CompareOperator.GT, 3);
+        assert_cmpint(steps, GT, 3);
         window.close();
     });
 
@@ -685,7 +685,7 @@ void add_widget_tests() {
         run_for(150);
 
         // continues from the step it was at, give or take steps missed under load
-        assert_cmpint(steps.length, CompareOperator.GT, 3);
+        assert_cmpint(steps.length, GT, 3);
         for (int i = 1; i < steps.length; i++) {
             assert_true(steps[i] > steps[i - 1] && steps[i] - steps[i - 1] < 20);
         }
@@ -730,13 +730,13 @@ void add_widget_tests() {
         box.append(fill);
         terminal.resize(8, 1);
         settle();
-        assert_cmpint(terminal.get_text().char_count(), CompareOperator.EQ, 8);
+        assert_cmpint(terminal.get_text().char_count(), EQ, 8);
         window.close();
     });
 
     Test.add_func("/image/kitty-no-color", () => {
         var terminal = new Glyph.HeadlessTerminal(6, 4);
-        terminal.color_profile = Glyph.ColorProfile.NO_COLOR;
+        terminal.color_profile = NO_COLOR;
         var image = new Glyph.Image(new Glyph.Texture(new Bytes(new uint8[16]), 2, 2));
         var window = present(terminal, image);
         terminal.take_output();

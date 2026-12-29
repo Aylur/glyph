@@ -60,7 +60,7 @@ Glyph.ListView focused_list(
 
 void assert_rows(Glyph.HeadlessTerminal terminal, string expected) {
     settle();
-    assert_cmpstr(terminal.get_text(), CompareOperator.EQ, expected.replace(" ", "\n"));
+    assert_cmpstr(terminal.get_text(), EQ, expected.replace(" ", "\n"));
 }
 
 string selection_of(Glyph.SelectionModel model) {
@@ -121,7 +121,7 @@ void add_list_tests() {
         lists.append(named("c1"));
         // through a selection, which passes the sections on
         var model = new Glyph.MultiSelection(new Glyph.FlattenListModel(lists));
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "a1:0-2 a2:0-2 c1:2-3");
+        assert_cmpstr(sections_of(model), EQ, "a1:0-2 a2:0-2 c1:2-3");
 
         string[] changes = {};
         model.items_changed.connect((position, removed, added) => {
@@ -133,8 +133,8 @@ void add_list_tests() {
         // not part of it anymore
         a.append(new Entity("a3"));
         lists.insert(0, named("d1 d2"));
-        assert_cmpstr(string.joinv(" ", changes), CompareOperator.EQ, "2-0+1 0-1+0 0-1+0 0-0+2");
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "d1:0-2 d2:0-2 b1:2-3 c1:3-4");
+        assert_cmpstr(string.joinv(" ", changes), EQ, "2-0+1 0-1+0 0-1+0 0-0+2");
+        assert_cmpstr(sections_of(model), EQ, "d1:0-2 d2:0-2 b1:2-3 c1:3-4");
     });
 
     Test.add_func("/list/filter", () => {
@@ -146,22 +146,22 @@ void add_list_tests() {
         var filter = new Glyph.CustomFilter((item) => !((Entity)item).name.has_suffix("2"));
         var filtered = new Glyph.FilterListModel(new Glyph.FlattenListModel(lists), filter);
         var model = new Glyph.SingleSelection(filtered);
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "a1:0-2 a3:0-2 c1:2-4 c3:2-4");
+        assert_cmpstr(sections_of(model), EQ, "a1:0-2 a3:0-2 c1:2-4 c3:2-4");
 
         model.selected = 2;
         var changes = changes_of(model);
         a.remove(1);
         a.append(new Entity("a4"));
-        assert_cmpstr(changes.to_string(), CompareOperator.EQ, "2-0+1");
-        assert_cmpuint(model.selected, CompareOperator.EQ, 3);
+        assert_cmpstr(changes.to_string(), EQ, "2-0+1");
+        assert_cmpuint(model.selected, EQ, 3);
 
         // the selected item is among those reported as changed and stays selected
         filter.set_filter_func((item) =>
             ((Entity)item).name != "a3" && ((Entity)item).name != "c3"
         );
-        assert_cmpstr(changes.to_string(), CompareOperator.EQ, "2-0+1, 1-4+3");
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "a1:0-2 a4:0-2 b2:2-3 c1:3-4");
-        assert_cmpstr(((Entity)model.selected_item).name, CompareOperator.EQ, "c1");
+        assert_cmpstr(changes.to_string(), EQ, "2-0+1, 1-4+3");
+        assert_cmpstr(sections_of(model), EQ, "a1:0-2 a4:0-2 b2:2-3 c1:3-4");
+        assert_cmpstr(((Entity)model.selected_item).name, EQ, "c1");
     });
 
     Test.add_func("/list/sort", () => {
@@ -174,24 +174,24 @@ void add_list_tests() {
         });
         var model = new Glyph.SortListModel(store, by_number);
         // the same numbers are in the order of the store
-        assert_cmpstr(names_of(model), CompareOperator.EQ, "a1 c1 b1 b2 a2");
+        assert_cmpstr(names_of(model), EQ, "a1 c1 b1 b2 a2");
 
         var changes = changes_of(model);
         store.insert(0, new Entity("d1"));
         store.remove(3);
-        assert_cmpstr(names_of(model), CompareOperator.EQ, "d1 a1 b1 b2 a2");
-        assert_cmpstr(changes.to_string(), CompareOperator.EQ, "0-0+1, 2-1+0");
+        assert_cmpstr(names_of(model), EQ, "d1 a1 b1 b2 a2");
+        assert_cmpstr(changes.to_string(), EQ, "0-0+1, 2-1+0");
 
         model.section_sorter = by_letter;
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "a1:0-2 a2:0-2 b1:2-4 b2:2-4 d1:4-5");
+        assert_cmpstr(sections_of(model), EQ, "a1:0-2 a2:0-2 b1:2-4 b2:2-4 d1:4-5");
         // the first and the only one of a section
         store.remove(2);
         store.remove(0);
         store.append(new Entity("c0"));
-        assert_cmpstr(sections_of(model), CompareOperator.EQ, "a2:0-1 b1:1-3 b2:1-3 c0:3-4");
+        assert_cmpstr(sections_of(model), EQ, "a2:0-1 b1:1-3 b2:1-3 c0:3-4");
 
         model.sorter = null;
-        assert_cmpstr(names_of(model), CompareOperator.EQ, "a2 b2 b1 c0");
+        assert_cmpstr(names_of(model), EQ, "a2 b2 b1 c0");
     });
 
     // what is reported has to turn the old items into the new ones
@@ -235,7 +235,7 @@ void add_list_tests() {
                 store.splice(position, removed, added);
             }
 
-            assert_cmpuint(model.get_n_items(), CompareOperator.EQ, mirror.length);
+            assert_cmpuint(model.get_n_items(), EQ, mirror.length);
             for (int i = 0; i < mirror.length; i++) {
                 assert_true(model.get_item(i) == mirror[i]);
                 if (i == 0) continue;
@@ -285,7 +285,7 @@ void add_list_tests() {
         var list = focused_list(terminal, out window, selection);
         list.header_factory = letter_headers();
         assert_rows(terminal, "[a] >*a1 a2 [b]");
-        assert_cmpint(list.max_scroll_y, CompareOperator.EQ, 5);
+        assert_cmpint(list.max_scroll_y, EQ, 5);
 
         // the cursor skips them, and the first item of a section brings its header along
         terminal.send("\x1b[B\x1b[B");
@@ -299,7 +299,7 @@ void add_list_tests() {
 
         // a header is not an item to click
         terminal.send(mouse(0, 0, 2) + mouse(0, 0, 2, true));
-        assert_cmpint((int)selection.selected, CompareOperator.EQ, 2);
+        assert_cmpint((int)selection.selected, EQ, 2);
         terminal.send(mouse(0, 0, 3) + mouse(0, 0, 3, true));
         assert_rows(terminal, "[b] b1 [c] >*c1");
         terminal.send("\x1b[H");
@@ -330,7 +330,7 @@ void add_list_tests() {
         // changes above leave the header where it is, also when a whole section goes
         a.append(new Entity("a3"));
         assert_rows(terminal, "[b] b1 b2 b3");
-        assert_cmpint(list.scroll_y, CompareOperator.EQ, 4);
+        assert_cmpint(list.scroll_y, EQ, 4);
         lists.remove(0);
         assert_rows(terminal, "[b] b1 b2 b3");
         list.scroll_y = 0;
@@ -355,13 +355,13 @@ void add_list_tests() {
         var selection = new Glyph.SingleSelection(entities(1000));
         var list = focused_list(terminal, out window, selection, factory);
         assert_rows(terminal, ">*0 1 2");
-        assert_cmpint(list.max_scroll_y, CompareOperator.EQ, 997);
+        assert_cmpint(list.max_scroll_y, EQ, 997);
 
         terminal.send("\x1b[B\x1b[B\x1b[B");
         assert_rows(terminal, "1 2 >*3");
         terminal.send("\x1b[F");
         assert_rows(terminal, "997 998 >*999");
-        assert_cmpint(list.scroll_y, CompareOperator.EQ, 997);
+        assert_cmpint(list.scroll_y, EQ, 997);
         terminal.send("\x1b[5~");
         assert_rows(terminal, ">*997 998 999");
 
@@ -373,11 +373,11 @@ void add_list_tests() {
         list.scroll_y = 500;
         assert_rows(terminal, "500 501 502");
 
-        assert_cmpint(factory.bound, CompareOperator.EQ, 3);
-        assert_cmpint(factory.existing, CompareOperator.LE, 6);
+        assert_cmpint(factory.bound, EQ, 3);
+        assert_cmpint(factory.existing, LE, 6);
         list.model = null;
-        assert_cmpint(factory.bound, CompareOperator.EQ, 0);
-        assert_cmpint(factory.existing, CompareOperator.EQ, 0);
+        assert_cmpint(factory.bound, EQ, 0);
+        assert_cmpint(factory.existing, EQ, 0);
         window.close();
     });
 
@@ -395,7 +395,7 @@ void add_list_tests() {
         // from the end up through rows that were never shown, cell by cell
         terminal.send("\x1b[F");
         assert_rows(terminal, "28 >*29 >*29 >*29");
-        assert_cmpint(list.scroll_y, CompareOperator.EQ, list.max_scroll_y);
+        assert_cmpint(list.scroll_y, EQ, list.max_scroll_y);
         terminal.send(mouse(64, 0, 0));
         assert_rows(terminal, "26 27 28 28");
         for (int i = 0; i < 40; i++) {
@@ -403,15 +403,15 @@ void add_list_tests() {
             settle();
         }
         assert_rows(terminal, "0 1 1 2");
-        assert_cmpint(list.scroll_y, CompareOperator.EQ, 0);
+        assert_cmpint(list.scroll_y, EQ, 0);
         // all of them are known now
-        assert_cmpint(list.max_scroll_y, CompareOperator.EQ, 56);
+        assert_cmpint(list.max_scroll_y, EQ, 56);
         window.close();
     });
 
     Test.add_func("/list/natural-size", () => {
         var terminal = new Glyph.HeadlessTerminal(6, 6);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         var store = entities(1, 2);
         box.append(new Glyph.ListView(new Glyph.NoSelection(store), new NameFactory()));
         box.append(text_of("end"));
@@ -432,14 +432,14 @@ void add_list_tests() {
         var list = new Glyph.ListView(new Glyph.NoSelection(entities(100)), factory);
         list.max_content_height = 2;
         var viewport = new Glyph.Viewport();
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         box.append(list);
         box.append(text_of("end"));
         viewport.child = box;
         var window = present(terminal, viewport);
 
         assert_rows(terminal, "0 1 end  ");
-        assert_cmpint(factory.bound, CompareOperator.EQ, 2);
+        assert_cmpint(factory.bound, EQ, 2);
         window.close();
     });
 
@@ -465,7 +465,7 @@ void add_list_tests() {
         // the cursor stays with the item when sorted, and goes to the next one when removed
         selection.selected = 3;
         store.sort((a, b) => strcmp(((Entity)b).name, ((Entity)a).name));
-        assert_cmpint((int)selection.selected, CompareOperator.EQ, 6);
+        assert_cmpint((int)selection.selected, EQ, 6);
         terminal.send("\x1b[A\x1b[B");
         assert_rows(terminal, "5 4 >*3");
         store.remove(6);
@@ -488,25 +488,25 @@ void add_list_tests() {
         assert_rows(terminal, ">0 1 2 3 4");
 
         terminal.send("\x1b[B\x1b[1;2B\x1b[1;2B");
-        assert_cmpstr(selection_of(selection), CompareOperator.EQ, "1 2 3");
+        assert_cmpstr(selection_of(selection), EQ, "1 2 3");
         // back over where it started
         terminal.send("\x1b[1;2A\x1b[1;2A\x1b[1;2A");
         assert_rows(terminal, ">*0 *1 2 3 4");
         terminal.send("\x1b[1;5F ");
         assert_rows(terminal, "*0 *1 2 3 >*4");
         terminal.send(" ");
-        assert_cmpstr(selection_of(selection), CompareOperator.EQ, "0 1");
+        assert_cmpstr(selection_of(selection), EQ, "0 1");
 
         // with ctrl and with shift
         terminal.send(mouse(16, 0, 3) + mouse(16, 0, 3, true));
-        assert_cmpstr(selection_of(selection), CompareOperator.EQ, "0 1 3");
+        assert_cmpstr(selection_of(selection), EQ, "0 1 3");
         store.remove(0);
         store.sort((a, b) => strcmp(((Entity)b).name, ((Entity)a).name));
         assert_rows(terminal, "4 >*3 2 *1 ");
         terminal.send(mouse(4, 0, 2) + mouse(4, 0, 2, true));
         assert_rows(terminal, "4 *3 >*2 1 ");
         terminal.send("\x01");
-        assert_cmpstr(selection_of(selection), CompareOperator.EQ, "0 1 2 3");
+        assert_cmpstr(selection_of(selection), EQ, "0 1 2 3");
         window.close();
     });
 
@@ -524,8 +524,8 @@ void add_list_tests() {
             terminal.send(mouse(0, 0, y) + mouse(0, 0, y, true));
             clicks += selection.selected.to_string();
         }
-        assert_cmpstr(string.joinv(" ", clicks), CompareOperator.EQ, "0 2 2 2");
-        assert_cmpstr(string.joinv(" ", activated), CompareOperator.EQ, "1 2");
+        assert_cmpstr(string.joinv(" ", clicks), EQ, "0 2 2 2");
+        assert_cmpstr(string.joinv(" ", activated), EQ, "1 2");
         window.close();
     });
 
@@ -545,7 +545,7 @@ void add_list_tests() {
         terminal.send("\t");
         assert_true(inputs[0].has_focus || inputs[1].has_focus);
         terminal.send("\x1b[B");
-        assert_cmpint((int)selection.selected, CompareOperator.EQ, 0);
+        assert_cmpint((int)selection.selected, EQ, 0);
         // the widget shows another item after scrolling
         terminal.send(mouse(65, 0, 0));
         settle();
@@ -578,12 +578,12 @@ void add_list_tests() {
 
         // an item that was neither added nor removed is selected
         store.remove(2);
-        assert_cmpint((int)selection.selected, CompareOperator.EQ, 1);
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "1+1");
+        assert_cmpint((int)selection.selected, EQ, 1);
+        assert_cmpstr(log.to_string(), EQ, "1+1");
         // the selected item only moves
         store.remove(0);
-        assert_cmpint((int)selection.selected, CompareOperator.EQ, 0);
-        assert_cmpstr(log.to_string(), CompareOperator.EQ, "1+1");
+        assert_cmpint((int)selection.selected, EQ, 0);
+        assert_cmpstr(log.to_string(), EQ, "1+1");
     });
 
     Test.add_func("/list/refill", () => {
@@ -616,7 +616,7 @@ void add_list_tests() {
         focused_list(terminal, out window, new Glyph.NoSelection(entities(500)), factory);
 
         // only as many rows as there are on screen
-        assert_cmpint(existing, CompareOperator.EQ, 3);
+        assert_cmpint(existing, EQ, 3);
         window.close();
     });
 }

@@ -39,7 +39,7 @@ public class Glyph.Box : Container {
         }
     }
 
-    public Box(Orientation orientation = Orientation.HORIZONTAL, int spacing = 0) {
+    public Box(Orientation orientation = HORIZONTAL, int spacing = 0) {
         Object(orientation: orientation, spacing: spacing);
     }
 

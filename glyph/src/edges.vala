@@ -25,7 +25,7 @@ public class Glyph.Edges : Object {
     }
 
     internal int along(Orientation orientation) {
-        return orientation == Orientation.HORIZONTAL ? horizontal() : vertical();
+        return orientation == HORIZONTAL ? horizontal() : vertical();
     }
 
     internal bool equal(Edges other) {

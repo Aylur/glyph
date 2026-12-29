@@ -354,13 +354,7 @@ internal class Glyph.Graphics {
                 )
             );
         }
-        return new Style(
-            new ImageColor(upload.id),
-            null,
-            Attributes.NONE,
-            Underline.NONE,
-            new ImageColor(placement)
-        );
+        return new Style(new ImageColor(upload.id), null, NONE, NONE, new ImageColor(placement));
     }
 
     public static string placeholder(int column, int row) {

@@ -142,7 +142,7 @@ public class Glyph.Canvas : Object {
         string pattern = " ",
         Style? style = null
     ) {
-        repeat(Orientation.HORIZONTAL, x, y, width, height, pattern, style);
+        repeat(HORIZONTAL, x, y, width, height, pattern, style);
     }
 
     // with a vertical `orientation` the pattern runs down each column instead
@@ -164,11 +164,11 @@ public class Glyph.Canvas : Object {
         }
 
         for (int row = 0; row < height; row++) {
-            var i = orientation == Orientation.VERTICAL ? row % clusters.length : 0;
+            var i = orientation == VERTICAL ? row % clusters.length : 0;
             for (int col = 0; col + widths[i] <= width;) {
                 set_cell(x + col, y + row, clusters[i], style);
                 col += widths[i];
-                if (orientation == Orientation.HORIZONTAL) i = (i + 1) % clusters.length;
+                if (orientation == HORIZONTAL) i = (i + 1) % clusters.length;
             }
         }
     }
@@ -176,10 +176,10 @@ public class Glyph.Canvas : Object {
     public void draw_border(Border? border) {
         if (border == null) return;
 
-        var left = border.thickness(Sides.LEFT);
-        var right = border.thickness(Sides.RIGHT);
-        var top = border.thickness(Sides.TOP);
-        var bottom = border.thickness(Sides.BOTTOM);
+        var left = border.thickness(LEFT);
+        var right = border.thickness(RIGHT);
+        var top = border.thickness(TOP);
+        var bottom = border.thickness(BOTTOM);
         if (width < left + right || height < top + bottom) return;
 
         var style = border.style;
@@ -188,10 +188,8 @@ public class Glyph.Canvas : Object {
 
         if (top > 0) fill(left, 0, width - left - right, 1, border.top, style);
         if (bottom > 0) fill(left, y, width - left - right, 1, border.bottom, style);
-        if (left > 0)
-            repeat(Orientation.VERTICAL, 0, top, 1, height - top - bottom, border.left, style);
-        if (right > 0)
-            repeat(Orientation.VERTICAL, x, top, 1, height - top - bottom, border.right, style);
+        if (left > 0) repeat(VERTICAL, 0, top, 1, height - top - bottom, border.left, style);
+        if (right > 0) repeat(VERTICAL, x, top, 1, height - top - bottom, border.right, style);
 
         if (top > 0 && left > 0) set_cell(0, 0, border.top_left, style);
         if (top > 0 && right > 0) set_cell(x, 0, border.top_right, style);

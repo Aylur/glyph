@@ -12,7 +12,7 @@ public class Glyph.BoxLayout : LayoutManager {
      */
     public bool homogeneous { get; set; }
 
-    public BoxLayout(Orientation orientation = Orientation.HORIZONTAL, int spacing = 0) {
+    public BoxLayout(Orientation orientation = HORIZONTAL, int spacing = 0) {
         Object(orientation: orientation, spacing: spacing);
     }
 
@@ -90,7 +90,7 @@ public class Glyph.BoxLayout : LayoutManager {
 
     public override void allocate(Widget widget, int width, int height) {
         var children = visible_children(widget);
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         var sizes = distribute(children, horizontal ? width : height, horizontal ? height : width);
 
         int pos = 0;

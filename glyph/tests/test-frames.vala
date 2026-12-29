@@ -22,11 +22,11 @@ void add_frame_tests() {
         });
         run_for(200);
 
-        assert_cmpint(times.length, CompareOperator.GE, 5);
+        assert_cmpint(times.length, GE, 5);
         for (int i = 1; i < times.length; i++) assert_true(times[i] > times[i - 1]);
         assert_true(terminal.frame_clock.frame_time == times[times.length - 1]);
         // each frame shows what its tick callbacks changed
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, times.length.to_string());
+        assert_cmpstr(terminal.get_text(), EQ, times.length.to_string());
         window.close();
     });
 
@@ -46,9 +46,9 @@ void add_frame_tests() {
         var removed_at = removed;
         run_for(100);
 
-        assert_cmpint(returned, CompareOperator.EQ, 3);
-        assert_cmpint(removed, CompareOperator.EQ, removed_at);
-        assert_cmpint(removed_at, CompareOperator.GT, 0);
+        assert_cmpint(returned, EQ, 3);
+        assert_cmpint(removed, EQ, removed_at);
+        assert_cmpint(removed_at, GT, 0);
     });
 
     Test.add_func("/frames/only-changes", () => {
@@ -60,7 +60,7 @@ void add_frame_tests() {
         // frames keep coming for the animation, but nothing on screen changes
         var id = terminal.frame_clock.add_tick_callback(() => true);
         run_for(80);
-        assert_cmpstr(terminal.take_output(), CompareOperator.EQ, "");
+        assert_cmpstr(terminal.take_output(), EQ, "");
 
         set_content(text, "y");
         run_for(40);
@@ -82,7 +82,7 @@ void add_frame_tests() {
         second.notify["width"].connect(() => set_content(first, "xxxx"));
         set_content(second, "yy");
         settle();
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "xxxxyy");
+        assert_cmpstr(terminal.get_text(), EQ, "xxxxyy");
         window.close();
     });
 
@@ -101,6 +101,6 @@ void add_frame_tests() {
         settle();
 
         // removed by the callback before it in the same frame
-        assert_cmpint(ran, CompareOperator.EQ, 0);
+        assert_cmpint(ran, EQ, 0);
     });
 }

@@ -128,9 +128,9 @@ public abstract class Glyph.Color : Object {
 
     internal static string index_sgr(int index, int base_code, Terminal terminal) {
         switch (terminal.color_profile) {
-            case ColorProfile.NO_COLOR:
+            case NO_COLOR:
                 return "%d".printf(base_code + 1);
-            case ColorProfile.ANSI:
+            case ANSI:
                 if (index >= 16) {
                     int r, g, b;
                     palette_rgb(index, out r, out g, out b);
@@ -230,11 +230,11 @@ public class Glyph.RgbColor : Color {
 
     internal override string sgr(int base_code, Terminal terminal) {
         switch (terminal.color_profile) {
-            case ColorProfile.TRUE_COLOR:
+            case TRUE_COLOR:
                 return "%d;2;%u;%u;%u".printf(base_code, red, green, blue);
-            case ColorProfile.ANSI256:
+            case ANSI256:
                 return index_sgr(nearest_256(red, green, blue), base_code, terminal);
-            case ColorProfile.ANSI:
+            case ANSI:
                 return index_sgr(nearest_16(red, green, blue, terminal), base_code, terminal);
             default:
                 return "%d".printf(base_code + 1);

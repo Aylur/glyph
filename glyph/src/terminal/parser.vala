@@ -131,11 +131,11 @@ internal class Glyph.InputParser {
         var c = at(pos);
         if (c == 0x1b) return parse_escape(pos, force, events);
         if (c < 0x20 || c == 0x7f) {
-            events.add(control_key(c, Modifiers.NONE));
+            events.add(control_key(c, NONE));
             return 1;
         }
         if (c < 0x80) {
-            events.add(character(c, Modifiers.NONE));
+            events.add(character(c, NONE));
             return 1;
         }
         return parse_utf8(pos, force, events);
@@ -165,14 +165,14 @@ internal class Glyph.InputParser {
             cp = (cp << 6) | (cont & 0x3f);
         }
 
-        if (cp.validate()) events.add(character(cp, Modifiers.NONE));
+        if (cp.validate()) events.add(character(cp, NONE));
         return length;
     }
 
     private int parse_escape(uint pos, bool force, GenericArray<Object> events) {
         if (pos + 1 >= buffer.len) {
             if (!force) return 0;
-            events.add(named(Key.ESCAPE, Modifiers.NONE, KeyAction.PRESS));
+            events.add(named(ESCAPE, NONE, PRESS));
             return 1;
         }
 
@@ -189,7 +189,7 @@ internal class Glyph.InputParser {
             case 'X':
                 return skip_string(pos, force, events);
             case 0x1b:
-                events.add(named(Key.ESCAPE, Modifiers.NONE, KeyAction.PRESS));
+                events.add(named(ESCAPE, NONE, PRESS));
                 return 1;
         }
 
@@ -199,14 +199,14 @@ internal class Glyph.InputParser {
         if (n == 0) return 0;
         foreach (var event in inner) {
             var key = event as KeyEvent;
-            events.add(key != null ? with_modifiers(key, Modifiers.ALT) : event);
+            events.add(key != null ? with_modifiers(key, ALT) : event);
         }
         return n + 1;
     }
 
     // Incomplete sequences that time out are taken as Alt plus the second byte.
     private int give_up(uint pos, GenericArray<Object> events) {
-        events.add(character(at(pos + 1), Modifiers.ALT));
+        events.add(character(at(pos + 1), ALT));
         return 2;
     }
 
@@ -216,42 +216,42 @@ internal class Glyph.InputParser {
         Key key;
         switch (at(pos + 2)) {
             case 'A':
-                key = Key.UP;
+                key = UP;
                 break;
             case 'B':
-                key = Key.DOWN;
+                key = DOWN;
                 break;
             case 'C':
-                key = Key.RIGHT;
+                key = RIGHT;
                 break;
             case 'D':
-                key = Key.LEFT;
+                key = LEFT;
                 break;
             case 'H':
-                key = Key.HOME;
+                key = HOME;
                 break;
             case 'F':
-                key = Key.END;
+                key = END;
                 break;
             case 'M':
-                key = Key.ENTER;
+                key = ENTER;
                 break;
             case 'P':
-                key = Key.F1;
+                key = F1;
                 break;
             case 'Q':
-                key = Key.F2;
+                key = F2;
                 break;
             case 'R':
-                key = Key.F3;
+                key = F3;
                 break;
             case 'S':
-                key = Key.F4;
+                key = F4;
                 break;
             default:
                 return 3;
         }
-        events.add(named(key, Modifiers.NONE, KeyAction.PRESS));
+        events.add(named(key, NONE, PRESS));
         return 3;
     }
 
@@ -280,19 +280,19 @@ internal class Glyph.InputParser {
                 at(pos + 1) == ']' && (content.has_prefix("10;") || content.has_prefix("11;"))
             ) {
                 // OSC 10 and 11: the foreground and background color
-                var reply = new Reply(ReplyKind.COLOR);
+                var reply = new Reply(COLOR);
                 reply.mode = int.parse(content);
                 reply.text = content.substring(3);
                 events.add(reply);
             } else if (at(pos + 1) == '_' && content.has_prefix("G")) {
-                var reply = new Reply(ReplyKind.GRAPHICS);
+                var reply = new Reply(GRAPHICS);
                 reply.text = content.substring(1);
                 events.add(reply);
             } else if (at(pos + 1) == ']' && content.has_prefix("4;")) {
                 // OSC 4: a palette color, `4;index;color`
                 var fields = content.split(";", 3);
                 if (fields.length == 3) {
-                    var reply = new Reply(ReplyKind.COLOR);
+                    var reply = new Reply(COLOR);
                     reply.mode = 4;
                     reply.value = int.parse(fields[1]);
                     reply.text = fields[2];
@@ -349,44 +349,44 @@ internal class Glyph.InputParser {
         Key? key = null;
         switch (final) {
             case 'A':
-                key = Key.UP;
+                key = UP;
                 break;
             case 'B':
-                key = Key.DOWN;
+                key = DOWN;
                 break;
             case 'C':
-                key = Key.RIGHT;
+                key = RIGHT;
                 break;
             case 'D':
-                key = Key.LEFT;
+                key = LEFT;
                 break;
             case 'H':
-                key = Key.HOME;
+                key = HOME;
                 break;
             case 'F':
-                key = Key.END;
+                key = END;
                 break;
             case 'P':
-                key = Key.F1;
+                key = F1;
                 break;
             case 'Q':
-                key = Key.F2;
+                key = F2;
                 break;
             case 'R':
                 if (fields.length == 2 && (number != 1 || expect_cursor_position)) {
-                    var reply = new Reply(ReplyKind.CURSOR_POSITION);
+                    var reply = new Reply(CURSOR_POSITION);
                     reply.mode = number;
                     reply.value = field(fields, 1, 0, 1);
                     events.add(reply);
                     return;
                 }
-                key = Key.F3;
+                key = F3;
                 break;
             case 'S':
-                key = Key.F4;
+                key = F4;
                 break;
             case 'Z':
-                events.add(named(Key.TAB, modifiers | Modifiers.SHIFT, action));
+                events.add(named(TAB, modifiers | SHIFT, action));
                 return;
             case 'I':
             case 'O':
@@ -400,7 +400,7 @@ internal class Glyph.InputParser {
                 if (number == 27) {
                     // xterm modifyOtherKeys: CSI 27 ; modifiers ; code ~
                     var code = field(fields, 2, 0, 0);
-                    var event = from_code(code, modifiers, KeyAction.PRESS, null);
+                    var event = from_code(code, modifiers, PRESS, null);
                     if (event != null) events.add(event);
                     return;
                 }
@@ -418,9 +418,9 @@ internal class Glyph.InputParser {
     private static Reply? query_reply(string params, char final) {
         switch (final) {
             case 'c':
-                return new Reply(ReplyKind.DEVICE_ATTRIBUTES);
+                return new Reply(DEVICE_ATTRIBUTES);
             case 'u':
-                var reply = new Reply(ReplyKind.KITTY_KEYBOARD);
+                var reply = new Reply(KITTY_KEYBOARD);
                 reply.value = int.parse(params);
                 return reply;
             case 'y':
@@ -429,7 +429,7 @@ internal class Glyph.InputParser {
                     return null;
                 var fields = params.substring(0, params.length - 1).split(";");
                 if (fields.length != 2) return null;
-                var reply = new Reply(ReplyKind.MODE);
+                var reply = new Reply(MODE);
                 reply.mode = int.parse(fields[0]);
                 reply.value = int.parse(fields[1]);
                 return reply;
@@ -463,11 +463,11 @@ internal class Glyph.InputParser {
     private static KeyAction key_action(int value) {
         switch (value) {
             case 2:
-                return KeyAction.REPEAT;
+                return REPEAT;
             case 3:
-                return KeyAction.RELEASE;
+                return RELEASE;
             default:
-                return KeyAction.PRESS;
+                return PRESS;
         }
     }
 
@@ -475,42 +475,42 @@ internal class Glyph.InputParser {
         switch (number) {
             case 1:
             case 7:
-                return Key.HOME;
+                return HOME;
             case 2:
-                return Key.INSERT;
+                return INSERT;
             case 3:
-                return Key.DELETE;
+                return DELETE;
             case 4:
             case 8:
-                return Key.END;
+                return END;
             case 5:
-                return Key.PAGE_UP;
+                return PAGE_UP;
             case 6:
-                return Key.PAGE_DOWN;
+                return PAGE_DOWN;
             case 11:
-                return Key.F1;
+                return F1;
             case 12:
-                return Key.F2;
+                return F2;
             case 13:
-                return Key.F3;
+                return F3;
             case 14:
-                return Key.F4;
+                return F4;
             case 15:
-                return Key.F5;
+                return F5;
             case 17:
-                return Key.F6;
+                return F6;
             case 18:
-                return Key.F7;
+                return F7;
             case 19:
-                return Key.F8;
+                return F8;
             case 20:
-                return Key.F9;
+                return F9;
             case 21:
-                return Key.F10;
+                return F10;
             case 23:
-                return Key.F11;
+                return F11;
             case 24:
-                return Key.F12;
+                return F12;
             default:
                 return null;
         }
@@ -526,41 +526,41 @@ internal class Glyph.InputParser {
     ) {
         switch (code) {
             case 27:
-                return named(Key.ESCAPE, modifiers, action);
+                return named(ESCAPE, modifiers, action);
             case 13:
-                return named(Key.ENTER, modifiers, action);
+                return named(ENTER, modifiers, action);
             case 9:
-                return named(Key.TAB, modifiers, action);
+                return named(TAB, modifiers, action);
             case 127:
-                return named(Key.BACKSPACE, modifiers, action);
+                return named(BACKSPACE, modifiers, action);
             case 57361:
-                return named(Key.PRINT_SCREEN, modifiers, action);
+                return named(PRINT_SCREEN, modifiers, action);
             case 57362:
-                return named(Key.PAUSE, modifiers, action);
+                return named(PAUSE, modifiers, action);
             case 57363:
-                return named(Key.MENU, modifiers, action);
+                return named(MENU, modifiers, action);
             case 57414:
-                return named(Key.ENTER, modifiers, action);
+                return named(ENTER, modifiers, action);
             case 57417:
-                return named(Key.LEFT, modifiers, action);
+                return named(LEFT, modifiers, action);
             case 57418:
-                return named(Key.RIGHT, modifiers, action);
+                return named(RIGHT, modifiers, action);
             case 57419:
-                return named(Key.UP, modifiers, action);
+                return named(UP, modifiers, action);
             case 57420:
-                return named(Key.DOWN, modifiers, action);
+                return named(DOWN, modifiers, action);
             case 57421:
-                return named(Key.PAGE_UP, modifiers, action);
+                return named(PAGE_UP, modifiers, action);
             case 57422:
-                return named(Key.PAGE_DOWN, modifiers, action);
+                return named(PAGE_DOWN, modifiers, action);
             case 57423:
-                return named(Key.HOME, modifiers, action);
+                return named(HOME, modifiers, action);
             case 57424:
-                return named(Key.END, modifiers, action);
+                return named(END, modifiers, action);
             case 57425:
-                return named(Key.INSERT, modifiers, action);
+                return named(INSERT, modifiers, action);
             case 57426:
-                return named(Key.DELETE, modifiers, action);
+                return named(DELETE, modifiers, action);
         }
 
         unichar cp;
@@ -611,9 +611,9 @@ internal class Glyph.InputParser {
         var y = int.parse(fields[2]) - 1;
 
         var modifiers = Modifiers.NONE;
-        if ((code & 4) != 0) modifiers |= Modifiers.SHIFT;
-        if ((code & 8) != 0) modifiers |= Modifiers.ALT;
-        if ((code & 16) != 0) modifiers |= Modifiers.CTRL;
+        if ((code & 4) != 0) modifiers |= SHIFT;
+        if ((code & 8) != 0) modifiers |= ALT;
+        if ((code & 16) != 0) modifiers |= CTRL;
 
         var motion = (code & 32) != 0;
         var low = code & 3;
@@ -621,31 +621,31 @@ internal class Glyph.InputParser {
         MouseButton button;
         if ((code & 64) != 0) {
             MouseButton[] wheel = {
-                MouseButton.WHEEL_UP,
-                MouseButton.WHEEL_DOWN,
-                MouseButton.WHEEL_LEFT,
-                MouseButton.WHEEL_RIGHT,
+                WHEEL_UP,
+                WHEEL_DOWN,
+                WHEEL_LEFT,
+                WHEEL_RIGHT,
             };
-            return new MouseEvent(wheel[low], MouseAction.SCROLL, x, y, modifiers);
+            return new MouseEvent(wheel[low], SCROLL, x, y, modifiers);
         } else if ((code & 128) != 0) {
             button = low == 0 ? MouseButton.BACK : MouseButton.FORWARD;
         } else {
             MouseButton[] buttons = {
-                MouseButton.LEFT,
-                MouseButton.MIDDLE,
-                MouseButton.RIGHT,
-                MouseButton.NONE,
+                LEFT,
+                MIDDLE,
+                RIGHT,
+                NONE,
             };
             button = buttons[low];
         }
 
         MouseAction action;
         if (motion) {
-            action = MouseAction.MOTION;
+            action = MOTION;
         } else if (release) {
-            action = MouseAction.RELEASE;
+            action = RELEASE;
         } else {
-            action = MouseAction.PRESS;
+            action = PRESS;
         }
         return new MouseEvent(button, action, x, y, modifiers);
     }
@@ -653,17 +653,17 @@ internal class Glyph.InputParser {
     private static KeyEvent control_key(uint8 c, Modifiers modifiers) {
         switch (c) {
             case 0x09:
-                return named(Key.TAB, modifiers, KeyAction.PRESS);
+                return named(TAB, modifiers, PRESS);
             case 0x0d:
-                return named(Key.ENTER, modifiers, KeyAction.PRESS);
+                return named(ENTER, modifiers, PRESS);
             case 0x7f:
-                return named(Key.BACKSPACE, modifiers, KeyAction.PRESS);
+                return named(BACKSPACE, modifiers, PRESS);
             case 0x00:
-                return character(' ', modifiers | Modifiers.CTRL);
+                return character(' ', modifiers | CTRL);
         }
-        if (c <= 0x1a) return character((unichar)('a' + c - 1), modifiers | Modifiers.CTRL);
+        if (c <= 0x1a) return character((unichar)('a' + c - 1), modifiers | CTRL);
         // 0x1c to 0x1f are ctrl+\\, ctrl+], ctrl+^ and ctrl+_
-        return character((unichar)('\\' + c - 0x1c), modifiers | Modifiers.CTRL);
+        return character((unichar)('\\' + c - 0x1c), modifiers | CTRL);
     }
 
     private static KeyEvent named(Key key, Modifiers modifiers, KeyAction action) {
@@ -673,7 +673,7 @@ internal class Glyph.InputParser {
     private static KeyEvent character(
         unichar cp,
         Modifiers modifiers,
-        KeyAction action = KeyAction.PRESS,
+        KeyAction action = PRESS,
         string? text = null
     ) {
         var inserts =
@@ -684,13 +684,13 @@ internal class Glyph.InputParser {
             Modifiers.HYPER |
             Modifiers.META)) ==
             0;
-        var fallback = inserts && action != KeyAction.RELEASE ? cp.to_string() : "";
-        return new KeyEvent(Key.CHARACTER, cp, modifiers, action, text ?? fallback);
+        var fallback = inserts && action != RELEASE ? cp.to_string() : "";
+        return new KeyEvent(CHARACTER, cp, modifiers, action, text ?? fallback);
     }
 
     private static KeyEvent with_modifiers(KeyEvent event, Modifiers extra) {
         var modifiers = event.modifiers | extra;
-        if (event.key == Key.CHARACTER) {
+        if (event.key == CHARACTER) {
             return character((unichar)event.codepoint, modifiers, event.action);
         }
         return named(event.key, modifiers, event.action);

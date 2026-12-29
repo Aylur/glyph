@@ -1,11 +1,11 @@
 void add_pick_tests() {
     Test.add_func("/pick/nested", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 6);
-        var outer = new Glyph.Box(Glyph.Orientation.HORIZONTAL);
+        var outer = new Glyph.Box(HORIZONTAL);
         outer.border = new Glyph.Border.single();
         outer.padding = new Glyph.Edges(0, 0, 0, 1);
         var text = text_of("ab");
-        var inner = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var inner = new Glyph.Box(VERTICAL);
         inner.border = new Glyph.Border.single();
         inner.width_request = 6;
         outer.append(text);
@@ -34,9 +34,9 @@ void add_pick_tests() {
 
     Test.add_func("/pick/clipped", () => {
         var terminal = new Glyph.HeadlessTerminal(8, 3);
-        var outer = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var outer = new Glyph.Box(VERTICAL);
         outer.border = new Glyph.Border.single();
-        var row = new Glyph.Box(Glyph.Orientation.HORIZONTAL);
+        var row = new Glyph.Box(HORIZONTAL);
         var first = text_of("aaaa");
         var second = text_of("bbbb");
         first.width_request = 4;
@@ -47,7 +47,7 @@ void add_pick_tests() {
         var window = present(terminal, outer);
 
         // `second` is allocated past the content box of `outer`, where it is not drawn
-        assert_cmpint(second.x, CompareOperator.EQ, 4);
+        assert_cmpint(second.x, EQ, 4);
         assert_true(window.pick(5, 1) == second);
         assert_true(window.pick(7, 1) == outer);
         window.close();
@@ -55,7 +55,7 @@ void add_pick_tests() {
 
     Test.add_func("/pick/span", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 3);
-        var box = new Glyph.Box(Glyph.Orientation.VERTICAL);
+        var box = new Glyph.Box(VERTICAL);
         box.border = new Glyph.Border.single();
         box.padding = new Glyph.Edges(0, 0, 0, 1);
         var text = new Glyph.Text();
@@ -72,8 +72,8 @@ void add_pick_tests() {
 
         int x, y;
         assert_true(window.translate_coordinates(picked, 5, 1, out x, out y));
-        assert_cmpint(x, CompareOperator.EQ, 3);
-        assert_cmpint(y, CompareOperator.EQ, 0);
+        assert_cmpint(x, EQ, 3);
+        assert_cmpint(y, EQ, 0);
         assert_true(text.get_span_at(x, y) == b);
 
         assert_true(window.translate_coordinates(picked, 2, 1, out x, out y));
@@ -87,18 +87,10 @@ void add_pick_tests() {
 
         // and back
         assert_true(text.translate_coordinates(window, 0, 0, out x, out y));
-        assert_cmpint(x, CompareOperator.EQ, 2);
-        assert_cmpint(y, CompareOperator.EQ, 1);
+        assert_cmpint(x, EQ, 2);
+        assert_cmpint(y, EQ, 1);
 
-        assert_false(
-            text.translate_coordinates(
-                new Glyph.Box(Glyph.Orientation.VERTICAL),
-                0,
-                0,
-                out x,
-                out y
-            )
-        );
+        assert_false(text.translate_coordinates(new Glyph.Box(VERTICAL), 0, 0, out x, out y));
         window.close();
     });
 }

@@ -111,7 +111,7 @@ public class Glyph.GridLayout : LayoutManager {
     }
 
     private Border? _border;
-    private GridLines _inner_lines = GridLines.ALL;
+    private GridLines _inner_lines = ALL;
 
     // drawn by `Grid`
     internal Border? border {
@@ -163,7 +163,7 @@ public class Glyph.GridLayout : LayoutManager {
 
     private void get_lines(Widget child, Orientation orientation, out int start, out int span) {
         var cell = (GridLayoutChild)get_layout_child(child);
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             start = cell.column;
             span = int.max(1, cell.column_span);
         } else {
@@ -187,7 +187,7 @@ public class Glyph.GridLayout : LayoutManager {
         get_lines(child, orientation, out start, out span);
         start -= lines.first;
 
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         var margin = child.margin;
         if ((horizontal ? margin.left : margin.top) == 0 && lines.drawn[lines.used_before(start)])
             before = child.border.thickness(horizontal ? Sides.LEFT : Sides.TOP);
@@ -199,7 +199,7 @@ public class Glyph.GridLayout : LayoutManager {
     }
 
     private void add_gaps(Lines lines, Orientation orientation) {
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         var last = lines.used_before(lines.used.length);
         lines.gaps = new int[last + 1];
         lines.drawn = new bool[last + 1];
@@ -211,12 +211,12 @@ public class Glyph.GridLayout : LayoutManager {
             } else if (i == last) {
                 lines.drawn[i] = (horizontal ? Sides.RIGHT : Sides.BOTTOM) in border.sides;
             } else if (horizontal) {
-                lines.drawn[i] = GridLines.COLUMNS in inner_lines;
+                lines.drawn[i] = COLUMNS in inner_lines;
             } else {
                 lines.drawn[i] =
-                    GridLines.ROWS in inner_lines ||
-                    (i == 1 && GridLines.HEADER in inner_lines) ||
-                    (i == last - 1 && GridLines.FOOTER in inner_lines);
+                    ROWS in inner_lines ||
+                    (i == 1 && HEADER in inner_lines) ||
+                    (i == last - 1 && FOOTER in inner_lines);
             }
 
             if (lines.drawn[i]) {
@@ -228,11 +228,11 @@ public class Glyph.GridLayout : LayoutManager {
     }
 
     private Lines measure_columns(Widget[] children) {
-        return measure_lines(children, Orientation.HORIZONTAL, null, null);
+        return measure_lines(children, HORIZONTAL, null, null);
     }
 
     private Lines measure_rows(Widget[] children, Lines columns, int[] widths) {
-        return measure_lines(children, Orientation.VERTICAL, columns, widths);
+        return measure_lines(children, VERTICAL, columns, widths);
     }
 
     private Lines measure_lines(
@@ -241,7 +241,7 @@ public class Glyph.GridLayout : LayoutManager {
         Lines? columns,
         int[]? widths
     ) {
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         var lines = new Lines();
         lines.homogeneous = horizontal ? column_homogeneous : row_homogeneous;
         if (children.length == 0) return lines;
@@ -276,8 +276,8 @@ public class Glyph.GridLayout : LayoutManager {
             var width = -1;
             if (columns != null) {
                 int column, column_span;
-                get_lines(children[i], Orientation.HORIZONTAL, out column, out column_span);
-                get_overlap(children[i], Orientation.HORIZONTAL, columns, out before, out after);
+                get_lines(children[i], HORIZONTAL, out column, out column_span);
+                get_overlap(children[i], HORIZONTAL, columns, out before, out after);
                 width =
                     before + columns.extent(widths, column - columns.first, column_span) + after;
             }
@@ -347,7 +347,7 @@ public class Glyph.GridLayout : LayoutManager {
     ) {
         var children = visible_children(widget);
         var lines = measure_columns(children);
-        if (orientation == Orientation.VERTICAL) {
+        if (orientation == VERTICAL) {
             var widths = for_size >= 0 ? lines.distribute(for_size) : lines.naturals;
             lines = measure_rows(children, lines, widths);
         }
@@ -370,14 +370,14 @@ public class Glyph.GridLayout : LayoutManager {
 
         foreach (var child in children) {
             int column, column_span, row, row_span;
-            get_lines(child, Orientation.HORIZONTAL, out column, out column_span);
-            get_lines(child, Orientation.VERTICAL, out row, out row_span);
+            get_lines(child, HORIZONTAL, out column, out column_span);
+            get_lines(child, VERTICAL, out row, out row_span);
             column -= columns.first;
             row -= rows.first;
 
             int left, right, top, bottom;
-            get_overlap(child, Orientation.HORIZONTAL, columns, out left, out right);
-            get_overlap(child, Orientation.VERTICAL, rows, out top, out bottom);
+            get_overlap(child, HORIZONTAL, columns, out left, out right);
+            get_overlap(child, VERTICAL, rows, out top, out bottom);
             child.allocate(
                 columns.position(widths, column) - left,
                 rows.position(heights, row) - top,

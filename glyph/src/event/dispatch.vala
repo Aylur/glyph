@@ -62,16 +62,14 @@ internal class Glyph.Dispatcher {
         var handled = propagate(path_to(target), (controller, phase, is_target) => {
             var keys = controller as KeyController;
             if (keys == null || !keys.handles(phase, is_target)) return false;
-            return event.action == KeyAction.RELEASE
-                ? keys.key_released(event)
-                : keys.key_pressed(event);
+            return event.action == RELEASE ? keys.key_released(event) : keys.key_pressed(event);
         });
 
         var moves_focus =
-            event.key == Key.TAB &&
-            event.action != KeyAction.RELEASE &&
+            event.key == TAB &&
+            event.action != RELEASE &&
             (event.modifiers & ~Modifiers.SHIFT & ~Modifiers.CAPS_LOCK & ~Modifiers.NUM_LOCK) == 0;
-        if (!handled && moves_focus) move_focus(Modifiers.SHIFT in event.modifiers);
+        if (!handled && moves_focus) move_focus(SHIFT in event.modifiers);
     }
 
     public void mouse(MouseEvent event) {
@@ -81,7 +79,7 @@ internal class Glyph.Dispatcher {
         var path = target != null ? path_to(target) : new EventTarget[] {};
 
         switch (event.action) {
-            case MouseAction.MOTION:
+            case MOTION:
                 hover(path, x, y);
                 foreach (var item in path) {
                     int local_x, local_y;
@@ -93,7 +91,7 @@ internal class Glyph.Dispatcher {
                 foreach (var press in presses) drag(press, event, x, y);
                 break;
 
-            case MouseAction.PRESS:
+            case PRESS:
                 hover(path, x, y);
                 take_press(event.button);
                 var press = new Press();
@@ -103,19 +101,15 @@ internal class Glyph.Dispatcher {
                 click(path, event, x, y, true);
                 break;
 
-            case MouseAction.RELEASE:
+            case RELEASE:
                 var pressed = take_press(event.button);
                 click(pressed != null ? with_root(pressed.path) : path, event, x, y, false);
                 hover(path, x, y);
                 break;
 
-            case MouseAction.SCROLL:
-                var dx = event.button == MouseButton.WHEEL_LEFT
-                    ? -1
-                    : event.button == MouseButton.WHEEL_RIGHT ? 1 : 0;
-                var dy = event.button == MouseButton.WHEEL_UP
-                    ? -1
-                    : event.button == MouseButton.WHEEL_DOWN ? 1 : 0;
+            case SCROLL:
+                var dx = event.button == WHEEL_LEFT ? -1 : event.button == WHEEL_RIGHT ? 1 : 0;
+                var dy = event.button == WHEEL_UP ? -1 : event.button == WHEEL_DOWN ? 1 : 0;
                 propagate(path, (controller, phase, is_target) => {
                     var scroll = controller as ScrollController;
                     return (
@@ -166,13 +160,13 @@ internal class Glyph.Dispatcher {
 
         foreach (var item in path) {
             foreach (var controller in item.get_controllers()) {
-                if (handler(controller, PropagationPhase.CAPTURE, item == target)) return true;
+                if (handler(controller, CAPTURE, item == target)) return true;
             }
         }
 
         for (int i = path.length - 1; i >= 0; i--) {
             foreach (var controller in path[i].get_controllers()) {
-                if (handler(controller, PropagationPhase.BUBBLE, path[i] == target)) return true;
+                if (handler(controller, BUBBLE, path[i] == target)) return true;
             }
         }
         return false;

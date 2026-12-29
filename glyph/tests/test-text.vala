@@ -11,19 +11,19 @@ Glyph.Text wrapping_text(string content) {
 }
 
 void assert_screen(Glyph.HeadlessTerminal terminal, string expected) {
-    assert_cmpstr(terminal.get_text(), CompareOperator.EQ, expected);
+    assert_cmpstr(terminal.get_text(), EQ, expected);
 }
 
 void add_text_tests() {
     Test.add_func("/text/graphemes", () => {
         var clusters = Glyph.split_graphemes(E_ACUTE + FAMILY + "🇩🇪" + "a");
-        assert_cmpint(clusters.length, CompareOperator.EQ, 4);
-        assert_cmpstr(clusters[1], CompareOperator.EQ, FAMILY);
+        assert_cmpint(clusters.length, EQ, 4);
+        assert_cmpstr(clusters[1], EQ, FAMILY);
 
-        assert_cmpint(Glyph.cluster_width(FAMILY, false), CompareOperator.EQ, 6);
-        assert_cmpint(Glyph.cluster_width(FAMILY, true), CompareOperator.EQ, 2);
-        assert_cmpint(Glyph.cluster_width(clusters[2], true), CompareOperator.EQ, 2);
-        assert_cmpint(Glyph.cluster_width(E_ACUTE, false), CompareOperator.EQ, 1);
+        assert_cmpint(Glyph.cluster_width(FAMILY, false), EQ, 6);
+        assert_cmpint(Glyph.cluster_width(FAMILY, true), EQ, 2);
+        assert_cmpint(Glyph.cluster_width(clusters[2], true), EQ, 2);
+        assert_cmpint(Glyph.cluster_width(E_ACUTE, false), EQ, 1);
     });
 
     Test.add_func("/text/combining-marks", () => {
@@ -36,12 +36,12 @@ void add_text_tests() {
     Test.add_func("/text/grapheme-mode", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         var text = text_of(FAMILY + "x");
-        text.halign = Glyph.Align.START;
+        text.halign = START;
         var window = present(terminal, text);
 
         assert_false(terminal.grapheme_clusters);
-        assert_cmpint(terminal.display_width(FAMILY), CompareOperator.EQ, 6);
-        assert_cmpint(text.width, CompareOperator.EQ, 7);
+        assert_cmpint(terminal.display_width(FAMILY), EQ, 6);
+        assert_cmpint(text.width, EQ, 7);
         terminal.take_output();
 
         // the terminal reports mode 2027 as supported but off
@@ -49,8 +49,8 @@ void add_text_tests() {
         settle();
         assert_true(terminal.grapheme_clusters);
         assert_true(terminal.take_output().contains("\x1b[?2027h"));
-        assert_cmpint(terminal.display_width(FAMILY), CompareOperator.EQ, 2);
-        assert_cmpint(text.width, CompareOperator.EQ, 3);
+        assert_cmpint(terminal.display_width(FAMILY), EQ, 2);
+        assert_cmpint(text.width, EQ, 3);
         assert_screen(terminal, FAMILY + "x");
 
         window.close();
@@ -71,7 +71,7 @@ void add_text_tests() {
         var terminal = new Glyph.HeadlessTerminal(12, 2);
         terminal.cluster_graphemes();
         var text = text_of(FAMILY + "x");
-        text.halign = Glyph.Align.START;
+        text.halign = START;
         var window = present(terminal, text);
 
         // without mode 2027 the probe follows the first device attributes reply, and the
@@ -80,7 +80,7 @@ void add_text_tests() {
         assert_true(output.contains("\x1b" + "7\r" + FAMILY + "\x1b[6n"));
         assert_false(output.contains("\x1b[?2027h"));
         assert_true(terminal.grapheme_clusters);
-        assert_cmpint(text.width, CompareOperator.EQ, 3);
+        assert_cmpint(text.width, EQ, 3);
         assert_screen(terminal, FAMILY + "x\n");
         window.close();
     });
@@ -136,15 +136,15 @@ void add_text_tests() {
         var text = text_of("abcdefghij");
         var window = present(terminal, text);
 
-        text.ellipsize = Glyph.EllipsizeMode.END;
+        text.ellipsize = END;
         settle();
         assert_screen(terminal, "abcde…");
 
-        text.ellipsize = Glyph.EllipsizeMode.START;
+        text.ellipsize = START;
         settle();
         assert_screen(terminal, "…fghij");
 
-        text.ellipsize = Glyph.EllipsizeMode.MIDDLE;
+        text.ellipsize = MIDDLE;
         settle();
         assert_screen(terminal, "abc…ij");
 
@@ -161,7 +161,7 @@ void add_text_tests() {
         var window = present(terminal, text);
         assert_screen(terminal, "one two\nthree\n");
 
-        text.ellipsize = Glyph.EllipsizeMode.END;
+        text.ellipsize = END;
         settle();
         assert_screen(terminal, "one two\nthree…\n");
         window.close();
@@ -171,17 +171,17 @@ void add_text_tests() {
         var terminal = new Glyph.HeadlessTerminal(20, 3);
         var text = wrapping_text("the quick brown fox jumps");
         text.max_width_chars = 10;
-        text.halign = Glyph.Align.START;
+        text.halign = START;
         var window = present(terminal, text);
 
-        assert_cmpint(text.width, CompareOperator.EQ, 10);
+        assert_cmpint(text.width, EQ, 10);
         assert_screen(terminal, "the quick\nbrown fox\njumps");
         window.close();
     });
 
     Test.add_func("/text/spans", () => {
         var terminal = new Glyph.HeadlessTerminal(8, 2);
-        var bold = new Glyph.Style(null, null, Glyph.Attributes.BOLD);
+        var bold = new Glyph.Style(null, null, BOLD);
         var text = new Glyph.Text();
         text.wrap = true;
         var hello = new Glyph.Span("hello ");
@@ -206,7 +206,7 @@ void add_text_tests() {
         var other = new Glyph.Text();
         other.append(hello);
         assert_true(hello.parent == other);
-        assert_cmpint(text.get_spans().length, CompareOperator.EQ, 0);
+        assert_cmpint(text.get_spans().length, EQ, 0);
         window.close();
     });
 
@@ -216,7 +216,7 @@ void add_text_tests() {
         text.wrap = true;
         text.border = new Glyph.Border.single();
         text.padding = new Glyph.Edges(0, 0, 0, 1);
-        text.justify = Glyph.Justification.RIGHT;
+        text.justify = RIGHT;
         var a = new Glyph.Span("aa ");
         var b = new Glyph.Span("bbbbbb");
         text.append(a);
@@ -242,8 +242,8 @@ void add_text_tests() {
         assert_true(text.get_span_at(2, 2) == b);
 
         text.wrap = false;
-        text.ellipsize = Glyph.EllipsizeMode.END;
-        text.justify = Glyph.Justification.LEFT;
+        text.ellipsize = END;
+        text.justify = LEFT;
         settle();
         assert_screen(terminal, "┌──────┐\n│ aa b…│\n│      │\n└──────┘");
         assert_true(text.get_span_at(6, 1) == b); // the … stands for `b`
@@ -257,7 +257,7 @@ void add_text_tests() {
         var window = present(terminal, text);
 
         // control characters are not drawn, so text cannot write escape sequences
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "a[31mb");
+        assert_cmpstr(terminal.get_text(), EQ, "a[31mb");
         var output = terminal.take_output();
         assert_false(output.contains("\x1b[31m"));
         assert_false(output.contains("\x07"));
@@ -272,7 +272,7 @@ void add_text_tests() {
         var window = present(terminal, text);
 
         // the indentation stays with the first word instead of becoming an empty line
-        assert_cmpstr(terminal.get_text(), CompareOperator.EQ, "   a\nbc\n");
+        assert_cmpstr(terminal.get_text(), EQ, "   a\nbc\n");
         window.close();
     });
 
@@ -281,23 +281,23 @@ void add_text_tests() {
         var right = new Glyph.Buffer(4, 1);
         right.set(0, 0, "日", 2, null);
         right.set(1, 0, "a", 1, null);
-        assert_cmpstr(right.cells[0].grapheme, CompareOperator.EQ, " ");
-        assert_cmpint(right.cells[0].width, CompareOperator.EQ, 1);
-        assert_cmpstr(right.cells[1].grapheme, CompareOperator.EQ, "a");
+        assert_cmpstr(right.cells[0].grapheme, EQ, " ");
+        assert_cmpint(right.cells[0].width, EQ, 1);
+        assert_cmpstr(right.cells[1].grapheme, EQ, "a");
 
         var left = new Glyph.Buffer(4, 1);
         left.set(0, 0, "日", 2, null);
         left.set(0, 0, "a", 1, null);
-        assert_cmpstr(left.cells[0].grapheme, CompareOperator.EQ, "a");
-        assert_cmpstr(left.cells[1].grapheme, CompareOperator.EQ, " ");
+        assert_cmpstr(left.cells[0].grapheme, EQ, "a");
+        assert_cmpstr(left.cells[1].grapheme, EQ, " ");
 
         // also when a wide grapheme covers half of another one
         var wide = new Glyph.Buffer(4, 1);
         wide.set(1, 0, "日", 2, null);
         wide.set(0, 0, "本", 2, null);
-        assert_cmpstr(wide.cells[0].grapheme, CompareOperator.EQ, "本");
+        assert_cmpstr(wide.cells[0].grapheme, EQ, "本");
         assert_null(wide.cells[1].grapheme);
-        assert_cmpstr(wide.cells[2].grapheme, CompareOperator.EQ, " ");
+        assert_cmpstr(wide.cells[2].grapheme, EQ, " ");
     });
 
     Test.add_func("/text/slow-grapheme-probe", () => {

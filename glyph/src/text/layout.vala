@@ -189,9 +189,9 @@ internal class Glyph.TextLayout {
             for (int c = line_starts[i]; c < line_ends[i]; c++)
                 line.add(clusters[c], widths[c], styles[c], runs[c]);
 
-            if (width >= 0 && ellipsize != EllipsizeMode.NONE) {
+            if (width >= 0 && ellipsize != NONE) {
                 if (cut && i == count - 1) {
-                    line = shorten(line, width, EllipsizeMode.END, true);
+                    line = shorten(line, width, END, true);
                 } else if (line.width > width) {
                     line = shorten(line, width, ellipsize, false);
                 }
@@ -297,7 +297,7 @@ internal class Glyph.TextLayout {
 
         var n = line.clusters.length;
         switch (mode) {
-            case EllipsizeMode.START: {
+            case START: {
                 var first = n;
                 var used = 0;
                 while (first > 0 && used + line.widths[first - 1] <= budget)
@@ -314,7 +314,7 @@ internal class Glyph.TextLayout {
                 break;
             }
 
-            case EllipsizeMode.MIDDLE: {
+            case MIDDLE: {
                 var left_budget = budget - budget / 2;
                 var right_budget = budget / 2;
                 var left = 0;

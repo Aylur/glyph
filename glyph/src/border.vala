@@ -36,7 +36,7 @@ public class Glyph.Border : Object {
     /**
      * The sides that are drawn. Each takes one cell and the others no space.
      */
-    public Sides sides { get; construct; default = Sides.ALL; }
+    public Sides sides { get; construct; default = ALL; }
 
     public string top {
         get { return _top; }
@@ -113,7 +113,7 @@ public class Glyph.Border : Object {
 
     public Style? style { get; construct; }
 
-    public Border(Style? style = null, Sides sides = Sides.ALL) {
+    public Border(Style? style = null, Sides sides = ALL) {
         Object(style: style, sides: sides);
     }
 
@@ -122,7 +122,7 @@ public class Glyph.Border : Object {
         return side in sides ? 1 : 0;
     }
 
-    public Border.single(Style? style = null, Sides sides = Sides.ALL) {
+    public Border.single(Style? style = null, Sides sides = ALL) {
         Object(
             style: style,
             sides: sides,
@@ -142,7 +142,7 @@ public class Glyph.Border : Object {
         );
     }
 
-    public Border.rounded(Style? style = null, Sides sides = Sides.ALL) {
+    public Border.rounded(Style? style = null, Sides sides = ALL) {
         Object(
             style: style,
             sides: sides,
@@ -162,7 +162,7 @@ public class Glyph.Border : Object {
         );
     }
 
-    public Border.double(Style? style = null, Sides sides = Sides.ALL) {
+    public Border.double(Style? style = null, Sides sides = ALL) {
         Object(
             style: style,
             sides: sides,
@@ -182,7 +182,7 @@ public class Glyph.Border : Object {
         );
     }
 
-    public Border.heavy(Style? style = null, Sides sides = Sides.ALL) {
+    public Border.heavy(Style? style = null, Sides sides = ALL) {
         Object(
             style: style,
             sides: sides,
@@ -205,7 +205,7 @@ public class Glyph.Border : Object {
     /**
      * `+-|` only, for terminals and fonts without box drawing characters.
      */
-    public Border.ascii(Style? style = null, Sides sides = Sides.ALL) {
+    public Border.ascii(Style? style = null, Sides sides = ALL) {
         Object(
             style: style,
             sides: sides,

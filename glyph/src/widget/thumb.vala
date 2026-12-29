@@ -78,9 +78,9 @@ public class Glyph.Thumb : Widget {
         var track = parent as Track;
         var slider = track?.get_range() as Slider;
         var modifiers = event.modifiers & ~(Modifiers.CAPS_LOCK | Modifiers.NUM_LOCK);
-        if (slider == null || modifiers != Modifiers.NONE) return false;
+        if (slider == null || modifiers != NONE) return false;
 
-        var horizontal = slider.orientation == Orientation.HORIZONTAL;
+        var horizontal = slider.orientation == HORIZONTAL;
         var step = slider.keyboard_step();
         var page = slider.keyboard_page_step();
         var step_x = horizontal && slider.inverted ? -step : step;
@@ -89,28 +89,28 @@ public class Glyph.Thumb : Widget {
 
         double target;
         switch (event.key) {
-            case Key.RIGHT:
+            case RIGHT:
                 target = current + step_x;
                 break;
-            case Key.LEFT:
+            case LEFT:
                 target = current - step_x;
                 break;
-            case Key.UP:
+            case UP:
                 target = current + step_y;
                 break;
-            case Key.DOWN:
+            case DOWN:
                 target = current - step_y;
                 break;
-            case Key.PAGE_UP:
+            case PAGE_UP:
                 target = current + (step_y > 0 ? page : -page);
                 break;
-            case Key.PAGE_DOWN:
+            case PAGE_DOWN:
                 target = current - (step_y > 0 ? page : -page);
                 break;
-            case Key.HOME:
+            case HOME:
                 target = slider.min_value;
                 break;
-            case Key.END:
+            case END:
                 target = slider.max_value;
                 break;
             default:
@@ -128,8 +128,7 @@ public class Glyph.Thumb : Widget {
         out int natural
     ) {
         var graphemes = get_terminal()?.grapheme_clusters ?? false;
-        minimum =
-            natural = measured == Orientation.HORIZONTAL ? widest_cluster(grapheme, graphemes) : 1;
+        minimum = natural = measured == HORIZONTAL ? widest_cluster(grapheme, graphemes) : 1;
     }
 
     protected override void snapshot(Canvas canvas) {

@@ -124,7 +124,7 @@ public class Glyph.Terminal : Object {
      * How many colors the terminal shows, detected from `NO_COLOR`, `COLORTERM`,
      * `TERM` and `TERM_PROGRAM`. Set it to override the detection.
      */
-    public ColorProfile color_profile { get; set; default = ColorProfile.TRUE_COLOR; }
+    public ColorProfile color_profile { get; set; default = TRUE_COLOR; }
 
     /**
      * The default background color, as reported by the terminal.
@@ -304,7 +304,7 @@ public class Glyph.Terminal : Object {
         // widgets measure for this terminal instead of the one of their root
         widget.set_printing(this);
         int minimum, natural;
-        widget.measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+        widget.measure(HORIZONTAL, -1, out minimum, out natural);
         var lines = render_lines(widget, int.min(natural, columns), this);
         widget.set_printing(null);
 
@@ -318,7 +318,7 @@ public class Glyph.Terminal : Object {
         if (!widget.visible || width <= 0) return {};
 
         int minimum, natural;
-        widget.measure(Orientation.VERTICAL, width, out minimum, out natural);
+        widget.measure(VERTICAL, width, out minimum, out natural);
         if (natural <= 0) return {};
 
         widget.allocate(0, 0, width, natural);
@@ -430,7 +430,7 @@ public class Glyph.Terminal : Object {
         foreach (var event in events) {
             if (event is KeyEvent) {
                 var key = (KeyEvent)event;
-                if (key.action == KeyAction.RELEASE) {
+                if (key.action == RELEASE) {
                     key_released(key);
                 } else {
                     key_pressed(key);
@@ -449,10 +449,10 @@ public class Glyph.Terminal : Object {
 
     private void handle_reply(InputParser.Reply reply) {
         switch (reply.kind) {
-            case InputParser.ReplyKind.KITTY_KEYBOARD:
+            case KITTY_KEYBOARD:
                 kitty_keyboard = true;
                 break;
-            case InputParser.ReplyKind.MODE:
+            case MODE:
                 // 1 set, 2 reset, 3 permanently set; 0 unknown and 4 permanently reset
                 var supported = reply.value >= 1 && reply.value <= 3;
                 if (reply.mode == 2026) synchronized_output = supported;
@@ -466,13 +466,13 @@ public class Glyph.Terminal : Object {
                     grapheme_clusters = grapheme_clusters || supported;
                 }
                 break;
-            case InputParser.ReplyKind.CURSOR_POSITION:
+            case CURSOR_POSITION:
                 parser.expect_cursor_position = false;
                 // the probe starts in column 1, so a cluster advanced to column 3
                 if (probing && reply.value == 3)
                     grapheme_clusters = true;
                 break;
-            case InputParser.ReplyKind.COLOR:
+            case COLOR:
                 var color = parse_color(reply.text);
                 if (color == null) break;
                 if (reply.mode == 4) {
@@ -493,13 +493,13 @@ public class Glyph.Terminal : Object {
                 if (program.has_prefix("kitty(") || program.has_prefix("ghostty"))
                     kitty_graphics = true;
                 break;
-            case InputParser.ReplyKind.GRAPHICS:
+            case GRAPHICS:
                 // the keys the terminal supports are repeated: `i=31,e=T,U=1;OK`
                 var parts = reply.text.split(";", 2);
                 if (parts.length == 2 && parts[1] == "OK" && "U=1" in parts[0].split(","))
                     kitty_graphics = true;
                 break;
-            case InputParser.ReplyKind.DEVICE_ATTRIBUTES:
+            case DEVICE_ATTRIBUTES:
                 if (detected) break;
                 if (!probing && !grapheme_clusters && active) {
                     probing = true;
@@ -530,19 +530,19 @@ public class Glyph.Terminal : Object {
     ) {
         // https://no-color.org: any value other than empty disables colors
         if (no_color != null && no_color != "")
-            return ColorProfile.NO_COLOR;
-        if (term == "dumb") return ColorProfile.NO_COLOR;
+            return NO_COLOR;
+        if (term == "dumb") return NO_COLOR;
 
-        if (colorterm == "truecolor" || colorterm == "24bit") return ColorProfile.TRUE_COLOR;
+        if (colorterm == "truecolor" || colorterm == "24bit") return TRUE_COLOR;
 
         switch (term_program) {
             case "iTerm.app":
             case "WezTerm":
             case "ghostty":
             case "vscode":
-                return ColorProfile.TRUE_COLOR;
+                return TRUE_COLOR;
             case "Apple_Terminal":
-                return ColorProfile.ANSI256;
+                return ANSI256;
         }
 
         if (term != null) {
@@ -555,11 +555,11 @@ public class Glyph.Terminal : Object {
                 "contour",
             };
             foreach (var name in truecolor) {
-                if (term.has_prefix(name)) return ColorProfile.TRUE_COLOR;
+                if (term.has_prefix(name)) return TRUE_COLOR;
             }
-            if (term.contains("256color")) return ColorProfile.ANSI256;
+            if (term.contains("256color")) return ANSI256;
         }
-        return ColorProfile.ANSI;
+        return ANSI;
     }
 
     // `rgb:R/G/B` with 1 to 4 hex digits per channel, as used by OSC 10 and 11

@@ -110,12 +110,12 @@ public class Glyph.Widget : Object, EventTarget {
     /**
      * How the widget is placed horizontally when it is given more width than it needs.
      */
-    public Align halign { get; set; default = Align.FILL; }
+    public Align halign { get; set; default = FILL; }
 
     /**
      * How the widget is placed vertically when it is given more height than it needs.
      */
-    public Align valign { get; set; default = Align.FILL; }
+    public Align valign { get; set; default = FILL; }
     public bool visible { get; set; default = true; }
 
     /**
@@ -291,9 +291,9 @@ public class Glyph.Widget : Object, EventTarget {
     private int border_and_padding(Orientation orientation) {
         var borders = 0;
         if (border != null) {
-            borders = orientation == Orientation.HORIZONTAL
-                ? border.thickness(Sides.LEFT) + border.thickness(Sides.RIGHT)
-                : border.thickness(Sides.TOP) + border.thickness(Sides.BOTTOM);
+            borders = orientation == HORIZONTAL
+                ? border.thickness(LEFT) + border.thickness(RIGHT)
+                : border.thickness(TOP) + border.thickness(BOTTOM);
         }
         return borders + _padding.along(orientation);
     }
@@ -322,7 +322,7 @@ public class Glyph.Widget : Object, EventTarget {
         minimum = int.max(0, minimum) + extra;
         natural = int.max(minimum, natural + extra);
 
-        var request = orientation == Orientation.HORIZONTAL ? width_request : height_request;
+        var request = orientation == HORIZONTAL ? width_request : height_request;
         if (request >= 0) {
             var with_margin = request + margin.along(orientation);
             minimum = int.max(minimum, with_margin);
@@ -340,21 +340,16 @@ public class Glyph.Widget : Object, EventTarget {
         var available_height = int.max(0, height - margin.vertical());
 
         var border_width = available_width;
-        if (halign != Align.FILL) {
+        if (halign != FILL) {
             int minimum, natural;
-            measure(Orientation.HORIZONTAL, -1, out minimum, out natural);
+            measure(HORIZONTAL, -1, out minimum, out natural);
             border_width = int.min(available_width, natural - margin.horizontal());
         }
 
         var border_height = available_height;
-        if (valign != Align.FILL) {
+        if (valign != FILL) {
             int minimum, natural;
-            measure(
-                Orientation.VERTICAL,
-                border_width + margin.horizontal(),
-                out minimum,
-                out natural
-            );
+            measure(VERTICAL, border_width + margin.horizontal(), out minimum, out natural);
             border_height = int.min(available_height, natural - margin.vertical());
         }
 
@@ -363,8 +358,8 @@ public class Glyph.Widget : Object, EventTarget {
         this.width = border_width;
         this.height = border_height;
 
-        var content_width = int.max(0, border_width - border_and_padding(Orientation.HORIZONTAL));
-        var content_height = int.max(0, border_height - border_and_padding(Orientation.VERTICAL));
+        var content_width = int.max(0, border_width - border_and_padding(HORIZONTAL));
+        var content_height = int.max(0, border_height - border_and_padding(VERTICAL));
         if (_layout_manager != null) {
             _layout_manager.allocate(this, content_width, content_height);
         } else {
@@ -418,10 +413,10 @@ public class Glyph.Widget : Object, EventTarget {
 
     // relative to the border box
     internal void content_box(out int x, out int y, out int width, out int height) {
-        x = padding.left + (border != null ? border.thickness(Sides.LEFT) : 0);
-        y = padding.top + (border != null ? border.thickness(Sides.TOP) : 0);
-        width = this.width - border_and_padding(Orientation.HORIZONTAL);
-        height = this.height - border_and_padding(Orientation.VERTICAL);
+        x = padding.left + (border != null ? border.thickness(LEFT) : 0);
+        y = padding.top + (border != null ? border.thickness(TOP) : 0);
+        width = this.width - border_and_padding(HORIZONTAL);
+        height = this.height - border_and_padding(VERTICAL);
     }
 
     /**

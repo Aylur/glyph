@@ -30,7 +30,7 @@ public class Glyph.Style : Object {
     public Color? fg { get; construct; }
     public Color? bg { get; construct; }
     public Attributes attributes { get; construct; }
-    public Underline underline { get; construct; default = Underline.NONE; }
+    public Underline underline { get; construct; default = NONE; }
 
     /**
      * The color of the underline, null for the color of the text.
@@ -40,8 +40,8 @@ public class Glyph.Style : Object {
     public Style(
         Color? fg = null,
         Color? bg = null,
-        Attributes attributes = Attributes.NONE,
-        Underline underline = Underline.NONE,
+        Attributes attributes = NONE,
+        Underline underline = NONE,
         Color? underline_color = null
     ) {
         Object(
@@ -83,26 +83,26 @@ public class Glyph.Style : Object {
     internal static string sgr(Style? style, Terminal terminal) {
         var attributes = style?.attributes ?? Attributes.NONE;
         var sb = new StringBuilder("\x1b[0");
-        if (Attributes.BOLD in attributes) sb.append(";1");
-        if (Attributes.DIM in attributes) sb.append(";2");
-        if (Attributes.ITALIC in attributes) sb.append(";3");
-        if (Attributes.BLINK in attributes) sb.append(";5");
-        if (Attributes.REVERSE in attributes) sb.append(";7");
-        if (Attributes.STRIKETHROUGH in attributes) sb.append(";9");
+        if (BOLD in attributes) sb.append(";1");
+        if (DIM in attributes) sb.append(";2");
+        if (ITALIC in attributes) sb.append(";3");
+        if (BLINK in attributes) sb.append(";5");
+        if (REVERSE in attributes) sb.append(";7");
+        if (STRIKETHROUGH in attributes) sb.append(";9");
         switch (style?.underline ?? Underline.NONE) {
-            case Underline.SINGLE:
+            case SINGLE:
                 sb.append(";4");
                 break;
-            case Underline.DOUBLE:
+            case DOUBLE:
                 sb.append(";4:2");
                 break;
-            case Underline.CURLY:
+            case CURLY:
                 sb.append(";4:3");
                 break;
-            case Underline.DOTTED:
+            case DOTTED:
                 sb.append(";4:4");
                 break;
-            case Underline.DASHED:
+            case DASHED:
                 sb.append(";4:5");
                 break;
             default:
@@ -113,8 +113,7 @@ public class Glyph.Style : Object {
         sb.append_c(';');
         sb.append(color_sgr(style?.bg, 48, terminal));
         // an image's placement is not a color to leave out
-        var written =
-            terminal.color_profile != ColorProfile.NO_COLOR || style?.underline_color is ImageColor;
+        var written = terminal.color_profile != NO_COLOR || style?.underline_color is ImageColor;
         if (style?.underline_color != null && written) {
             sb.append_c(';');
             sb.append(color_sgr(style.underline_color, 58, terminal));

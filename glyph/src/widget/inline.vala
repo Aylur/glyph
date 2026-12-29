@@ -107,7 +107,7 @@ internal class Glyph.InlineSurface : Surface {
     public override void frame_size(out int width, out int height) {
         width = terminal.columns;
         int minimum, natural;
-        root.measure(Orientation.VERTICAL, width, out minimum, out natural);
+        root.measure(VERTICAL, width, out minimum, out natural);
         height = natural.clamp(0, terminal.rows);
     }
 

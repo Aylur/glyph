@@ -42,7 +42,7 @@ public class Glyph.CenterLayout : LayoutManager {
         }
     }
 
-    public CenterLayout(Orientation orientation = Orientation.HORIZONTAL) {
+    public CenterLayout(Orientation orientation = HORIZONTAL) {
         Object(orientation: orientation);
     }
 
@@ -124,7 +124,7 @@ public class Glyph.CenterLayout : LayoutManager {
     }
 
     public override void allocate(Widget widget, int width, int height) {
-        var horizontal = orientation == Orientation.HORIZONTAL;
+        var horizontal = orientation == HORIZONTAL;
         var size = horizontal ? width : height;
         var children = get_children(widget);
         var sizes = distribute(children, size, horizontal ? height : width);

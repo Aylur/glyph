@@ -9,7 +9,7 @@ public class Glyph.ClickController : EventController {
     /**
      * The button to report, [enum@Glyph.MouseButton.NONE] for any.
      */
-    public MouseButton button { get; set; default = MouseButton.NONE; }
+    public MouseButton button { get; set; default = NONE; }
 
     /**
      * Return true to stop the event.
@@ -33,6 +33,6 @@ public class Glyph.ClickController : EventController {
     internal signal void cancelled();
 
     internal bool accepts(MouseButton pressed_button) {
-        return button == MouseButton.NONE || button == pressed_button;
+        return button == NONE || button == pressed_button;
     }
 }

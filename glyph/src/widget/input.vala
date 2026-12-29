@@ -88,7 +88,7 @@ public class Glyph.Input : Widget, Editable {
         add_controller(keys);
 
         var click = new ClickController();
-        click.button = MouseButton.LEFT;
+        click.button = LEFT;
         click.pressed.connect(on_click);
         click.dragged.connect((event, x, y) => {
             editor.drag(event, position_at_pointer(x, y, true), position_at_pointer(x, y, false));
@@ -119,15 +119,15 @@ public class Glyph.Input : Widget, Editable {
     }
 
     private bool on_key(KeyController controller, KeyEvent event) {
-        var shift = Modifiers.SHIFT in event.modifiers;
+        var shift = SHIFT in event.modifiers;
         switch (event.key) {
-            case Key.HOME:
+            case HOME:
                 editor.move_to(0, shift);
                 return true;
-            case Key.END:
+            case END:
                 editor.move_to(editor.length, shift);
                 return true;
-            case Key.ENTER:
+            case ENTER:
                 activate();
                 return true;
             default:
@@ -142,7 +142,7 @@ public class Glyph.Input : Widget, Editable {
             position_at_pointer(x, y, false),
             x,
             y,
-            Modifiers.SHIFT in event.modifiers
+            SHIFT in event.modifiers
         );
         return true;
     }
@@ -166,7 +166,7 @@ public class Glyph.Input : Widget, Editable {
         out int minimum,
         out int natural
     ) {
-        if (orientation == Orientation.HORIZONTAL) {
+        if (orientation == HORIZONTAL) {
             minimum = 1;
             // a cell after the text for the cursor
             natural = column(editor.length) + 1;
