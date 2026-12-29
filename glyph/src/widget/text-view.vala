@@ -379,7 +379,7 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
         drawn_y = scroll_y;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         if (style != null) canvas.fill(0, 0, canvas.width, canvas.height, " ", style);
 
         var selected_style = TextEditor.selected_style(style, selection_style);

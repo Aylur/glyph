@@ -157,8 +157,8 @@ public class GlyphCode.Code : Glyph.Widget {
         text.allocate(0, 0, width, height);
     }
 
-    protected override void snapshot(Glyph.Canvas canvas) {
-        snapshot_child(text, canvas);
+    protected override void draw_content(Glyph.Canvas canvas) {
+        draw_child(text, canvas);
     }
 
     public override void dispose() {

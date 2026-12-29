@@ -1,4 +1,19 @@
 void add_styling_tests() {
+    Test.add_func("/styling/draw", () => {
+        var terminal = new Glyph.HeadlessTerminal(4, 1);
+        var blue = new Glyph.PaletteColor(4);
+        var text = text_of("abc");
+        text.draw.connect((canvas) => {
+            canvas.fill(0, 0, canvas.width, canvas.height, ".", new Glyph.Style(null, blue));
+        });
+        text.draw.connect_after((canvas) => canvas.set_cell(1, 0, "X"));
+        var window = present(terminal, text);
+
+        assert_screen(terminal, "aXc.");
+        for (int x = 0; x < 4; x++) assert_true(terminal.get_style(x, 0).bg.equal(blue));
+        window.close();
+    });
+
     Test.add_func("/styling/tabs", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 3);
         var text = text_of("a\tb\nabcdefgh\ti\nabc\tde\tf");
@@ -71,6 +86,12 @@ void add_styling_tests() {
                 "fg:gradient(0, gradient(90, red, 200), 255)",
                 "fg:gradient(0, gradient(90, red, 200), 255)",
             },
+            { "fg:mix(blue, bg, 0.3) bg:fg", "fg:mix(blue, bg, 0.3) bg:fg" },
+            { "fg:mix( blue,#fff , .3) dim", "dim fg:mix(blue, #ffffff, 0.3)" },
+            {
+                "bg:mix(gradient(0, red, blue), mix(1, 2, 1), 0)",
+                "bg:mix(gradient(0, red, blue), mix(red, green, 1), 0)",
+            },
         };
         for (int i = 0; i < cases.length[0]; i++) {
             try {
@@ -106,6 +127,14 @@ void add_styling_tests() {
             "fg:gradient(45, blue",
             "fg:gradient(45, blue))",
             "fg:gradient()",
+            "fg:mix()",
+            "fg:mix(red, blue)",
+            "fg:mix(red, blue,)",
+            "fg:mix(red, blue, green, 0.5)",
+            "fg:mix(red, 0.5, blue)",
+            "fg:mix(red, blue, 50)",
+            "fg:mix(red, blue, -0.1)",
+            "fg:mix(red, blue, nan)",
         };
         foreach (var text in cases) {
             try {

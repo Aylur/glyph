@@ -72,7 +72,10 @@ public class Glyph.Style : Object {
      * `fg:`, `bg:` and `underline-color:` take a color, which is `#rrggbb`, `#rgb`, the
      * name of an [enum@AnsiColor] such as `bright-black`, or an index of the terminal's
      * palette from `0` to `255`. A [class@GradientColor] is its angle followed by its
-     * colors, such as `gradient(45, blue, #ff8800)`.
+     * colors, such as `gradient(45, blue, #ff8800)`. A [class@MixColor] is its two
+     * colors followed by the amount from `0` to `1`, such as `mix(blue, #ff8800, 0.3)`.
+     * `bg` and `fg` are the terminal's [class@DefaultColor], so `fg:mix(blue, bg, 0.3)`
+     * is a translucent blue.
      */
     public static Style parse(string text) throws StyleError {
         Color? fg = null;

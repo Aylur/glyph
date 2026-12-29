@@ -73,7 +73,7 @@ public class Glyph.Static : Container {
 
     protected override void allocate_content(int width, int height) {}
 
-    protected override void snapshot(Canvas canvas) {}
+    protected override void draw_content(Canvas canvas) {}
 
     public override void dispose() {
         // those not written yet can still be written by another static

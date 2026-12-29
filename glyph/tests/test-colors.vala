@@ -113,6 +113,76 @@ void add_color_tests() {
         window.close();
     });
 
+    Test.add_func("/colors/mix-palette", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 1);
+        var blue = new Glyph.PaletteColor(4);
+        var green = new Glyph.PaletteColor(2);
+        var line = new Glyph.Separator();
+        line.style = new Glyph.Style(
+            new Glyph.MixColor(blue, green, 0.5),
+            new Glyph.MixColor(blue, green, 1)
+        );
+        var window = present(terminal, line);
+        terminal.send("\x1b]4;4;rgb:00/00/64\x1b\\\x1b]4;2;rgb:00/64/00\x1b\\");
+        settle();
+        assert_rgb(terminal.get_style(0, 0).fg, 0x004049);
+        // stays a theme color when nothing is mixed in
+        assert_true(terminal.get_style(0, 0).bg.equal(green));
+        window.close();
+    });
+
+    Test.add_func("/colors/mix-default", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 1);
+        var blue = new Glyph.PaletteColor(4);
+        var line = new Glyph.Separator();
+        line.style = new Glyph.Style(
+            new Glyph.MixColor(blue, new Glyph.DefaultColor.background(), 0.5),
+            new Glyph.MixColor(new Glyph.DefaultColor.foreground(), blue, 0.5)
+        );
+        var window = present(terminal, line);
+        // how the defaults look is not known yet
+        assert_true(terminal.get_style(0, 0).fg.equal(blue));
+        assert_true(terminal.get_style(0, 0).bg.equal(blue));
+
+        terminal.send("\x1b]4;4;rgb:00/00/00\x1b\\\x1b]11;rgb:ff/ff/ff\x1b\\");
+        settle();
+        assert_rgb(terminal.get_style(0, 0).fg, 0x636363);
+        terminal.send("\x1b]10;rgb:ff/ff/ff\x1b\\");
+        settle();
+        assert_rgb(terminal.get_style(0, 0).bg, 0x636363);
+        window.close();
+    });
+
+    Test.add_func("/colors/default", () => {
+        var background = new Glyph.DefaultColor.background();
+        var terminal = terminal_with(TRUE_COLOR);
+        assert_cmpstr(background.sgr(48, terminal), EQ, "49");
+        assert_cmpstr(background.sgr(38, terminal), EQ, "39");
+
+        terminal.receive("\x1b]11;rgb:01/02/03\x1b\\".data, true);
+        // the background stays the terminal's own, as text it is a color like any other
+        assert_cmpstr(background.sgr(48, terminal), EQ, "49");
+        assert_cmpstr(background.sgr(38, terminal), EQ, "38;2;1;2;3");
+    });
+
+    Test.add_func("/colors/mix-gradient", () => {
+        var terminal = new Glyph.HeadlessTerminal(3, 1);
+        var black = new Glyph.RgbColor.hex(0x000000);
+        var white = new Glyph.RgbColor.hex(0xffffff);
+        var gray = new Glyph.MixColor(black, white, 0.5);
+        var line = new Glyph.Separator();
+        line.style = new Glyph.Style(
+            new Glyph.MixColor(new Glyph.GradientColor({ black, white }), black, 0.5),
+            new Glyph.GradientColor({ black, gray, white })
+        );
+        var window = present(terminal, line);
+        assert_rgb(terminal.get_style(0, 0).fg, 0x000000);
+        assert_rgb(terminal.get_style(1, 0).fg, 0x212121);
+        assert_rgb(terminal.get_style(2, 0).fg, 0x636363);
+        assert_rgb(terminal.get_style(1, 0).bg, 0x636363);
+        window.close();
+    });
+
     Test.add_func("/colors/downsampling", () => {
         var red = new Glyph.RgbColor(255, 0, 0);
         assert_cmpstr(sgr_of(red, TRUE_COLOR), EQ, "38;2;255;0;0");

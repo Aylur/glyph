@@ -1,6 +1,6 @@
 /**
  * A translated and clipped view into the screen buffer, handed to
- * [vfunc@Widget.snapshot]. Coordinates are relative to the widget's content box.
+ * [signal@Widget::draw]. Coordinates are relative to the widget's content box.
  */
 public class Glyph.Canvas : Object {
     private Buffer buffer;
@@ -75,32 +75,26 @@ public class Glyph.Canvas : Object {
         var abs_x = origin_x + x;
         var abs_y = origin_y + y;
         if (visible(abs_x, abs_y, width)) {
-            var cell_style = over(abs_x, abs_y, without_gradients(x, y, style));
+            var cell_style = over(abs_x, abs_y, resolve(x, y, style));
             buffer.set(abs_x, abs_y, grapheme, width, cell_style, link);
         }
     }
 
-    // `style` with the colors its gradients have at `x`, `y`
-    private Style? without_gradients(int x, int y, Style? style) {
-        if (
-            !(style?.fg is GradientColor) &&
-            !(style?.bg is GradientColor) &&
-            !(style?.underline_color is GradientColor)
-        )
+    // `style` with the colors its gradients and mixes have at `x`, `y`
+    private Style? resolve(int x, int y, Style? style) {
+        if (style == null) return null;
+
+        var fg = color_at(x, y, style.fg);
+        var bg = color_at(x, y, style.bg);
+        var underline_color = color_at(x, y, style.underline_color);
+        if (fg == style.fg && bg == style.bg && underline_color == style.underline_color)
             return style;
 
-        return new Style(
-            color_at(x, y, style.fg),
-            color_at(x, y, style.bg),
-            style.attributes,
-            style.underline,
-            color_at(x, y, style.underline_color)
-        );
+        return new Style(fg, bg, style.attributes, style.underline, underline_color);
     }
 
     private Color? color_at(int x, int y, Color? color) {
-        var gradient = color as GradientColor;
-        return gradient != null ? gradient.at(x, y, width, height, buffer.terminal) : color;
+        return color?.at(x, y, width, height, buffer.terminal);
     }
 
     // `style` with the background already drawn at the cell when it has none

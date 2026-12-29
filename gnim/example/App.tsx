@@ -429,7 +429,9 @@ function MeterExample() {
         <Glyph.Track style={new Glyph.Style({ bg: gray })}>
           <Glyph.Fill
             onStyleCell={(_, cell, length) =>
-              new Glyph.Style({ fg: c1.mix(c2, cell / (length - 1)) })
+              new Glyph.Style({
+                fg: Glyph.MixColor.new(c1, c2, cell / (length - 1)),
+              })
             }
           />
           <Glyph.Text halign={Glyph.Align.CENTER}>{label}</Glyph.Text>
@@ -440,7 +442,9 @@ function MeterExample() {
           <Glyph.Fill
             grapheme="🬋"
             onStyleCell={(_, cell, length) =>
-              new Glyph.Style({ fg: c2.mix(c1, cell / (length - 1)) })
+              new Glyph.Style({
+                fg: Glyph.MixColor.new(c2, c1, cell / (length - 1)),
+              })
             }
           />
           <Glyph.Text halign={Glyph.Align.CENTER}>{label}</Glyph.Text>
@@ -508,6 +512,59 @@ function sphere(size: number) {
 
 function ImageExample() {
   return <Glyph.Image texture={sphere(160)} widthRequest={16} />
+}
+
+function DrawExample() {
+  const shadow = { x: 3, y: 1 }
+  const pattern = Glyph.Style.parse("fg:mix(bg,fg,0.5)")
+  const dimmed = Glyph.Style.parse("fg:mix(bg,fg,0.24)")
+
+  function drawPattern(canvas: Glyph.Canvas) {
+    const width = canvas.width - shadow.x
+    const height = canvas.height - shadow.y
+    canvas.fill(shadow.x, shadow.y, width, height, "/", dimmed)
+    canvas.fill(0, 0, width, height, "/", pattern)
+  }
+
+  // later cards are drawn on top
+  const cards = [
+    { name: "Bitter Melon", x: 22, y: 1 },
+    { name: "Sriracha", x: 11, y: 7 },
+    { name: "Pickles", x: 4, y: 2 },
+  ]
+
+  return (
+    <Glyph.Box
+      layoutManager={new Glyph.FixedLayout()}
+      widthRequest={48}
+      heightRequest={15}
+      onDraw={(_, canvas) => drawPattern(canvas)}
+    >
+      {cards.map(({ name, x, y }) => (
+        <Glyph.FixedLayoutChild x={x} y={y}>
+          <Glyph.Box
+            widthRequest={16}
+            heightRequest={5}
+            border={Glyph.Border.rounded(
+              new Glyph.Style({ fg: pinkToGreen }),
+              Glyph.Sides.ALL,
+            )}
+            onDraw={(_, canvas) =>
+              canvas.fill(0, 0, canvas.width, canvas.height, " ", null)
+            }
+          >
+            <Glyph.Text
+              hexpand
+              halign={Glyph.Align.CENTER}
+              valign={Glyph.Align.CENTER}
+            >
+              {name}
+            </Glyph.Text>
+          </Glyph.Box>
+        </Glyph.FixedLayoutChild>
+      ))}
+    </Glyph.Box>
+  )
 }
 
 function AnimationExample(props: { terminal: Glyph.Terminal }) {
@@ -665,6 +722,9 @@ export default function App(app: Glyph.Application) {
               </Row>
               <Row name="Image">
                 <ImageExample />
+              </Row>
+              <Row name="Draw">
+                <DrawExample />
               </Row>
               <Row name="Slider">
                 <SliderExample />

@@ -42,16 +42,34 @@ public abstract class Glyph.Color : Object {
         return null;
     }
 
+    // the color of the cell at `x`, `y` of an area of the given size
+    [GIR (visible=false)]
+    internal virtual Color? at(int x, int y, int width, int height, Terminal? terminal) {
+        return this;
+    }
+
     // null for colors that cannot be written as text
     [GIR (visible=false)]
     internal virtual string? serialize() {
         return null;
     }
 
+    // only one of the two when it is not known how the other looks
+    internal static Color? blend(Color? from, Color? to, double amount, Terminal? terminal) {
+        var start = from?.to_rgb(terminal);
+        var end = to?.to_rgb(terminal);
+        if (start != null && end != null) return start.mix(end, amount);
+        return end != null ? to : from;
+    }
+
     internal static Color parse(string text) throws StyleError {
+        if (text == "bg") return new DefaultColor.background();
+        if (text == "fg") return new DefaultColor.foreground();
         if (text.has_prefix("#")) return parse_hex(text);
         if (text.has_prefix("gradient(") && text.has_suffix(")"))
             return parse_gradient(text.slice("gradient(".length, -1));
+        if (text.has_prefix("mix(") && text.has_suffix(")"))
+            return parse_mix(text.slice("mix(".length, -1));
         if (Regex.match_simple("^[0-9]{1,3}$", text) && int.parse(text) <= 255)
             return new PaletteColor((uint8)int.parse(text));
 
@@ -84,6 +102,25 @@ public abstract class Glyph.Color : Object {
         Color[] colors = {};
         foreach (var part in parts[1:]) colors += parse(part);
         return new GradientColor(colors, angle);
+    }
+
+    private static Color parse_mix(string text) throws StyleError {
+        var parts = split(text, ',');
+        if (parts.length != 3)
+            throw new StyleError.PARSE("\"%s\" is not two colors and an amount", text);
+        double amount;
+        var valid = double.try_parse(parts[2], out amount) && amount >= 0 && amount <= 1;
+        // an empty string is parsed as 0
+        if (!valid || parts[2] == "")
+            throw new StyleError.PARSE("\"%s\" is not an amount from 0 to 1", parts[2]);
+        return new MixColor(parse(parts[0]), parse(parts[1]), amount);
+    }
+
+    // `double.to_string` writes 0.3 as 0.29999999999999999
+    internal static string number(double value) {
+        var buffer = new char[double.DTOSTR_BUF_SIZE];
+        var text = value.format(buffer, "%.15g");
+        return double.parse(text) == value ? text : value.to_string();
     }
 
     internal static EnumClass ansi_class() {
@@ -233,12 +270,8 @@ public class Glyph.RgbColor : Color {
         );
     }
 
-    /**
-     * A color between this one and `other`: 0 returns this color, 1 returns `other`.
-     * `amount` is clamped to that range. Colors are mixed in the OKLab color space,
-     * where even steps look even.
-     */
-    public RgbColor mix(RgbColor other, double amount) {
+    // in the OKLab color space, where even steps look even
+    internal RgbColor mix(RgbColor other, double amount) {
         var t = amount.clamp(0, 1);
         double l1, a1, b1, l2, a2, b2;
         to_oklab(out l1, out a1, out b1);
@@ -352,6 +385,51 @@ public class Glyph.PaletteColor : Color {
 }
 
 /**
+ * The default background or text color of the terminal, for use in a
+ * [class@MixColor] or [class@GradientColor]. Mixing it into a color makes that
+ * color look translucent.
+ *
+ * Until the terminal reports the color, mixes show their other color unmixed.
+ */
+public class Glyph.DefaultColor : Color {
+    private bool is_background;
+
+    /**
+     * See [property@Terminal:background-color].
+     */
+    public DefaultColor.background() {
+        is_background = true;
+    }
+
+    /**
+     * See [property@Terminal:foreground-color].
+     */
+    public DefaultColor.foreground() {
+        is_background = false;
+    }
+
+    internal override bool equal(Color other) {
+        var color = other as DefaultColor;
+        return color != null && color.is_background == is_background;
+    }
+
+    internal override string? serialize() {
+        return is_background ? "bg" : "fg";
+    }
+
+    internal override RgbColor? to_rgb(Terminal? terminal) {
+        return is_background ? terminal?.background_color : terminal?.foreground_color;
+    }
+
+    internal override string sgr(int base_code, Terminal terminal) {
+        var default_code = "%d".printf(base_code + 1);
+        // the terminal's own default may be more than a color, such as a transparent background
+        if (base_code == (is_background ? 48 : 38)) return default_code;
+        return to_rgb(terminal)?.sgr(base_code, terminal) ?? default_code;
+    }
+}
+
+/**
  * Colors blending into each other along a line at any angle.
  *
  * The gradient spans the whole [class@Canvas] it is drawn on: the content box of
@@ -377,8 +455,7 @@ public class Glyph.GradientColor : Color {
         this.colors = colors;
     }
 
-    // the color of the cell at `x`, `y` of an area of the given size
-    internal Color? at(int x, int y, int width, int height, Terminal? terminal) {
+    internal override Color? at(int x, int y, int width, int height, Terminal? terminal) {
         if (colors.length == 0) return null;
 
         // in pixels, since cells are taller than wide and angles would look off
@@ -399,20 +476,19 @@ public class Glyph.GradientColor : Color {
         var index = (int)position;
         // drawn as it is where nothing is mixed in, so that theme colors stay the terminal's own
         if (position == index)
-            return plain(colors[index], terminal);
+            return colors[index].at(0, 0, 1, 1, terminal);
 
-        var from = colors[index].to_rgb(terminal);
-        var to = colors[index + 1].to_rgb(terminal);
-        return from != null && to != null ? from.mix(to, position - index) : from ?? to;
-    }
-
-    private static Color? plain(Color color, Terminal? terminal) {
-        return (color is GradientColor) ? color.to_rgb(terminal) : color;
+        return blend(
+            colors[index].at(0, 0, 1, 1, terminal),
+            colors[index + 1].at(0, 0, 1, 1, terminal),
+            position - index,
+            terminal
+        );
     }
 
     internal override string? serialize() {
         var sb = new StringBuilder("gradient(");
-        sb.append(angle.to_string());
+        sb.append(number(angle));
         foreach (var color in colors) {
             var text = color.serialize();
             if (text == null) return null;
@@ -441,6 +517,69 @@ public class Glyph.GradientColor : Color {
     // canvases draw the color of each cell instead
     internal override string sgr(int base_code, Terminal terminal) {
         return to_rgb(terminal)?.sgr(base_code, terminal) ?? "%d".printf(base_code + 1);
+    }
+}
+
+/**
+ * A color between two others, mixed in the OKLab color space, where even steps look
+ * even. Colors of the terminal's theme look like the terminal reported them.
+ */
+public class Glyph.MixColor : Color {
+    private double _amount;
+
+    public Color from { get; construct; }
+    public Color to { get; construct; }
+
+    /**
+     * 0 is [property@MixColor:from] and 1 is [property@MixColor:to]. Clamped to
+     * that range.
+     */
+    public double amount {
+        get { return _amount; }
+        construct { _amount = value.clamp(0, 1); }
+    }
+
+    public MixColor(Color from, Color to, double amount) {
+        Object(from: from, to: to, amount: amount);
+    }
+
+    internal override Color? at(int x, int y, int width, int height, Terminal? terminal) {
+        // drawn as it is where nothing is mixed in, so that theme colors stay the terminal's own
+        if (amount == 0) return from.at(x, y, width, height, terminal);
+        if (amount == 1) return to.at(x, y, width, height, terminal);
+
+        return blend(
+            from.at(x, y, width, height, terminal),
+            to.at(x, y, width, height, terminal),
+            amount,
+            terminal
+        );
+    }
+
+    internal override string? serialize() {
+        var start = from.serialize();
+        var end = to.serialize();
+        if (start == null || end == null) return null;
+        return "mix(%s, %s, %s)".printf(start, end, number(amount));
+    }
+
+    internal override RgbColor? to_rgb(Terminal? terminal) {
+        return at(0, 0, 1, 1, terminal)?.to_rgb(terminal);
+    }
+
+    internal override bool equal(Color other) {
+        var mix = other as MixColor;
+        return (
+            mix != null &&
+            mix.amount == amount &&
+            mix.from.equal(from) &&
+            mix.to.equal(to)
+        );
+    }
+
+    // canvases draw the color of each cell instead
+    internal override string sgr(int base_code, Terminal terminal) {
+        return at(0, 0, 1, 1, terminal)?.sgr(base_code, terminal) ?? "%d".printf(base_code + 1);
     }
 }
 

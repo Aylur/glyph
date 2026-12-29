@@ -67,8 +67,8 @@ public class Glyph.Container : Widget {
         keep_alive.parent = this;
     }
 
-    protected override void snapshot(Canvas canvas) {
-        foreach (var child in get_children()) snapshot_child(child, canvas);
+    protected override void draw_content(Canvas canvas) {
+        foreach (var child in get_children()) draw_child(child, canvas);
     }
 
     public override void dispose() {

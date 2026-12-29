@@ -390,23 +390,35 @@ public class Glyph.Widget : Object, EventTarget {
     /**
      * Draws the content box.
      */
-    protected virtual void snapshot(Canvas canvas) {}
+    protected virtual void draw_content(Canvas canvas) {}
 
-    protected void snapshot_child(Widget child, Canvas canvas) {
+    /**
+     * Emitted to draw the content box. Handlers run before the widget draws its
+     * content, so what they draw is behind it. Those connected with
+     * `connect_after` draw on top of it.
+     *
+     * Call [method@Widget.queue_draw] when what a handler draws has changed.
+     */
+    [Signal (run = "last")]
+    public virtual signal void draw(Canvas canvas) {
+        draw_content(canvas);
+    }
+
+    protected void draw_child(Widget child, Canvas canvas) {
         if (child._parent != this) {
-            critical("snapshot_child called on a widget that is not a child");
+            critical("draw_child called on a widget that is not a child");
             return;
         }
         var border_box = canvas.sub(child.x, child.y, child.width, child.height);
-        if (!border_box.is_clipped()) child.draw(border_box);
+        if (!border_box.is_clipped()) child.draw_box(border_box);
     }
 
-    internal void draw(Canvas border_box) {
+    internal void draw_box(Canvas border_box) {
         if (!visible) return;
 
         int content_x, content_y, content_width, content_height;
         content_box(out content_x, out content_y, out content_width, out content_height);
-        snapshot(border_box.sub(content_x, content_y, content_width, content_height));
+        draw(border_box.sub(content_x, content_y, content_width, content_height));
 
         border_box.draw_border(border);
     }

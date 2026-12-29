@@ -193,7 +193,7 @@ public class Glyph.Text : Widget {
         }
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var text_lines = lay_out(canvas.width);
         var block_width = block_width(text_lines, canvas.width);
 

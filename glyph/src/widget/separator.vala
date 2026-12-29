@@ -42,7 +42,7 @@ public class Glyph.Separator : Widget {
         minimum = natural = measured == HORIZONTAL ? line_width() : 1;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         if (orientation == HORIZONTAL) {
             canvas.fill(0, 0, canvas.width, 1, line(), style);
         } else {

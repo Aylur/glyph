@@ -67,7 +67,7 @@ public class Glyph.Image : Widget {
         }
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var terminal = get_terminal();
         if (is_empty() || terminal == null || canvas.width == 0 || canvas.height == 0) return;
 

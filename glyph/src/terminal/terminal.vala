@@ -325,7 +325,7 @@ public class Glyph.Terminal : Object {
         var buffer = new Buffer(width, natural);
         buffer.graphemes = terminal.grapheme_clusters;
         buffer.terminal = terminal;
-        widget.draw(new Canvas(buffer).sub(widget.x, widget.y, widget.width, widget.height));
+        widget.draw_box(new Canvas(buffer).sub(widget.x, widget.y, widget.width, widget.height));
 
         string[] lines = {};
         Cell blank = { " ", 1, null, null };

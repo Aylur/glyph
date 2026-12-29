@@ -103,7 +103,7 @@ public class Glyph.Spinner : Widget {
         minimum = natural;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var terminal = get_terminal();
         if (frames.length == 0 || terminal == null) return;
 

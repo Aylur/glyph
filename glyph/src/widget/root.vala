@@ -109,6 +109,8 @@ public abstract class Glyph.Root : Container {
         // the grapheme probe may have drawn over the frame on screen
         terminal.notify["detected"].connect(() => on_resized());
         terminal.palette_changed.connect(on_resized);
+        terminal.notify["background-color"].connect(() => on_resized());
+        terminal.notify["foreground-color"].connect(() => on_resized());
         terminal.leaving.connect(on_leaving);
     }
 
@@ -231,7 +233,7 @@ public abstract class Glyph.Root : Container {
         }
         back.graphemes = terminal.grapheme_clusters;
         back.terminal = terminal;
-        draw(new Canvas(back).sub(x, y, width, height));
+        draw_box(new Canvas(back).sub(x, y, width, height));
 
         var sb = new StringBuilder("\x1b[?2026h");
         if (full_redraw) surface.clear_frame(sb);

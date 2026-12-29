@@ -213,9 +213,9 @@ public class Glyph.Grid : Container {
         }
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         if (lines != null && layout_manager == layout && layout.cells.length[0] > 0)
             draw_lines(canvas, lines);
-        base.snapshot(canvas);
+        base.draw_content(canvas);
     }
 }

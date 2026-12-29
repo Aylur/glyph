@@ -175,7 +175,7 @@ public class Glyph.Input : Widget, Editable {
         }
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var width = canvas.width;
         var cursor_column = column(cursor);
         var end = column(editor.length);

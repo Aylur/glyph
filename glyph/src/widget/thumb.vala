@@ -131,7 +131,7 @@ public class Glyph.Thumb : Widget {
         minimum = natural = measured == HORIZONTAL ? widest_cluster(grapheme, graphemes) : 1;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var orientation = (parent as Track)?.get_range()?.orientation ?? Orientation.HORIZONTAL;
         canvas.repeat(orientation, 0, 0, canvas.width, canvas.height, grapheme, style);
     }

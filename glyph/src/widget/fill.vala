@@ -70,7 +70,7 @@ public class Glyph.Fill : Widget {
         minimum = natural = 1;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         var horizontal = orientation == HORIZONTAL;
         var length = horizontal ? canvas.width : canvas.height;
         var clusters = split_graphemes(grapheme);

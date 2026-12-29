@@ -96,9 +96,9 @@ public class Glyph.Track : Container {
         return get_range()?.is_mirrored() ?? false;
     }
 
-    protected override void snapshot(Canvas canvas) {
+    protected override void draw_content(Canvas canvas) {
         canvas.repeat(layout.orientation, 0, 0, canvas.width, canvas.height, grapheme, style);
-        base.snapshot(canvas);
+        base.draw_content(canvas);
     }
 
     // cells between the lowest value's end of the track and `x`, `y`, relative to the border box
