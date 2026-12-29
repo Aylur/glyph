@@ -2,6 +2,7 @@ version_split = version.split('.')
 api_version = version_split[0] + '.' + version_split[1]
 gir = 'Glyph-' + api_version + '.gir'
 typelib = 'Glyph-' + api_version + '.typelib'
+vapidir = meson.current_source_dir() / 'src'
 
 config = configure_file(
   input: 'src/config.in.vala',
@@ -22,9 +23,7 @@ pkgconfig_deps = [
 ]
 
 deps = pkgconfig_deps + [
-  # found through the C compiler since meson passes `--pkg` to valac for pkg-config
-  # dependencies, but there is no vapi for it; see src/text/unibreak.vala
-  meson.get_compiler('c').find_library('unibreak', has_headers: ['linebreak.h', 'graphemebreak.h']),
+  dependency('libunibreak'),
   meson.get_compiler('vala').find_library('posix'),
   meson.get_compiler('c').find_library('m'),
 ]
@@ -67,7 +66,6 @@ sources = [config] + files(
   'src/text/editor.vala',
   'src/text/layout.vala',
   'src/text/span.vala',
-  'src/text/unibreak.vala',
   'src/text/width.vala',
   'src/texture.vala',
   'src/view/filter.vala',
@@ -108,7 +106,7 @@ lib = library(
   name,
   sources,
   dependencies: deps,
-  vala_args: ['--vapi-comments'],
+  vala_args: ['--vapi-comments', '--vapidir', vapidir],
   vala_header: name + '.h',
   vala_vapi: name + '-' + api_version + '.vapi',
   version: version,
@@ -126,6 +124,8 @@ gir_tgt = custom_target(
   command: [
     find_program('python3', 'python'),
     girpy,
+    '--pkg', 'libunibreak',
+    '--vapidir', vapidir,
     '@OUTPUT@',
     sources,
   ],

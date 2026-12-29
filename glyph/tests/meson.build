@@ -25,6 +25,7 @@ test(
     'glyph-tests',
     sources + test_sources,
     dependencies: deps,
+    vala_args: ['--vapidir', vapidir],
   ),
   protocol: 'tap',
   args: ['--tap'],
