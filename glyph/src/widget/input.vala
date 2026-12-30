@@ -1,22 +1,37 @@
 /**
  * A single line of editable text.
  *
- * Typing inserts at the cursor, which moves by grapheme cluster. Besides the
- * arrow keys, Home and End, Ctrl+Left/Right moves by word, and it understands
- * most readline bindings: Ctrl+E for the end, Ctrl+B and Ctrl+F for a
- * character, Alt+B and Alt+F for a word, Alt+Backspace to delete the word
- * before the cursor, Ctrl+W to delete back to a space, and Ctrl+U and Ctrl+K to
- * delete to the start and end.
- *
- * Shift with the keys that move the cursor selects text, and so does dragging
- * the mouse, by word after a double click and all of it after a triple click.
- * Ctrl+A selects everything. Ctrl+C and Ctrl+X copy and cut the selection with
- * [method@Terminal.copy]; without one they are left to the application. Ctrl+Z
- * undoes, and Ctrl+Y or Ctrl+Shift+Z redoes. Setting [property@Input:text]
- * clears the history.
+ * Typing inserts at the cursor, which moves by grapheme cluster. Dragging the
+ * mouse selects text, by word after a double click and all of it after a triple
+ * click. Copying and cutting use [method@Terminal.copy]. Setting
+ * [property@Input:text] clears the undo history.
  *
  * Being a single line, line breaks in text that is set, typed or pasted turn
  * into spaces, and other control characters except tabs are left out.
+ *
+ * Keybindings:
+ *
+ *  - Escape: unfocuses the input
+ *  - Enter: emits [signal@Input::activate]
+ *  - Left, Ctrl+B: moves back by a character
+ *  - Right, Ctrl+F: moves forward by a character
+ *  - Ctrl+Left, Alt+Left, Alt+B: moves back by a word
+ *  - Ctrl+Right, Alt+Right, Alt+F: moves forward by a word
+ *  - Home: moves to the start
+ *  - End, Ctrl+E: moves to the end
+ *  - Shift with a key that moves the cursor: selects text
+ *  - Ctrl+A: selects all
+ *  - Backspace, Ctrl+H: deletes the selection or the character before the cursor
+ *  - Delete, Ctrl+D: deletes the selection or the character after the cursor
+ *  - Ctrl+Backspace, Alt+Backspace: deletes the word before the cursor
+ *  - Ctrl+Delete, Alt+Delete, Alt+D: deletes the word after the cursor
+ *  - Ctrl+W: deletes back to a space
+ *  - Ctrl+U: deletes to the start
+ *  - Ctrl+K: deletes to the end
+ *  - Ctrl+C: copies the selection, left to the application without one
+ *  - Ctrl+X: cuts the selection, left to the application without one
+ *  - Ctrl+Z: undoes
+ *  - Ctrl+Y, Ctrl+Shift+Z: redoes
  */
 public class Glyph.Input : Widget, Editable {
     private TextEditor editor;

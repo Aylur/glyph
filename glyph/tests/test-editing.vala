@@ -537,6 +537,28 @@ void add_editing_tests() {
         window.close();
     });
 
+    Test.add_func("/editing/escape", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window);
+        var escapes = 0;
+        var keys = new Glyph.KeyController();
+        keys.key_pressed.connect((event) => {
+            if (event.key == ESCAPE) escapes++;
+            return false;
+        });
+        window.add_controller(keys);
+
+        terminal.send("a\x1b");
+        assert_false(input.has_focus);
+        assert_cmpint(escapes, EQ, 0);
+
+        terminal.send("b\x1b");
+        assert_cmpstr(input.text, EQ, "a");
+        assert_cmpint(escapes, EQ, 1);
+        window.close();
+    });
+
     Test.add_func("/editing/paste", () => {
         var terminal = new Glyph.HeadlessTerminal(20, 2);
         var box = new Glyph.Box(VERTICAL);

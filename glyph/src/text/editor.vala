@@ -600,6 +600,10 @@ internal class Glyph.TextEditor : Object {
                     delete_range(cursor, cursor + 1, DELETION);
                 }
                 return true;
+            case ESCAPE:
+                if (ctrl || alt || shift) return false;
+                widget.get_root().focus_widget = null;
+                return true;
             case CHARACTER:
                 break;
             default:

@@ -20,6 +20,13 @@ def ulink_to_markdown(text: str):
     return re.sub(r'<ulink url="(.*?)">(.*?)</ulink>', r"[\2](\1)", text)
 
 
+# valadoc makes a paragraph of every list item, which would space out the list
+def paragraphs_to_markdown(text: str):
+    text = re.sub(r"\s*</para>\s*<para>", "\n\n", text)
+    text = text.replace("<para>", "").replace("</para>", "")
+    return re.sub(r"^(- .*)\n\n(?=- )", r"\1\n", text, flags=re.MULTILINE)
+
+
 # Fix "Can't convert untyped array to JS value"
 # https://gitlab.gnome.org/GNOME/vala/-/issues/1212
 def fix_properties(root: ET.Element):
@@ -52,7 +59,7 @@ def fix_gir(gir: str, out: str, header: str):
 
     for doc in root.findall(".//doc", NAMESPACES):
         if doc.text:
-            text = html.unescape(doc.text).replace("<para>", "").replace("</para>", "")
+            text = paragraphs_to_markdown(html.unescape(doc.text))
             doc.text = ulink_to_markdown(text)
 
     if (include := root.find("c:include", NAMESPACES)) is not None:

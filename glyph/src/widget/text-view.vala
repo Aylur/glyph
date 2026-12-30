@@ -1,16 +1,39 @@
 /**
  * Editable text of any number of lines, which scrolls when it does not fit.
  *
- * It is as tall as its text unless there is less space. Enter starts a new
- * line, and Up, Down, Page Up and Page Down move between lines as they are
- * shown. Home and End go to the start and end of such a line, and with Ctrl to
- * those of the text. The other keys, selecting, copying and undoing are as in an
- * [class@Input], with Ctrl+E, Ctrl+U and Ctrl+K for the start and end of the
- * whole line.
+ * It is as tall as its text unless there is less space. The mouse selects text
+ * and copying works as in an [class@Input].
  *
- * Tab moves the focus, but tabs can be pasted. Enter with Ctrl or Alt is left
- * to the application, for example to submit the text. Line breaks of any kind
+ * Tabs can be pasted, while the Tab key moves the focus. Line breaks of any kind
  * turn into `\n`, and other control characters except tabs are left out.
+ *
+ * Keybindings, where a row is a line as it is shown, which is part of a longer one
+ * with [property@TextView:wrap]:
+ *
+ *  - Escape: unfocuses the text view
+ *  - Enter: starts a new line, left to the application with Ctrl or Alt
+ *  - Left, Ctrl+B: moves back by a character
+ *  - Right, Ctrl+F: moves forward by a character
+ *  - Ctrl+Left, Alt+Left, Alt+B: moves back by a word
+ *  - Ctrl+Right, Alt+Right, Alt+F: moves forward by a word
+ *  - Up, Down: moves by a row
+ *  - Page Up, Page Down: moves by a page
+ *  - Home, End: moves to the start or end of the row
+ *  - Ctrl+Home, Ctrl+End: moves to the start or end of the text
+ *  - Ctrl+E: moves to the end of the line
+ *  - Shift with a key that moves the cursor: selects text
+ *  - Ctrl+A: selects all
+ *  - Backspace, Ctrl+H: deletes the selection or the character before the cursor
+ *  - Delete, Ctrl+D: deletes the selection or the character after the cursor
+ *  - Ctrl+Backspace, Alt+Backspace: deletes the word before the cursor
+ *  - Ctrl+Delete, Alt+Delete, Alt+D: deletes the word after the cursor
+ *  - Ctrl+W: deletes back to a space
+ *  - Ctrl+U: deletes to the start of the line, or at the start the line break before it
+ *  - Ctrl+K: deletes to the end of the line, or at the end the line break after it
+ *  - Ctrl+C: copies the selection, left to the application without one
+ *  - Ctrl+X: cuts the selection, left to the application without one
+ *  - Ctrl+Z: undoes
+ *  - Ctrl+Y, Ctrl+Shift+Z: redoes
  */
 public class Glyph.TextView : Widget, Editable, Scrollable {
     private const int WHEEL_STEP = 3;
