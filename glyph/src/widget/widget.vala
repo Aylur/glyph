@@ -404,7 +404,7 @@ public class Glyph.Widget : Object, EventTarget {
      *
      * Call [method@Widget.queue_draw] when the output of a handler changes.
      */
-    [Signal (run = "last")]
+    [Signal (run="last")]
     public virtual signal void draw(Canvas canvas) {
         draw_content(canvas);
     }

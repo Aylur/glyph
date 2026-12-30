@@ -740,7 +740,8 @@ public class Glyph.ListView : Container, Orientable, Scrollable {
     private uint page() {
         uint shown = 0;
         foreach (var row in rows) {
-            if (!row.is_header && row.start >= 0 && row.start + row.length <= view_length()) shown++;
+            if (!row.is_header && row.start >= 0 && row.start + row.length <= view_length())
+                shown++;
         }
         // a row of the last page stays to keep one's place
         return shown > 2 ? shown - 1 : 1;
@@ -796,7 +797,8 @@ public class Glyph.ListView : Container, Orientable, Scrollable {
         var letter = ((unichar)event.codepoint).tolower();
         var modifiers = event.modifiers;
         // terminals without the kitty keyboard protocol only report shift as the uppercase letter
-        if (letter != event.codepoint) modifiers |= SHIFT;
+        if (letter != event.codepoint)
+            modifiers |= SHIFT;
         if (letter == (_orientation == HORIZONTAL ? 'h' : 'k')) {
             move_back(modifiers);
             return true;

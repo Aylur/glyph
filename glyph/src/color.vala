@@ -431,7 +431,8 @@ public class Glyph.DefaultColor : Color {
     internal override string sgr(int base_code, Terminal terminal) {
         var default_code = "%d".printf(base_code + 1);
         // the terminal's own default may be more than a color, such as a transparent background
-        if (base_code == (is_background ? 48 : 38)) return default_code;
+        if (base_code == (is_background ? 48 : 38))
+            return default_code;
         return to_rgb(terminal)?.sgr(base_code, terminal) ?? default_code;
     }
 }
@@ -555,7 +556,8 @@ public class Glyph.MixColor : Color {
 
     internal override Color? at(int x, int y, int width, int height, Terminal? terminal) {
         // drawn as it is where nothing is mixed in, so that theme colors stay the terminal's own
-        if (amount == 0) return from.at(x, y, width, height, terminal);
+        if (amount == 0)
+            return from.at(x, y, width, height, terminal);
         if (amount == 1) return to.at(x, y, width, height, terminal);
 
         return blend(
@@ -579,12 +581,7 @@ public class Glyph.MixColor : Color {
 
     internal override bool equal(Color other) {
         var mix = other as MixColor;
-        return (
-            mix != null &&
-            mix.amount == amount &&
-            mix.from.equal(from) &&
-            mix.to.equal(to)
-        );
+        return (mix != null && mix.amount == amount && mix.from.equal(from) && mix.to.equal(to));
     }
 
     // canvases draw the color of each cell instead
