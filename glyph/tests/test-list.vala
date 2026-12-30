@@ -553,6 +553,24 @@ void add_list_tests() {
         window.close();
     });
 
+    Test.add_func("/list/flatten-empty", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 2);
+        Glyph.Window window;
+        var lists = new ListStore(typeof(ListModel));
+        var inner = new ListStore(typeof(Entity));
+        lists.append(inner);
+        var selection = new Glyph.SingleSelection(new Glyph.FlattenListModel(lists));
+        var list = focused_list(terminal, out window, selection);
+        list.header_factory = letter_headers();
+        assert_rows(terminal, " ");
+
+        inner.append(new Entity("a1"));
+        assert_rows(terminal, "[a] >*a1");
+        lists.remove_all();
+        assert_rows(terminal, " ");
+        window.close();
+    });
+
     Test.add_func("/list/flatten-freed", () => {
         var lists = new ListStore(typeof(ListModel));
         var inner = named("a1");

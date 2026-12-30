@@ -142,7 +142,7 @@ public class Glyph.FlattenListModel : Object, ListModel, SectionModel {
 
     public Object? get_item(uint position) {
         var part = part_at(position);
-        return part?.list.get_item(position - part.start);
+        return part != null ? part.list.get_item(position - part.start) : null;
     }
 
     public override void dispose() {
