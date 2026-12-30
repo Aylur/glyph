@@ -1,5 +1,5 @@
 {
-  "name": "glyph",
+  "name": "@gnim-js/glyph",
   "version": "0.1.0",
   "private": true,
   "description": "Gnim renderer for the Glyph TUI toolkit",
@@ -10,7 +10,7 @@
     "typecheck": "tsc"
   },
   "exports": {
-    "./gnim": "./gnim/renderer.ts"
+    ".": "./gnim/renderer.ts"
   },
   "files": [
     "gnim/renderer.ts"
