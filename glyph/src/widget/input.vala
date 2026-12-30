@@ -52,23 +52,23 @@ public class Glyph.Input : Widget, Editable {
 
     /**
      * The cursor position in grapheme clusters, from 0 at the start to the number of
-     * clusters at the end.
+     * clusters at the end. Setting -1 moves it to the end.
      */
     [CCode (notify=false)]
     public int cursor {
         get { return editor.cursor; }
-        set { editor.move_to(value); }
+        set { editor.move_to(value < 0 ? editor.length : value); }
     }
 
     /**
      * The other end of the selection, which reaches from here to the cursor. Equal to
      * [property@Input:cursor] when nothing is selected. Setting the cursor resets it to
-     * the same position.
+     * the same position. Setting -1 selects to the end.
      */
     [CCode (notify=false)]
     public int selection_bound {
         get { return editor.bound; }
-        set { editor.select(value, editor.cursor); }
+        set { editor.select(value < 0 ? editor.length : value, editor.cursor); }
     }
 
     public Style? style { get; set; }

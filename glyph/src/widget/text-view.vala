@@ -68,23 +68,23 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
 
     /**
      * The cursor position in grapheme clusters from the start of the text. A line break
-     * counts as one.
+     * counts as one. Setting -1 moves it to the end.
      */
     [CCode (notify=false)]
     public int cursor {
         get { return editor.cursor; }
-        set { editor.move_to(value); }
+        set { editor.move_to(value < 0 ? editor.length : value); }
     }
 
     /**
      * The other end of the selection, which reaches from here to the cursor. Equal to
      * [property@TextView:cursor] when nothing is selected. Setting the cursor resets it
-     * to the same position.
+     * to the same position. Setting -1 selects to the end.
      */
     [CCode (notify=false)]
     public int selection_bound {
         get { return editor.bound; }
-        set { editor.select(value, editor.cursor); }
+        set { editor.select(value < 0 ? editor.length : value, editor.cursor); }
     }
 
     /**

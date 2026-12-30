@@ -446,6 +446,24 @@ void add_editing_tests() {
         window.close();
     });
 
+    Test.add_func("/editing/cursor-to-end", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window, FAMILY + "ab");
+
+        input.cursor = -1;
+        assert_cmpint(input.cursor, EQ, 3);
+        input.cursor = 1;
+        input.selection_bound = -1;
+        assert_cmpint(input.selection_bound, EQ, 3);
+        assert_cmpint(input.cursor, EQ, 1);
+
+        // one before the start is not the end when it comes from a key
+        terminal.send("\x1b[H\x1b[D");
+        assert_cmpint(input.cursor, EQ, 0);
+        window.close();
+    });
+
     Test.add_func("/editing/words", () => {
         var terminal = new Glyph.HeadlessTerminal(30, 1);
         Glyph.Window window;
