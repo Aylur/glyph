@@ -1,5 +1,6 @@
 /**
- * Arranges children in a single row or column with a [class@BoxLayout].
+ * Arranges children in a row or column with a [class@BoxLayout], or in several with
+ * [property@Box:wrap].
  */
 public class Glyph.Box : Container, Orientable {
     private BoxLayout layout = new BoxLayout();
@@ -14,6 +15,9 @@ public class Glyph.Box : Container, Orientable {
         }
     }
 
+    /**
+     * The cells between children, and between lines with [property@Box:wrap].
+     */
     [CCode (notify=false)]
     public int spacing {
         get { return layout.spacing; }
@@ -36,6 +40,21 @@ public class Glyph.Box : Container, Orientable {
             if (layout.homogeneous == value) return;
             layout.homogeneous = value;
             notify_property("homogeneous");
+        }
+    }
+
+    /**
+     * Whether children that do not fit at their natural size go on a new line. Children
+     * expand within their line, and a line expands when one of its children does across
+     * [property@Orientable:orientation].
+     */
+    [CCode (notify=false)]
+    public bool wrap {
+        get { return layout.wrap; }
+        set {
+            if (layout.wrap == value) return;
+            layout.wrap = value;
+            notify_property("wrap");
         }
     }
 

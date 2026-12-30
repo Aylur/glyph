@@ -323,6 +323,73 @@ void add_layout_tests() {
         window.close();
     });
 
+    Test.add_func("/layout/box-wrap", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 6);
+        var box = new Glyph.Box(HORIZONTAL, 1) { wrap = true };
+        foreach (var label in new string[] { "aa", "bb", "cc", "dd" }) box.append(text_of(label));
+        var column = new Glyph.Box(VERTICAL);
+        var below = text_of("below");
+        column.append(box);
+        column.append(below);
+        var window = present(terminal, column);
+        // the first line fits exactly
+        assert_screen(terminal, "aa bb cc\n\ndd\nbelow\n\n");
+
+        terminal.resize(7, 6);
+        settle();
+        assert_screen(terminal, "aa bb\n\ncc dd\nbelow\n\n");
+
+        // expands into what is left of its own line only
+        nth_child(box, 1).hexpand = true;
+        settle();
+        assert_cmpstr(bounds(nth_child(box, 1)), EQ, "3,0 4x1");
+        assert_cmpstr(bounds(nth_child(box, 3)), EQ, "3,2 2x1");
+
+        terminal.resize(11, 6);
+        settle();
+        assert_cmpstr(bounds(box), EQ, "0,0 11x1");
+        window.close();
+    });
+
+    Test.add_func("/layout/box-wrap-oversized", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 4);
+        var box = new Glyph.Box() { wrap = true };
+        var text = text_of("aaa bbb");
+        text.wrap = true;
+        box.append(text_of("x"));
+        box.append(text);
+        box.append(text_of("y"));
+        var window = present(terminal, box);
+        // shrinks to the line, which is as tall as the text is at that width
+        assert_screen(terminal, "x\naaa\nbbb\ny");
+        window.close();
+    });
+
+    Test.add_func("/layout/box-wrap-vertical", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 2);
+        var box = new Glyph.Box(VERTICAL) { wrap = true };
+        foreach (var label in new string[] { "a", "bbb", "c" }) box.append(text_of(label));
+        var window = present(terminal, box);
+        assert_screen(terminal, "a  c\nbbb");
+
+        nth_child(box, 2).hexpand = true;
+        settle();
+        assert_cmpstr(bounds(nth_child(box, 0)), EQ, "0,0 3x1");
+        assert_cmpstr(bounds(nth_child(box, 2)), EQ, "3,0 7x1");
+        window.close();
+    });
+
+    Test.add_func("/layout/box-wrap-homogeneous", () => {
+        var terminal = new Glyph.HeadlessTerminal(9, 3);
+        var box = new Glyph.Box(HORIZONTAL, 1) { wrap = true, homogeneous = true };
+        foreach (var label in new string[] { "a", "bbb", "c" }) box.append(text_of(label));
+        var window = present(terminal, box);
+        assert_cmpstr(bounds(nth_child(box, 1)), EQ, "5,0 4x1");
+        // as wide as those of the full line
+        assert_cmpstr(bounds(nth_child(box, 2)), EQ, "0,2 4x1");
+        window.close();
+    });
+
     Test.add_func("/layout/grid-homogeneous-gap", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 1);
         var grid = new Glyph.GridLayout();
