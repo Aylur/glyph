@@ -1,10 +1,10 @@
 /**
- * Limits the size of its child in one direction with a [class@ClampLayout], for
- * example to keep lines of text short in a wide terminal. The child fills the clamp
- * up to [property@Clamp:maximum-size] and is centered beyond that. Nest two clamps to
- * limit both directions.
+ * Limits the size of its child along [property@Orientable:orientation] with a
+ * [class@ClampLayout], for example to keep lines of text short in a wide terminal. The
+ * child fills the clamp up to [property@Clamp:maximum-size] and is centered beyond that.
+ * Nest two clamps to limit both directions.
  */
-public class Glyph.Clamp : Container {
+public class Glyph.Clamp : Container, Orientable {
     private ClampLayout layout = new ClampLayout();
 
     public Widget? child {
@@ -12,9 +12,6 @@ public class Glyph.Clamp : Container {
         set { replace_child(value); }
     }
 
-    /**
-     * The direction to limit the size in.
-     */
     [CCode (notify=false)]
     public Orientation orientation {
         get { return layout.orientation; }

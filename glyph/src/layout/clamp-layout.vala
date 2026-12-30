@@ -1,11 +1,8 @@
 /**
- * Limits the size of the children along [property@ClampLayout:orientation] and
+ * Limits the size of the children along [property@Orientable:orientation] and
  * centers them when the widget is larger.
  */
-public class Glyph.ClampLayout : LayoutManager {
-    /**
-     * The direction to limit the size in.
-     */
+public class Glyph.ClampLayout : LayoutManager, Orientable {
     public Orientation orientation { get; set; }
 
     /**

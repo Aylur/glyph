@@ -510,6 +510,102 @@ void add_list_tests() {
         window.close();
     });
 
+    Test.add_func("/list/letter-keys", () => {
+        var terminal = new Glyph.HeadlessTerminal(8, 4);
+        Glyph.Window window;
+        focused_list(terminal, out window, new Glyph.MultiSelection(entities(4)));
+
+        terminal.send("jj");
+        assert_rows(terminal, "0 1 >*2 3");
+        terminal.send("k");
+        assert_rows(terminal, "0 >*1 2 3");
+        // shift as an uppercase letter and as a modifier
+        terminal.send("J\x1b[106;2u");
+        assert_rows(terminal, "0 *1 *2 >*3");
+        terminal.send("K");
+        assert_rows(terminal, "0 *1 >*2 3");
+        // ctrl+k
+        terminal.send("\x0b");
+        assert_rows(terminal, "0 >*1 *2 3");
+        window.close();
+    });
+
+    Test.add_func("/list/horizontal", () => {
+        var terminal = new Glyph.HeadlessTerminal(12, 2);
+        Glyph.Window window;
+        var selection = new Glyph.MultiSelection(named("aa bbb cc dddd ee"));
+        var list = focused_list(terminal, out window, selection);
+        assert_rows(terminal, ">aa bbb");
+
+        list.orientation = HORIZONTAL;
+        settle();
+        assert_cmpstr(terminal.get_text(), EQ, ">aabbbccdddd\n");
+        assert_cmpint(list.max_scroll_x, GT, 0);
+        assert_cmpint(list.max_scroll_y, EQ, 0);
+
+        // only the keys along the orientation move the cursor
+        terminal.send("lj\x1b[B\x1b[C");
+        assert_cmpstr(selection_of(selection), EQ, "2");
+        terminal.send("L\x1b[108;2u");
+        assert_cmpstr(selection_of(selection), EQ, "2 3 4");
+        settle();
+        assert_cmpstr(terminal.get_text(), EQ, "*cc*dddd>*ee\n");
+        assert_cmpint(list.scroll_x, EQ, list.max_scroll_x);
+        terminal.send("h\x1b[D");
+        assert_cmpstr(selection_of(selection), EQ, "2");
+
+        // the whole height of an item can be clicked
+        terminal.send("\x1b[H");
+        settle();
+        terminal.send(mouse(0, 4, 1) + mouse(0, 4, 1, true));
+        assert_cmpstr(selection_of(selection), EQ, "1");
+
+        list.orientation = VERTICAL;
+        assert_rows(terminal, "aa >*bbb");
+        assert_cmpint(list.scroll_x, EQ, 0);
+        window.close();
+    });
+
+    Test.add_func("/list/horizontal-scroll", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 1);
+        Glyph.Window window;
+        var factory = new NameFactory();
+        var list = focused_list(terminal, out window, new Glyph.NoSelection(entities(10)), factory);
+        list.orientation = HORIZONTAL;
+        settle();
+
+        terminal.send(mouse(67, 0, 0));
+        settle();
+        assert_cmpstr(terminal.get_text(), EQ, "234567");
+        assert_cmpint(factory.bound, EQ, 6);
+        list.scroll_x = 100;
+        settle();
+        assert_cmpstr(terminal.get_text(), EQ, "456789");
+        list.scroll_to(3);
+        settle();
+        assert_cmpstr(terminal.get_text(), EQ, "345678");
+        window.close();
+    });
+
+    Test.add_func("/list/horizontal-size", () => {
+        var terminal = new Glyph.HeadlessTerminal(10, 4);
+        var store = entities(3, 2);
+        var list = new Glyph.ListView(new Glyph.NoSelection(store), new NameFactory());
+        list.orientation = HORIZONTAL;
+        var row = new Glyph.Box();
+        row.append(list);
+        row.append(text_of("|"));
+        var box = new Glyph.Box(VERTICAL);
+        box.append(row);
+        box.append(text_of("end"));
+        var window = present(terminal, box);
+        assert_rows(terminal, "012| 012 end ");
+
+        list.max_content_width = 2;
+        assert_rows(terminal, "01| 01 end ");
+        window.close();
+    });
+
     Test.add_func("/list/activate", () => {
         var terminal = new Glyph.HeadlessTerminal(8, 3);
         Glyph.Window window;

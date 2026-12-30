@@ -5,17 +5,15 @@
  *  - [class@Slider]
  *  - [class@Meter]
  *
- * Values grow to the right or upwards, see [property@Range:inverted].
+ * Values grow along [property@Orientable:orientation], to the right or upwards unless
+ * [property@Range:inverted].
  */
-public abstract class Glyph.Range : Container {
+public abstract class Glyph.Range : Container, Orientable {
     public Widget? child {
         get { return first_child; }
         set { replace_child(value); }
     }
 
-    /**
-     * The axis values grow along.
-     */
     public Orientation orientation { get; set; }
 
     public double min_value { get; set; default = 0; }

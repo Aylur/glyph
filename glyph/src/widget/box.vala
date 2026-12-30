@@ -1,7 +1,7 @@
 /**
  * Arranges children in a single row or column with a [class@BoxLayout].
  */
-public class Glyph.Box : Container {
+public class Glyph.Box : Container, Orientable {
     private BoxLayout layout = new BoxLayout();
 
     [CCode (notify=false)]
@@ -25,7 +25,7 @@ public class Glyph.Box : Container {
     }
 
     /**
-     * Whether children all get the same size along [property@Box:orientation]. They
+     * Whether children all get the same size along [property@Orientable:orientation]. They
      * then fill the box whether or not they expand, and the first children get the
      * leftover cells.
      */

@@ -6,13 +6,18 @@
  * Set a [property@ListView:header-factory] to show a header above each section of
  * the model.
  *
- * The view is as tall as its rows unless there is less space. Set a
- * [property@ListView:max-content-height] inside of a [class@Viewport], where the
- * view would otherwise create a widget for each item.
+ * Items are arranged and scrolled along [property@Orientable:orientation], which is
+ * vertical by default, and fill the view in the other direction.
+ *
+ * The view is as long as its rows unless there is less space. Inside of a
+ * [class@Viewport] it would then create a widget for each item, so set a
+ * [property@ListView:max-content-height] there, or a
+ * [property@ListView:max-content-width] when it is horizontal.
  *
  * Keybindings:
  *
- *  - Up, Down: moves the cursor by an item and selects it
+ *  - Up, Down, K, J: moves the cursor by an item and selects it when vertical
+ *  - Left, Right, H, L: moves the cursor by an item and selects it when horizontal
  *  - Page Up, Page Down: moves the cursor by a page and selects the item
  *  - Home, End: moves the cursor to the first or last item and selects it
  *  - Shift with a key that moves the cursor: selects everything up to the cursor
@@ -31,8 +36,12 @@
  *
  * Selecting more than one item requires a [class@MultiSelection].
  */
-public class Glyph.ListView : Container, Scrollable {
+public class Glyph.ListView : Container, Orientable, Scrollable {
     private const int WHEEL_STEP = 3;
+
+    // Lengths are along the orientation: the height of rows when vertical and their width when
+    // horizontal. The other axis is the cross axis.
+    private Orientation _orientation = VERTICAL;
 
     private SelectionModel? _model;
     private ListItemFactory? _factory;
@@ -48,26 +57,26 @@ public class Glyph.ListView : Container, Scrollable {
     // the position of the first item in each section, empty without headers
     private uint[] sections = {};
 
-    // of every item and header in a view `heights_width` wide, -1 for those that were not shown yet
-    private int[] heights = {};
-    private int[] header_heights = {};
-    private int heights_width = -1;
-    // these stand in for the heights not known, 0 before there are any. They do not change while
+    // of every item and header in a view `lengths_cross` wide, -1 for those that were not shown yet
+    private int[] lengths = {};
+    private int[] header_lengths = {};
+    private int lengths_cross = -1;
+    // these stand in for the lengths not known, 0 before there are any. They do not change while
     // scrolling, which would move `scroll_y`.
     private int estimate = 0;
     private int header_estimate = 0;
     private int measured_total = -1;
 
-    // whether there were rows to measure the width of
+    // whether there were rows to measure the cross size of
     private bool sampled = false;
-    // of the widest row so far, so the view does not change its size while scrolling
-    private int minimum_width = 0;
-    private int natural_width = 0;
+    // of the largest row so far, so the view does not change its size while scrolling
+    private int minimum_cross = 0;
+    private int natural_cross = 0;
 
     // the first line on screen and how many cells of it are not. The scroll position follows from
-    // it, so it stays in place when the rows before turn out to be of another height.
-    private uint top = 0;
-    private int top_offset = 0;
+    // it, so it stays in place when the rows before turn out to be of another length.
+    private uint first_line = 0;
+    private int first_offset = 0;
 
     private ScrollState scroll_state;
     // for the next layout
@@ -109,12 +118,12 @@ public class Glyph.ListView : Container, Scrollable {
                     sections_model.sections_changed.connect(on_sections_changed);
             }
 
-            top = anchor = 0;
-            top_offset = 0;
+            first_line = anchor = 0;
+            first_offset = 0;
             scroll_target = -1;
             scroll_delta = 0;
             revealed = INVALID_LIST_POSITION;
-            reset_heights();
+            reset_lengths();
             set_cursor(0);
             follow_selection();
             queue_resize();
@@ -129,7 +138,7 @@ public class Glyph.ListView : Container, Scrollable {
             if (_factory == value) return;
             drop_rows();
             _factory = value;
-            reset_heights();
+            reset_lengths();
             queue_resize();
             notify_property("factory");
         }
@@ -148,13 +157,28 @@ public class Glyph.ListView : Container, Scrollable {
             _header_factory = value;
             // the same item stays on top
             uint position;
-            locate_line(top, out position);
-            reset_heights();
+            locate_line(first_line, out position);
+            reset_lengths();
             // but the first header shows when nothing is scrolled
-            if (top > 0 || top_offset > 0)
-                top = line_of(position);
+            if (first_line > 0 || first_offset > 0)
+                first_line = line_of(position);
             queue_resize();
             notify_property("header-factory");
+        }
+    }
+
+    [CCode (notify=false)]
+    public Orientation orientation {
+        get { return _orientation; }
+        set {
+            if (_orientation == value) return;
+            _orientation = value;
+            first_offset = 0;
+            scroll_target = -1;
+            scroll_delta = 0;
+            reset_lengths();
+            queue_resize();
+            notify_property("orientation");
         }
     }
 
@@ -164,29 +188,28 @@ public class Glyph.ListView : Container, Scrollable {
     public int max_content_height { get; set; default = -1; }
 
     /**
-     * Always 0, since rows are as wide as the view.
+     * The maximum natural width in cells without border and padding, -1 for no limit.
+     */
+    public int max_content_width { get; set; default = -1; }
+
+    /**
+     * The first column shown, always 0 when vertical. The width of items that have not
+     * been on screen is an estimate, so this can change when they are shown.
      */
     [CCode (notify=false)]
     public int scroll_x {
-        get { return 0; }
-        set {}
+        get { return scroll_state.x; }
+        set { if (_orientation == HORIZONTAL) scroll_along(value); }
     }
 
     /**
-     * The first row of cells shown. The height of items that have not been on screen is
-     * an estimate, so this can change when they are shown.
+     * The first row of cells shown, always 0 when horizontal. The height of items that
+     * have not been on screen is an estimate, so this can change when they are shown.
      */
     [CCode (notify=false)]
     public int scroll_y {
         get { return scroll_state.y; }
-        set {
-            var target = int.max(0, value);
-            if (!scroll_state.move_y(target)) return;
-            scroll_target = target;
-            scroll_delta = 0;
-            revealed = INVALID_LIST_POSITION;
-            queue_resize();
-        }
+        set { if (_orientation == VERTICAL) scroll_along(value); }
     }
 
     public int max_scroll_x {
@@ -228,11 +251,41 @@ public class Glyph.ListView : Container, Scrollable {
         add_controller(click);
 
         var wheel = new ScrollController();
-        wheel.scroll.connect((dx, dy) => scroll_by(dy * WHEEL_STEP));
+        wheel.scroll.connect((dx, dy) => {
+            return scroll_by((_orientation == HORIZONTAL ? dx : dy) * WHEEL_STEP);
+        });
         add_controller(wheel);
 
         notify["has-focus"].connect(update_rows);
         notify["max-content-height"].connect(() => queue_resize());
+        notify["max-content-width"].connect(() => queue_resize());
+    }
+
+    private int scroll_position() {
+        return _orientation == HORIZONTAL ? scroll_state.x : scroll_state.y;
+    }
+
+    private int max_scroll() {
+        return _orientation == HORIZONTAL ? scroll_state.max_x : scroll_state.max_y;
+    }
+
+    private int view_length() {
+        return _orientation == HORIZONTAL ? scroll_state.width : scroll_state.height;
+    }
+
+    private bool move_scroll(int position) {
+        return _orientation == HORIZONTAL
+            ? scroll_state.move_x(position)
+            : scroll_state.move_y(position);
+    }
+
+    private void scroll_along(int position) {
+        var target = int.max(0, position);
+        if (!move_scroll(target)) return;
+        scroll_target = target;
+        scroll_delta = 0;
+        revealed = INVALID_LIST_POSITION;
+        queue_resize();
     }
 
     /**
@@ -359,7 +412,7 @@ public class Glyph.ListView : Container, Scrollable {
         return row.is_header ? _header_factory : _factory;
     }
 
-    // the row of a line, with its current height
+    // the row of a line, with its current length
     private ListItem realize(uint line) {
         var index = 0;
         while (index < rows.length && rows[index].line < line) index++;
@@ -388,15 +441,15 @@ public class Glyph.ListView : Container, Scrollable {
 
     private void measure_row(ListItem row) {
         int minimum = 0, natural = 0;
-        row.child?.measure(VERTICAL, heights_width, out minimum, out natural);
-        // without a height every row after it would be on screen as well
+        row.child?.measure(_orientation, lengths_cross, out minimum, out natural);
+        // without a length every row after it would be on screen as well
         natural = int.max(1, natural);
-        row.height = natural;
-        if (heights_width < 0) return;
+        row.length = natural;
+        if (lengths_cross < 0) return;
         if (row.is_header) {
-            header_heights[sections_until(row.position) - 1] = natural;
+            header_lengths[sections_until(row.position) - 1] = natural;
         } else {
-            heights[row.position] = natural;
+            lengths[row.position] = natural;
         }
     }
 
@@ -430,53 +483,53 @@ public class Glyph.ListView : Container, Scrollable {
         trim_pools(0);
     }
 
-    private void reset_heights() {
+    private void reset_lengths() {
         update_sections();
         uint n_items = _model?.get_n_items() ?? 0;
-        heights = new int[n_items];
-        header_heights = new int[sections.length];
-        forget_heights(-1);
+        lengths = new int[n_items];
+        header_lengths = new int[sections.length];
+        forget_lengths(-1);
         sampled = false;
-        minimum_width = natural_width = 0;
+        minimum_cross = natural_cross = 0;
     }
 
-    private void forget_heights(int width) {
-        for (int i = 0; i < heights.length; i++) heights[i] = -1;
-        for (int i = 0; i < header_heights.length; i++) header_heights[i] = -1;
-        heights_width = width;
+    private void forget_lengths(int cross) {
+        for (int i = 0; i < lengths.length; i++) lengths[i] = -1;
+        for (int i = 0; i < header_lengths.length; i++) header_lengths[i] = -1;
+        lengths_cross = cross;
         estimate = header_estimate = 0;
     }
 
-    private int average_height(bool headers) {
+    private int average_length(bool headers) {
         var sum = 0;
         var n = 0;
         foreach (var row in rows) {
             if (row.is_header != headers) continue;
-            sum += row.height;
+            sum += row.length;
             n++;
         }
         return n > 0 ? int.max(1, (sum + n / 2) / n) : 0;
     }
 
     private void update_estimates() {
-        if (estimate == 0) estimate = average_height(false);
-        if (header_estimate == 0) header_estimate = average_height(true);
+        if (estimate == 0) estimate = average_length(false);
+        if (header_estimate == 0) header_estimate = average_length(true);
     }
 
-    private static int known(int height, int estimate) {
-        return height >= 0 ? height : int.max(1, estimate);
+    private static int known(int length, int estimate) {
+        return length >= 0 ? length : int.max(1, estimate);
     }
 
-    private int height_at(uint line) {
+    private int length_at(uint line) {
         uint position;
         return locate_line(line, out position)
-            ? known(header_heights[sections_until(position) - 1], header_estimate)
-            : known(heights[position], estimate);
+            ? known(header_lengths[sections_until(position) - 1], header_estimate)
+            : known(lengths[position], estimate);
     }
 
     // of all lines before `line`
-    private int height_until(uint line) {
-        var n_items = heights.length;
+    private int length_until(uint line) {
+        var n_items = lengths.length;
         var n_headers = sections.length;
         if (line < count_lines()) {
             uint position;
@@ -485,14 +538,14 @@ public class Glyph.ListView : Container, Scrollable {
             n_headers = (int)sections_until(position) - (is_header ? 1 : 0);
         }
 
-        var height = 0;
-        for (int i = 0; i < n_items; i++) height += known(heights[i], estimate);
-        for (int i = 0; i < n_headers; i++) height += known(header_heights[i], header_estimate);
-        return height;
+        var length = 0;
+        for (int i = 0; i < n_items; i++) length += known(lengths[i], estimate);
+        for (int i = 0; i < n_headers; i++) length += known(header_lengths[i], header_estimate);
+        return length;
     }
 
-    private int total_height() {
-        return height_until(count_lines());
+    private int total_length() {
+        return length_until(count_lines());
     }
 
     private void set_cursor(uint position) {
@@ -517,21 +570,21 @@ public class Glyph.ListView : Container, Scrollable {
 
     private void on_items_changed(uint position, uint removed, uint added) {
         var n_items = _model.get_n_items();
-        var was_empty = heights.length == 0;
+        var was_empty = lengths.length == 0;
 
         var changed = new int[n_items];
         for (uint i = 0; i < n_items; i++) {
             if (i < position) {
-                changed[i] = heights[i];
+                changed[i] = lengths[i];
             } else {
-                changed[i] = i < position + added ? -1 : heights[i - added + removed];
+                changed[i] = i < position + added ? -1 : lengths[i - added + removed];
             }
         }
-        heights = changed;
+        lengths = changed;
 
-        uint top_position;
-        var top_is_header = locate_line(top, out top_position);
-        var at_start = top == 0 && top_offset == 0;
+        uint first_position;
+        var first_is_header = locate_line(first_line, out first_position);
+        var at_start = first_line == 0 && first_offset == 0;
         keep_headers(position, removed, added);
 
         var old = rows;
@@ -546,22 +599,22 @@ public class Glyph.ListView : Container, Scrollable {
             rows.add(row);
         }
 
-        var top_removed = top_position >= position && top_position < position + removed;
+        var first_removed = first_position >= position && first_position < position + removed;
         // the rows of a list that is sorted are replaced where they are, and items added at the
         // start of a section go below its header
         var stays =
-            (top_removed && top_position < position + added) ||
-            (top_is_header &&
-            top_position == position &&
+            (first_removed && first_position < position + added) ||
+            (first_is_header &&
+            first_position == position &&
             removed == 0 &&
             !starts_section(position + added));
-        if (!stays) top_position = shifted(top_position, position, removed, added, n_items);
-        top = line_of(top_position);
-        if (top_is_header && starts_section(top_position)) top--;
-        if (top_removed) top_offset = 0;
+        if (!stays) first_position = shifted(first_position, position, removed, added, n_items);
+        first_line = line_of(first_position);
+        if (first_is_header && starts_section(first_position)) first_line--;
+        if (first_removed) first_offset = 0;
         // items added before the first one show when it is on screen
         if (at_start && removed == 0)
-            top = 0;
+            first_line = 0;
 
         var anchored = anchor == cursor;
         anchor = shifted(anchor, position, removed, added, n_items);
@@ -573,7 +626,7 @@ public class Glyph.ListView : Container, Scrollable {
 
         var cursor_removed = cursor >= position && cursor < position + removed;
         if (was_empty) {
-            top = anchor = 0;
+            first_line = anchor = 0;
             set_cursor(0);
             follow_selection();
         } else if (cursor_removed) {
@@ -593,24 +646,24 @@ public class Glyph.ListView : Container, Scrollable {
         queue_resize();
     }
 
-    // updates the sections, whose headers keep their height while they are above the same item
+    // updates the sections, whose headers keep their length while they are above the same item
     private void keep_headers(uint position, uint removed, uint added) {
         var old_sections = sections;
-        var old_heights = header_heights;
+        var old_lengths = header_lengths;
         update_sections();
-        header_heights = new int[sections.length];
-        for (int i = 0; i < header_heights.length; i++) header_heights[i] = -1;
+        header_lengths = new int[sections.length];
+        for (int i = 0; i < header_lengths.length; i++) header_lengths[i] = -1;
         for (int i = 0; i < old_sections.length; i++) {
             var start = old_sections[i];
             if (start >= position && start < position + removed) continue;
             if (start >= position) start = start - removed + added;
-            if (starts_section(start)) header_heights[sections_until(start) - 1] = old_heights[i];
+            if (starts_section(start)) header_lengths[sections_until(start) - 1] = old_lengths[i];
         }
     }
 
     private void on_sections_changed(uint position, uint n_items) {
-        uint top_position;
-        var top_is_header = locate_line(top, out top_position);
+        uint first_position;
+        var first_is_header = locate_line(first_line, out first_position);
         keep_headers(0, 0, 0);
         for (int i = rows.length - 1; i >= 0; i--) {
             if (rows[i].is_header) {
@@ -619,9 +672,9 @@ public class Glyph.ListView : Container, Scrollable {
                 rows[i].line = line_of(rows[i].position);
             }
         }
-        if (heights.length > 0) {
-            top = line_of(top_position);
-            if (top_is_header && starts_section(top_position)) top--;
+        if (lengths.length > 0) {
+            first_line = line_of(first_position);
+            if (first_is_header && starts_section(first_position)) first_line--;
         }
         queue_resize();
     }
@@ -637,14 +690,15 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     // false when there is nothing left to scroll, which leaves the event to a viewport around
-    private bool scroll_by(int dy) {
-        int x, y;
-        if (!scroll_state.step(0, dy, out x, out y)) return false;
+    private bool scroll_by(int distance) {
+        var from = int.min(scroll_position(), max_scroll());
+        var target = (from + distance).clamp(0, max_scroll());
+        if (target == from) return false;
 
-        // not through `scroll_y`, which is less exact among rows that were not shown yet
-        scroll_delta += y - int.min(scroll_y, max_scroll_y);
+        // not through `scroll_along()`, which is less exact among rows that were not shown yet
+        scroll_delta += target - from;
         revealed = INVALID_LIST_POSITION;
-        scroll_state.move_y(y);
+        move_scroll(target);
         queue_resize();
         return true;
     }
@@ -654,6 +708,14 @@ public class Glyph.ListView : Container, Scrollable {
         scroll_to(position);
         if (CTRL in modifiers) return;
         select_to(position, SHIFT in modifiers);
+    }
+
+    private void move_back(Modifiers modifiers) {
+        move_cursor(cursor > 0 ? cursor - 1 : 0, modifiers);
+    }
+
+    private void move_forward(Modifiers modifiers) {
+        move_cursor(uint.min(cursor + 1, count() - 1), modifiers);
     }
 
     private void select_to(uint position, bool extend) {
@@ -678,7 +740,7 @@ public class Glyph.ListView : Container, Scrollable {
     private uint page() {
         uint shown = 0;
         foreach (var row in rows) {
-            if (!row.is_header && row.top >= 0 && row.top + row.height <= view_height) shown++;
+            if (!row.is_header && row.start >= 0 && row.start + row.length <= view_length()) shown++;
         }
         // a row of the last page stays to keep one's place
         return shown > 2 ? shown - 1 : 1;
@@ -693,10 +755,14 @@ public class Glyph.ListView : Container, Scrollable {
         var last = count() - 1;
         switch (event.key) {
             case UP:
-                move_cursor(cursor > 0 ? cursor - 1 : 0, event.modifiers);
+            case LEFT:
+                if ((event.key == LEFT) != (_orientation == HORIZONTAL)) return false;
+                move_back(event.modifiers);
                 return true;
             case DOWN:
-                move_cursor(uint.min(cursor + 1, last), event.modifiers);
+            case RIGHT:
+                if ((event.key == RIGHT) != (_orientation == HORIZONTAL)) return false;
+                move_forward(event.modifiers);
                 return true;
             case PAGE_UP:
                 move_cursor(cursor - uint.min(cursor, page()), event.modifiers);
@@ -714,14 +780,32 @@ public class Glyph.ListView : Container, Scrollable {
                 activate(cursor);
                 return true;
             case CHARACTER:
-                if (event.codepoint == ' ') {
-                    toggle(cursor);
-                    return true;
-                }
-                return (event.codepoint == 'a' && CTRL in event.modifiers && _model.select_all());
+                return on_character(event);
             default:
                 return false;
         }
+    }
+
+    private bool on_character(KeyEvent event) {
+        if (event.codepoint == ' ') {
+            toggle(cursor);
+            return true;
+        }
+        if (event.codepoint == 'a') return CTRL in event.modifiers && _model.select_all();
+
+        var letter = ((unichar)event.codepoint).tolower();
+        var modifiers = event.modifiers;
+        // terminals without the kitty keyboard protocol only report shift as the uppercase letter
+        if (letter != event.codepoint) modifiers |= SHIFT;
+        if (letter == (_orientation == HORIZONTAL ? 'h' : 'k')) {
+            move_back(modifiers);
+            return true;
+        }
+        if (letter == (_orientation == HORIZONTAL ? 'l' : 'j')) {
+            move_forward(modifiers);
+            return true;
+        }
+        return false;
     }
 
     private bool on_click(ClickController controller, MouseEvent event, int x, int y) {
@@ -729,10 +813,10 @@ public class Glyph.ListView : Container, Scrollable {
 
         int content_x, content_y, content_width, content_height;
         content_box(out content_x, out content_y, out content_width, out content_height);
-        var row_y = y - content_y;
+        var offset = _orientation == HORIZONTAL ? x - content_x : y - content_y;
         var position = INVALID_LIST_POSITION;
         foreach (var row in rows) {
-            if (!row.is_header && row_y >= row.top && row_y < row.top + row.height)
+            if (!row.is_header && offset >= row.start && offset < row.start + row.length)
                 position = row.position;
         }
 
@@ -765,28 +849,34 @@ public class Glyph.ListView : Container, Scrollable {
         // as many as can be on screen, which are all of them in a list short enough to fit
         if (!sampled && n_items > 0) {
             sampled = true;
-            var limit = get_terminal()?.rows ?? 1;
-            var end = uint.min(count_lines(), top + limit);
-            for (uint i = top; i < end; i++) realize(i);
+            var terminal = get_terminal();
+            var shown = _orientation == HORIZONTAL ? terminal?.columns : terminal?.rows;
+            var end = uint.min(count_lines(), first_line + (shown ?? 1));
+            for (uint i = first_line; i < end; i++) realize(i);
         }
 
-        if (orientation == HORIZONTAL) {
+        var limit = orientation == HORIZONTAL ? max_content_width : max_content_height;
+        if (orientation != _orientation) {
             foreach (var row in rows) {
                 int row_minimum = 0, row_natural = 0;
-                row.child?.measure(orientation, -1, out row_minimum, out row_natural);
-                minimum_width = int.max(minimum_width, row_minimum);
-                natural_width = int.max(natural_width, row_natural);
+                // the height of a row depends on its width, but not the other way around
+                var row_length = -1;
+                if (_orientation == HORIZONTAL)
+                    row.child?.measure(HORIZONTAL, -1, out row_minimum, out row_length);
+                row.child?.measure(orientation, row_length, out row_minimum, out row_natural);
+                minimum_cross = int.max(minimum_cross, row_minimum);
+                natural_cross = int.max(natural_cross, row_natural);
             }
-            minimum = minimum_width;
-            natural = natural_width;
+            natural = limit >= 0 ? int.min(natural_cross, limit) : natural_cross;
+            minimum = int.min(minimum_cross, natural);
             return;
         }
 
         minimum = int.min(1, (int)n_items);
         if (n_items == 0) {
             natural = 0;
-        } else if (for_size == heights_width && for_size >= 0) {
-            natural = measured_total = total_height();
+        } else if (for_size == lengths_cross && for_size >= 0) {
+            natural = measured_total = total_length();
         } else {
             int sum = 0, n = 0, header_sum = 0, n_headers = 0;
             foreach (var row in rows) {
@@ -802,91 +892,94 @@ public class Glyph.ListView : Container, Scrollable {
                 }
             }
             natural =
-                scaled(sum, n, heights.length, estimate) +
+                scaled(sum, n, lengths.length, estimate) +
                 scaled(header_sum, n_headers, sections.length, header_estimate);
         }
-        if (max_content_height >= 0) natural = int.min(natural, max_content_height);
+        if (limit >= 0) natural = int.min(natural, limit);
         minimum = int.min(minimum, natural);
     }
 
-    // the height of `total` rows when `n` of them are `sum` tall
+    // the length of `total` rows when `n` of them are `sum` long
     private static int scaled(int sum, int n, int total, int estimate) {
         return n > 0 ? (int)((int64)sum * total / n) : total * int.max(1, estimate);
     }
 
-    // moves `top` up while there is space above it
+    // moves `first_line` back while there is space before it
     private void fill_above() {
-        while (top_offset < 0 && top > 0) {
-            top--;
-            top_offset += realize(top).height;
+        while (first_offset < 0 && first_line > 0) {
+            first_line--;
+            first_offset += realize(first_line).length;
         }
-        top_offset = int.max(0, top_offset);
+        first_offset = int.max(0, first_offset);
     }
 
     private void apply_scroll() {
         if (scroll_target >= 0) {
-            top = 0;
-            top_offset = scroll_target;
-            while (top < count_lines() - 1 && top_offset >= height_at(top))
-                top_offset -= height_at(top++);
+            first_line = 0;
+            first_offset = scroll_target;
+            while (first_line < count_lines() - 1 && first_offset >= length_at(first_line))
+                first_offset -= length_at(first_line++);
         }
-        top_offset += scroll_delta;
+        first_offset += scroll_delta;
         scroll_target = -1;
         scroll_delta = 0;
     }
 
-    private void reveal(uint position, int height) {
+    private void reveal(uint position, int length) {
         var line = line_of(position);
-        var row_height = realize(line).height;
+        var row_length = realize(line).length;
         var first = line;
         if (reveal_header && starts_section(position)) {
-            var with_header = row_height + realize(line - 1).height;
-            if (with_header <= height) first--;
+            var with_header = row_length + realize(line - 1).length;
+            if (with_header <= length) first--;
         }
-        if (first < top || (first == top && top_offset > 0)) {
-            top = first;
-            top_offset = 0;
+        if (first < first_line || (first == first_line && first_offset > 0)) {
+            first_line = first;
+            first_offset = 0;
             return;
         }
 
-        var y = -top_offset;
-        var i = top;
-        while (i < line && y < height) y += realize(i++).height;
-        if (i == line && y + row_height <= height) return;
+        var start = -first_offset;
+        var i = first_line;
+        while (i < line && start < length) start += realize(i++).length;
+        if (i == line && start + row_length <= length) return;
 
-        top = line;
-        // the start of a row that is too tall
-        top_offset = int.min(0, row_height - height);
+        first_line = line;
+        // the start of a row that is too long
+        first_offset = int.min(0, row_length - length);
         fill_above();
     }
 
     protected override void allocate_content(int width, int height) {
         var printing = is_printing();
         var n_lines = count_lines();
+        var length = _orientation == HORIZONTAL ? width : height;
+        var cross = _orientation == HORIZONTAL ? height : width;
         if (n_lines == 0) {
             drop_rows();
             if (!printing) {
                 scroll_state.resize(width, height);
                 scroll_state.limit(0, 0);
+                scroll_state.move_x(0);
                 scroll_state.move_y(0);
             }
             return;
         }
 
-        if (width != heights_width) forget_heights(width);
+        if (cross != lengths_cross) forget_lengths(cross);
         // what they show may have changed
         foreach (var row in rows)
             measure_row(row);
         update_estimates();
 
-        var old_top = top;
-        var old_top_offset = top_offset;
+        var old_first_line = first_line;
+        var old_first_offset = first_offset;
         // not when printed at another size, which is not where the user scrolled to
         if (!printing) {
             var cursor_shown = false;
             foreach (var row in rows)
                 cursor_shown = cursor_shown || (!row.is_header && row.position == cursor);
-            var resized = height != view_height && view_height > 0;
+            var resized = length != view_length() && view_length() > 0;
             if (resized && cursor_shown && revealed == INVALID_LIST_POSITION) {
                 revealed = cursor;
                 reveal_header = false;
@@ -895,46 +988,59 @@ public class Glyph.ListView : Container, Scrollable {
         }
 
         fill_above();
-        while (top < n_lines - 1 && top_offset >= realize(top).height)
-            top_offset -= realize(top++).height;
+        while (first_line < n_lines - 1 && first_offset >= realize(first_line).length)
+            first_offset -= realize(first_line++).length;
         if (revealed != INVALID_LIST_POSITION && !printing) {
-            reveal(revealed, height);
+            reveal(revealed, length);
             revealed = INVALID_LIST_POSITION;
         }
 
-        var bottom = -top_offset;
-        for (uint i = top; i < n_lines && bottom < height; i++) bottom += realize(i).height;
-        if (bottom < height) {
-            top_offset -= height - bottom;
+        var filled = -first_offset;
+        for (uint i = first_line; i < n_lines && filled < length; i++) filled += realize(i).length;
+        if (filled < length) {
+            first_offset -= length - filled;
             fill_above();
         }
 
-        var y = -top_offset;
-        var end = top;
-        while (end < n_lines && y < height) {
+        var start = -first_offset;
+        var end = first_line;
+        while (end < n_lines && start < length) {
             var row = realize(end++);
-            row.top = y;
-            row.child?.allocate(0, y, width, row.height);
-            y += row.height;
+            row.start = start;
+            if (_orientation == HORIZONTAL) {
+                row.child?.allocate(start, 0, row.length, height);
+            } else {
+                row.child?.allocate(0, start, width, row.length);
+            }
+            start += row.length;
         }
 
         for (int i = rows.length - 1; i >= 0; i--) {
-            if (rows[i].line < top || rows[i].line >= end) recycle(rows.steal_index(i));
+            if (rows[i].line < first_line || rows[i].line >= end) recycle(rows.steal_index(i));
         }
         trim_pools(rows.length);
         update_estimates();
 
         if (printing) {
-            top = old_top;
-            top_offset = old_top_offset;
+            first_line = old_first_line;
+            first_offset = old_first_offset;
             return;
         }
 
-        var total = total_height();
+        var total = total_length();
         scroll_state.resize(width, height);
-        scroll_state.limit(0, int.max(0, total - height));
-        scroll_state.move_y(height_until(top) + top_offset);
-        // the natural height was measured with other heights for some of the rows
+        var max = int.max(0, total - length);
+        var position = length_until(first_line) + first_offset;
+        if (_orientation == HORIZONTAL) {
+            scroll_state.limit(max, 0);
+            scroll_state.move_x(position);
+            scroll_state.move_y(0);
+        } else {
+            scroll_state.limit(0, max);
+            scroll_state.move_x(0);
+            scroll_state.move_y(position);
+        }
+        // the natural length was measured with other lengths for some of the rows
         if (total != measured_total && measured_total >= 0)
             queue_resize();
         measured_total = total;

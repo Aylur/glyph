@@ -7,7 +7,7 @@
  *
  * The center widget is the last to shrink. Other children are not placed.
  */
-public class Glyph.CenterLayout : LayoutManager {
+public class Glyph.CenterLayout : LayoutManager, Orientable {
     private WeakRef start = WeakRef(null);
     private WeakRef center = WeakRef(null);
     private WeakRef end = WeakRef(null);

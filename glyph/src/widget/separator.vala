@@ -1,7 +1,7 @@
 /**
  * A line between other widgets.
  */
-public class Glyph.Separator : Widget {
+public class Glyph.Separator : Widget, Orientable {
     public Orientation orientation { get; set; }
 
     /**

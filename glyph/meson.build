@@ -55,6 +55,7 @@ sources = [config] + files(
   'src/layout/grid-layout.vala',
   'src/layout/layout-manager.vala',
   'src/layout/overlay-layout.vala',
+  'src/orientable.vala',
   'src/style.vala',
   'src/terminal/clock.vala',
   'src/terminal/event.vala',

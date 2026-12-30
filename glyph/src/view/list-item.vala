@@ -12,9 +12,9 @@ public class Glyph.ListItem : Object {
     internal bool is_header;
     // the one of the view the row is, counting headers
     internal uint line;
-    // relative to the content box of the view
-    internal int top;
-    internal int height;
+    // along the orientation of the view, relative to its content box
+    internal int start;
+    internal int length;
 
     /**
      * The item to show. It changes before each [signal@ListItemFactory::bind], and

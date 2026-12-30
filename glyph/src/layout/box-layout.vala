@@ -1,13 +1,13 @@
 /**
  * Arranges children in a single row or column.
  */
-public class Glyph.BoxLayout : LayoutManager {
+public class Glyph.BoxLayout : LayoutManager, Orientable {
     public Orientation orientation { get; set; }
     public int spacing { get; set; }
 
     /**
      * Whether children all get the same size along
-     * [property@BoxLayout:orientation]. They then fill the widget whether or not they
+     * [property@Orientable:orientation]. They then fill the widget whether or not they
      * expand, and the first children get the leftover cells.
      */
     public bool homogeneous { get; set; }
