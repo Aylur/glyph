@@ -17,6 +17,14 @@ void present_root(Glyph.Root root) {
     settle();
 }
 
+void suspend(Glyph.Terminal terminal) {
+    try {
+        terminal.suspend();
+    } catch (Glyph.TerminalError error) {
+        assert_no_error(error);
+    }
+}
+
 void add_application_tests() {
     Test.add_func("/application/stack", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 1);
@@ -96,6 +104,54 @@ void add_application_tests() {
         assert_cmpint(application.run({ "glyph-tests" }), EQ, 0);
         assert_false(terminal.active);
         assert_cmpint(application.get_roots().length, EQ, 0);
+    });
+
+    Test.add_func("/application/suspend", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 1);
+        var application = application_with(terminal);
+        var a = window_of(application, "a");
+        var b = window_of(application, "b");
+        present_root(a);
+        suspend(terminal);
+
+        // roots wait for the terminal, the one on top is drawn
+        present_root(b);
+        assert_false(terminal.active);
+        assert_true(application.get_active_root() == b);
+        terminal.resume();
+        settle();
+        assert_screen(terminal, "b");
+
+        suspend(terminal);
+        b.close();
+        assert_false(terminal.active);
+        terminal.resume();
+        settle();
+        assert_screen(terminal, "a");
+        a.close();
+    });
+
+    Test.add_func("/application/suspend-quit", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 1);
+        var application = application_with(terminal);
+        var timed_out = false;
+        application.activate.connect(() => {
+            var window = window_of(application, "a");
+            present_root(window);
+            suspend(terminal);
+            // stays running without any root
+            window.close();
+            Timeout.add(50, () => {
+                timed_out = true;
+                terminal.terminated();
+                return Source.REMOVE;
+            });
+        });
+
+        assert_cmpint(application.run({ "glyph-tests" }), EQ, 0);
+        assert_true(timed_out);
+        assert_false(terminal.suspended);
+        assert_false(terminal.active);
     });
 
     Test.add_func("/application/foreign-root", () => {

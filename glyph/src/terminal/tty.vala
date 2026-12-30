@@ -18,6 +18,7 @@ internal class Glyph.TtyDevice : Device {
     private uint input_source = 0;
     private uint resize_source = 0;
     private uint[] signal_sources = {};
+    private Posix.sighandler_t? previous_quit;
 
     public TtyDevice(Terminal terminal) {
         base(terminal);
@@ -80,6 +81,26 @@ internal class Glyph.TtyDevice : Device {
             previous_abort = null;
         }
     }
+
+    public override void suspend() {
+        // Handled instead of ignored, since programs started from here would inherit the latter.
+        // Ctrl+\ sends SIGQUIT, which GLib has no source for.
+        previous_quit = Posix.signal(Posix.Signal.QUIT, on_ignored);
+        signal_sources = {
+            Unix.signal_add(Posix.Signal.INT, () => Source.CONTINUE),
+            watch_signal(Posix.Signal.TERM, "terminated"),
+            watch_signal(Posix.Signal.HUP, "hung-up"),
+        };
+    }
+
+    public override void resume() {
+        foreach (var id in signal_sources) Source.remove(id);
+        signal_sources = {};
+        Posix.signal(Posix.Signal.QUIT, previous_quit ?? Posix.SIG_DFL);
+        previous_quit = null;
+    }
+
+    private static void on_ignored(int signum) {}
 
     public override void set_restore(string sequence) {
         restore = sequence;

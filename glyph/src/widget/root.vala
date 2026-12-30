@@ -137,6 +137,15 @@ public abstract class Glyph.Root : Container {
             return;
         }
         if (presented) return;
+        if (terminal.suspended) {
+            var waiting = terminal.waiting;
+            var replaces = application != null && waiting?.application == application;
+            if (waiting != null && waiting != this && !replaces)
+                throw new TerminalError.FAILED("another root is presented on the terminal");
+            terminal.waiting = this;
+            application?.presented(this);
+            return;
+        }
 
         var suspended = application?.presenting(this);
         try {
@@ -164,6 +173,7 @@ public abstract class Glyph.Root : Container {
      */
     public void close() {
         if (presented) terminal.leave();
+        if (terminal.waiting == this) terminal.waiting = null;
         application?.closed(this);
     }
 
@@ -187,6 +197,7 @@ public abstract class Glyph.Root : Container {
         surface.leave(sb);
         terminal.write(sb.str);
         presented = false;
+        if (terminal.suspended) terminal.waiting = this;
         dispatcher.reset();
         full_redraw = true;
     }

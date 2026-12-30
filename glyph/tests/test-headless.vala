@@ -25,6 +25,49 @@ Glyph.Window present(Glyph.HeadlessTerminal terminal, Glyph.Widget child) {
 }
 
 void add_headless_tests() {
+    Test.add_func("/headless/suspend", () => {
+        var terminal = new Glyph.HeadlessTerminal(5, 1);
+        var window = present(terminal, text_of("a"));
+        suspend(terminal);
+        assert_false(terminal.active);
+        assert_false(terminal.alternate_screen);
+
+        try {
+            terminal.suspend();
+            assert_not_reached();
+        } catch (Glyph.TerminalError error) {
+            assert_true(error is Glyph.TerminalError.FAILED);
+        }
+
+        // the root on screen before keeps its place
+        var other = new Glyph.Window.for_terminal(terminal);
+        other.child = text_of("b");
+        try {
+            other.present();
+            assert_not_reached();
+        } catch (Glyph.TerminalError error) {
+            assert_true(error is Glyph.TerminalError.FAILED);
+        }
+
+        terminal.resume();
+        settle();
+        assert_screen(terminal, "a");
+
+        // until it closes
+        suspend(terminal);
+        window.close();
+        present_root(other);
+        assert_false(terminal.active);
+        terminal.resume();
+        settle();
+        assert_screen(terminal, "b");
+
+        suspend(terminal);
+        other.close();
+        terminal.resume();
+        assert_false(terminal.active);
+    });
+
     Test.add_func("/headless/box-and-border", () => {
         var terminal = new Glyph.HeadlessTerminal(12, 4);
         var box = new Glyph.Box(VERTICAL);

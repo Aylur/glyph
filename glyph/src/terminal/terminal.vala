@@ -224,6 +224,49 @@ public class Glyph.Terminal : Object {
     }
 
     /**
+     * Whether something else is using the terminal, see [method@Terminal.suspend].
+     */
+    public bool suspended { get; private set; }
+
+    // the root to present on `resume()`, which clears this when it closes
+    internal unowned Root? waiting = null;
+
+    /**
+     * Restores the terminal so that something else can use it, such as an editor, until
+     * [method@Terminal.resume]. The root on screen is presented again then, or the one
+     * presented in the meantime.
+     *
+     * SIGINT is ignored while suspended, since Ctrl+C is meant for the program using the
+     * terminal.
+     */
+    public void suspend() throws TerminalError {
+        if (suspended) throw new TerminalError.FAILED("the terminal is already suspended");
+
+        suspended = true;
+        leave();
+        device.suspend();
+    }
+
+    /**
+     * Takes the terminal back after [method@Terminal.suspend]. Does nothing when it is
+     * not suspended.
+     */
+    public void resume() {
+        if (!suspended) return;
+
+        device.resume();
+        suspended = false;
+
+        var root = waiting;
+        waiting = null;
+        try {
+            root?.present();
+        } catch (TerminalError error) {
+            warning("presenting %s again: %s", root.get_type().name(), error.message);
+        }
+    }
+
+    /**
      * Emitted at the start of [method@Terminal.leave], while the terminal still accepts
      * output.
      */
@@ -595,6 +638,7 @@ public class Glyph.Terminal : Object {
 
     public override void dispose() {
         leave();
+        resume();
         base.dispose();
     }
 }
@@ -612,6 +656,13 @@ internal abstract class Glyph.Device {
 
     public abstract void open() throws TerminalError;
     public abstract void close();
+
+    /**
+     * Leaves the signals sent from the keyboard to the program using the terminal.
+     */
+    public virtual void suspend() {}
+    public virtual void resume() {}
+
     public abstract void write(string data);
 
     /**

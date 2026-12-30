@@ -35,6 +35,8 @@ public class Glyph.Application : GLib.Application {
         _terminal.interrupted.connect(quit);
         _terminal.terminated.connect(quit);
         _terminal.hung_up.connect(quit);
+        _terminal.notify["suspended"].connect(on_suspended);
+        if (_terminal.suspended) hold();
     }
 
     /**
@@ -91,9 +93,19 @@ public class Glyph.Application : GLib.Application {
         }
     }
 
+    // whatever has the terminal meanwhile may outlast the open roots
+    private void on_suspended() {
+        if (_terminal.suspended) {
+            hold();
+        } else {
+            release();
+        }
+    }
+
     public override void shutdown() {
         quitting = true;
         while (roots.length > 0) roots[roots.length - 1].close();
+        _terminal.resume();
         base.shutdown();
     }
 
@@ -102,6 +114,7 @@ public class Glyph.Application : GLib.Application {
             _terminal.interrupted.disconnect(quit);
             _terminal.terminated.disconnect(quit);
             _terminal.hung_up.disconnect(quit);
+            _terminal.notify["suspended"].disconnect(on_suspended);
         }
         base.dispose();
     }
