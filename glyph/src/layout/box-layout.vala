@@ -7,8 +7,8 @@ public class Glyph.BoxLayout : LayoutManager {
 
     /**
      * Whether children all get the same size along
-     * [property@BoxLayout:orientation], sharing the whole widget no matter which
-     * of them expand. Cells left over go to the first children.
+     * [property@BoxLayout:orientation]. They then fill the widget whether or not they
+     * expand, and the first children get the leftover cells.
      */
     public bool homogeneous { get; set; }
 

@@ -1,8 +1,8 @@
 /**
  * Arranges children in rows and columns, at the cell set on their
- * [class@GridLayoutChild]. Columns are as wide and rows as tall as their
- * largest child, and grow when one of their children expands. Rows and columns
- * without children take no space, not even for spacing.
+ * [class@GridLayoutChild]. A column is as wide and a row as tall as its largest
+ * child, and both grow when one of their children expands. Rows and columns without
+ * children take no space and get no spacing.
  */
 public class Glyph.GridLayout : LayoutManager {
     // the rows or the columns
@@ -142,14 +142,14 @@ public class Glyph.GridLayout : LayoutManager {
     public int row_spacing { get; set; }
 
     /**
-     * Whether all columns have the same width, sharing the whole widget. Cells
-     * left over go to the first columns.
+     * Whether all columns have the same width. They then fill the widget, and the first
+     * columns get the leftover cells.
      */
     public bool column_homogeneous { get; set; }
 
     /**
-     * Whether all rows have the same height, sharing the whole widget. Cells
-     * left over go to the first rows.
+     * Whether all rows have the same height. They then fill the widget, and the first
+     * rows get the leftover cells.
      */
     public bool row_homogeneous { get; set; }
 
@@ -396,23 +396,24 @@ public class Glyph.GridLayout : LayoutManager {
 
 public class Glyph.GridLayoutChild : LayoutChild {
     /**
-     * The column the child starts in. The first column in use is at the left
-     * edge, whatever its number, which can be negative.
+     * The column the child starts in, which can be negative. The lowest column in use
+     * is at the left edge.
      */
     public int column { get; set; }
 
     /**
-     * The row the child starts in, counted like [property@GridLayoutChild:column].
+     * The row the child starts in, which can be negative. The lowest row in use is at
+     * the top edge.
      */
     public int row { get; set; }
 
     /**
-     * How many columns the child covers.
+     * The number of columns the child covers.
      */
     public int column_span { get; set; default = 1; }
 
     /**
-     * How many rows the child covers.
+     * The number of rows the child covers.
      */
     public int row_span { get; set; default = 1; }
 }

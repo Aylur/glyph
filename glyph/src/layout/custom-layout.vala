@@ -15,8 +15,8 @@ public delegate void Glyph.CustomMeasureFunc(
 public delegate void Glyph.CustomAllocateFunc(Widget widget, int width, int height);
 
 /**
- * A layout made of two functions, for layouts that need no properties or
- * settings for their children.
+ * A layout made of two functions, for layouts without properties or settings for
+ * their children.
  */
 public class Glyph.CustomLayout : LayoutManager {
     // null when constructed without the constructor

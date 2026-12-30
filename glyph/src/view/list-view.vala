@@ -1,20 +1,35 @@
 /**
- * A scrolling list with a row for each item of a [iface@Gio.ListModel], which
- * can be of any length since only the rows on screen have widgets. They are
- * made by its [property@ListView:factory].
+ * A scrolling list with a row for each item of a [iface@Gio.ListModel]. Only the rows
+ * on screen have widgets, so the model can be of any length. The
+ * [property@ListView:factory] creates them.
  *
- * The arrow keys, Page Up, Page Down, Home and End move a cursor and select the
- * item it is on. With a [class@MultiSelection] Shift selects everything up to
- * the cursor, Ctrl moves it without selecting, Space selects or unselects the
- * item it is on and Ctrl+A selects all. A click selects as well, with Shift
- * and Ctrl doing the same.
+ * Set a [property@ListView:header-factory] to show a header above each section of
+ * the model.
  *
- * With a [property@ListView:header-factory] there is a header above each section
- * of the model.
+ * The view is as tall as its rows unless there is less space. Set a
+ * [property@ListView:max-content-height] inside of a [class@Viewport], where the
+ * view would otherwise create a widget for each item.
  *
- * It is as tall as its rows unless there is less space. Inside of a
- * [class@Viewport] it needs a [property@ListView:max-content-height], as all
- * rows would be on screen otherwise.
+ * Keybindings:
+ *
+ *  - Up, Down: moves the cursor by an item and selects it
+ *  - Page Up, Page Down: moves the cursor by a page and selects the item
+ *  - Home, End: moves the cursor to the first or last item and selects it
+ *  - Shift with a key that moves the cursor: selects everything up to the cursor
+ *  - Ctrl with a key that moves the cursor: moves without selecting
+ *  - Space: selects or unselects the item at the cursor
+ *  - Ctrl+A: selects all
+ *  - Enter: emits [signal@ListView::activate]
+ *
+ * Mouse:
+ *
+ *  - Click: selects the item
+ *  - Shift+Click: selects everything up to the item
+ *  - Ctrl+Click: selects or unselects the item
+ *  - Double click: emits [signal@ListView::activate]
+ *  - Wheel: scrolls
+ *
+ * Selecting more than one item requires a [class@MultiSelection].
  */
 public class Glyph.ListView : Container, Scrollable {
     private const int WHEEL_STEP = 3;
@@ -121,8 +136,8 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     /**
-     * Makes the headers of the sections when the model is a
-     * [iface@SectionModel], null for none.
+     * Creates the section headers when the model is a [iface@SectionModel], null for no
+     * headers.
      */
     [CCode (notify=false)]
     public ListItemFactory? header_factory {
@@ -144,13 +159,12 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     /**
-     * The height without border and padding the view asks for at most, -1 for
-     * that of all its rows.
+     * The maximum natural height in cells without border and padding, -1 for no limit.
      */
     public int max_content_height { get; set; default = -1; }
 
     /**
-     * Always 0, rows are as wide as the view.
+     * Always 0, since rows are as wide as the view.
      */
     [CCode (notify=false)]
     public int scroll_x {
@@ -159,8 +173,8 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     /**
-     * The first row of cells shown. Rows that were not on screen yet are assumed to
-     * be as tall as the others, so it can change when they are shown.
+     * The first row of cells shown. The height of items that have not been on screen is
+     * an estimate, so this can change when they are shown.
      */
     [CCode (notify=false)]
     public int scroll_y {
@@ -192,7 +206,7 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     /**
-     * Emitted when Enter is pressed on an item or it is double clicked.
+     * Emitted when the user presses Enter on an item or double clicks it.
      */
     public signal void activate(uint position);
 
@@ -222,8 +236,8 @@ public class Glyph.ListView : Container, Scrollable {
     }
 
     /**
-     * Scrolls as little as needed to show an item with the next frame, along with
-     * the header when it is the first one of a section.
+     * Scrolls the minimum distance to show an item on the next frame. For the first item
+     * of a section this includes the header.
      */
     public void scroll_to(uint position) {
         reveal_item(position, true);

@@ -1,9 +1,9 @@
 /**
- * Decides which items of a [class@FilterListModel] are shown.
+ * Determines which items a [class@FilterListModel] contains.
  */
 public abstract class Glyph.Filter : Object {
     /**
-     * Emit this when items may match that did not before, or the other way around.
+     * Emit this when the filter may match different items than before.
      */
     public signal void changed();
 
@@ -13,7 +13,7 @@ public abstract class Glyph.Filter : Object {
 public delegate bool Glyph.CustomFilterFunc(Object item);
 
 /**
- * Shows the items a function returns true for, and all of them without one.
+ * Matches the items a function returns true for, or all items without a function.
  */
 public class Glyph.CustomFilter : Filter {
     private CustomFilterFunc? func;
@@ -34,9 +34,9 @@ public class Glyph.CustomFilter : Filter {
 }
 
 /**
- * The items of another list that match a [class@Filter], in the same order. Its
- * sections are those of the list when it is a [iface@SectionModel], without the
- * ones that have no matching items.
+ * The items of another list that match a [class@Filter], in the same order. When the
+ * list is a [iface@SectionModel] its sections are kept, except those without
+ * matching items.
  */
 public class Glyph.FilterListModel : Object, ListModel, SectionModel {
     private ListModel? _model;
@@ -45,7 +45,7 @@ public class Glyph.FilterListModel : Object, ListModel, SectionModel {
     private uint[] positions = {};
 
     /**
-     * The list with the items.
+     * The list to filter.
      */
     [CCode (notify=false)]
     public ListModel? model {
@@ -65,7 +65,7 @@ public class Glyph.FilterListModel : Object, ListModel, SectionModel {
     }
 
     /**
-     * Decides which items are shown, all of them when null.
+     * The filter to apply, null to keep all items.
      */
     [CCode (notify=false)]
     public Filter? filter {

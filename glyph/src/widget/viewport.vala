@@ -1,13 +1,18 @@
 /**
- * Shows part of a child that is larger than the space there is, scrolled with
- * the mouse wheel, or with the arrow keys, Page Up, Page Down, Home and End
- * while the focus is inside. The arrow keys do not scroll while an
- * [iface@Editable] has focus, where they move the cursor.
+ * Shows part of a child that is larger than the available space.
  *
- * A viewport without focusable widgets inside can be made
- * [property@Widget:focusable] itself to be scrolled with the keyboard. The focus
- * can move to a widget out of view, call [method@Viewport.scroll_to] when
- * [property@Root:focus-widget] changes to follow it.
+ * The mouse wheel scrolls it, as do these keys while the focus is inside:
+ *
+ *  - Up, Down: scrolls by a row
+ *  - Left, Right: scrolls by a column
+ *  - Page Up, Page Down: scrolls by a page
+ *  - Home, End: scrolls to the top or bottom
+ *
+ * The arrow keys do not scroll while an [iface@Editable] has focus.
+ *
+ * To scroll a viewport without focusable widgets inside with the keyboard, make it
+ * [property@Widget:focusable]. The focus can move to a widget out of view. To follow
+ * it, call [method@Viewport.scroll_to] when [property@Root:focus-widget] changes.
  */
 public class Glyph.Viewport : Container, Scrollable {
     private const int WHEEL_STEP = 3;
@@ -19,8 +24,8 @@ public class Glyph.Viewport : Container, Scrollable {
     private bool reveal_cursor = false;
 
     /**
-     * Whether the child can be wider than the viewport. Otherwise it gets the
-     * width of the viewport, which wrapping text needs to wrap.
+     * Whether the child can be wider than the viewport. Leave it off for text that
+     * should wrap at the width of the viewport.
      */
     public bool hscroll { get; set; default = false; }
 
@@ -81,8 +86,8 @@ public class Glyph.Viewport : Container, Scrollable {
     }
 
     /**
-     * Scrolls as little as needed to show `widget` with the next frame. Does
-     * nothing when it is not inside of the viewport.
+     * Scrolls the minimum distance to show `widget` on the next frame. Does nothing when
+     * it is not inside the viewport.
      */
     public void scroll_to(Widget widget) {
         revealed = widget;

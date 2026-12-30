@@ -1,9 +1,9 @@
 /**
- * Shows a [class@Texture] as large as fits, keeping its aspect ratio. It asks
- * for the size of the texture, or less where there is not enough space.
+ * Shows a [class@Texture] as large as fits while keeping its aspect ratio. Its
+ * natural size is that of the texture.
  *
- * Terminals with [property@Terminal:kitty-graphics] show the actual pixels,
- * others two pixels per cell as colored half blocks.
+ * Terminals with [property@Terminal:kitty-graphics] show the actual pixels. Others
+ * show two pixels per cell as colored half blocks.
  */
 public class Glyph.Image : Widget {
     // half blocks for the size they were last drawn at

@@ -1,7 +1,7 @@
 /**
  * The pixels of an [class@Image]. Immutable.
  *
- * Pixels take four bytes each: red, green, blue and alpha, not premultiplied.
+ * Each pixel takes four bytes: red, green, blue and alpha, not premultiplied.
  */
 public class Glyph.Texture : Object {
     public Bytes pixels { get; construct; }
@@ -17,8 +17,8 @@ public class Glyph.Texture : Object {
     public int height { get; construct; }
 
     /**
-     * The number of bytes from the start of a row to the start of the next, 0
-     * when there is nothing between rows.
+     * The number of bytes from the start of a row to the start of the next, 0 for rows
+     * without padding.
      */
     public int rowstride { get; construct; }
 

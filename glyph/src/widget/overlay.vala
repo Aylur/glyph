@@ -1,10 +1,10 @@
 /**
  * Draws children on top of each other. The first child is at the bottom and
- * decides the size, the ones after it are placed over it by their
+ * determines the size. The others are placed over it by their
  * [property@Widget:halign] and [property@Widget:valign].
  *
- * Children only cover the cells they draw, and text without a background color
- * keeps the one below it.
+ * Children only cover the cells they draw. Text without a background color keeps the
+ * background below it.
  */
 public class Glyph.Overlay : Container {
     construct {
@@ -12,7 +12,7 @@ public class Glyph.Overlay : Container {
     }
 
     /**
-     * Adds `child` on top of the others.
+     * Adds `child` on top.
      */
     public void append(Widget child) {
         insert_child(child);

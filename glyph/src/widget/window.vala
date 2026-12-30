@@ -1,5 +1,5 @@
 /**
- * A root filling the whole terminal on the alternate screen.
+ * A root that fills the terminal on the alternate screen.
  */
 public class Glyph.Window : Root {
     public Window(Application? application = null) {

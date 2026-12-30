@@ -1,8 +1,11 @@
 /**
- * The images of a terminal implementing the kitty graphics protocol. They are
- * shown through Unicode placeholders: cells with U+10EEEE, combining marks for
- * their row and column in the image, and the image as their color. So images
- * are drawn, clipped and moved like any other cells.
+ * The images of a terminal that implements the kitty graphics protocol. They are
+ * shown through Unicode placeholders, so images are drawn, clipped and moved like
+ * other cells. A placeholder cell consists of:
+ *
+ *  - U+10EEEE
+ *  - combining marks for its row and column in the image
+ *  - the image ID as its color
  *
  * https://sw.kovidgoyal.net/kitty/graphics-protocol/#unicode-placeholders
  */
@@ -312,7 +315,7 @@ internal class Glyph.Graphics {
     };
 
     /**
-     * The most rows and columns an image can have.
+     * The maximum number of rows and of columns of an image.
      */
     public const int MAX_CELLS = 297;
 
@@ -335,8 +338,8 @@ internal class Glyph.Graphics {
     }
 
     /**
-     * The style of the cells showing `texture` at `columns` by `rows` cells,
-     * after sending what the terminal does not have yet.
+     * Sends what the terminal does not have yet of `texture`, and returns the style of
+     * the cells showing it at `columns` by `rows` cells.
      */
     public Style place(Texture texture, int columns, int rows) {
         var upload = find(texture) ?? send(texture);
@@ -374,7 +377,8 @@ internal class Glyph.Graphics {
     }
 
     /**
-     * Leaves the images in the terminal, for output that stays on screen.
+     * Forgets the images without freeing them in the terminal, for output that stays on
+     * screen.
      */
     public void forget() {
         foreach (var upload in uploads) upload.texture.weak_unref(on_texture_gone);
@@ -435,7 +439,7 @@ internal class Glyph.Graphics {
 }
 
 /**
- * A number the terminal reads from a color, written as is whatever its color profile.
+ * A number the terminal reads from a color, written as is in all color profiles.
  */
 internal class Glyph.ImageColor : Color {
     private uint32 id;

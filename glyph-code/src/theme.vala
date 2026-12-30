@@ -1,6 +1,6 @@
 /**
- * The styles of code by the names highlighting rules use, such as `keyword`,
- * `string` and `function.method`.
+ * Maps the capture names of highlighting rules, such as `keyword`, `string` and
+ * `function.method`, to styles.
  */
 public class GlyphCode.Theme : Object {
     private HashTable<string, Glyph.Style> styles = new HashTable<string, Glyph.Style>(
@@ -9,12 +9,37 @@ public class GlyphCode.Theme : Object {
     );
 
     /**
-     * Emitted when a style is set.
+     * Emitted when a style is set or removed.
      */
     public signal void changed();
 
     /**
-     * A theme with the colors of the terminal.
+     * A theme using the 16 colors of the terminal's theme. It has these
+     * styles:
+     *
+     *  - `attribute`: yellow
+     *  - `boolean`: cyan
+     *  - `comment`: bright black
+     *  - `conditional`: magenta
+     *  - `constant`: cyan
+     *  - `constructor`: yellow
+     *  - `embedded`: the default text color
+     *  - `escape`: cyan
+     *  - `function`: blue
+     *  - `keyword`: magenta
+     *  - `label`: yellow
+     *  - `method`: blue
+     *  - `module`: yellow
+     *  - `namespace`: yellow
+     *  - `number`: cyan
+     *  - `preproc`: magenta
+     *  - `punctuation.special`: magenta
+     *  - `repeat`: magenta
+     *  - `string`: green
+     *  - `string.special`: cyan
+     *  - `tag`: red
+     *  - `type`: yellow
+     *  - `variable.builtin`: red
      */
     public Theme.ansi() {
         color("attribute", YELLOW);
@@ -47,9 +72,9 @@ public class GlyphCode.Theme : Object {
     }
 
     /**
-     * Sets the style for `name` and those below it, so `function` is used for
-     * `function.method` unless that has its own. Without a style, code looks like
-     * what it is part of.
+     * Sets the style for `name` and the names below it: `function` also applies to
+     * `function.method` unless that has its own style. Null removes the style.
+     * Code without a style looks like the code around it.
      */
     public void set_style(string name, Glyph.Style? style) {
         if (style == null) {

@@ -89,11 +89,11 @@ namespace Glyph {
         }
 
         /**
-         * Appends the cells that differ from previous to `sb`, or every cell when
-         * `previous` is NULL or has different dimensions. Cursor addressing is left
-         * to `move_cursor` since it depends on how the frame is placed on screen.
-         * With `reset` the terminal is known to have the default style, so cells
-         * without a style need no SGR.
+         * Appends the cells that differ from `previous` to `sb`, or every cell when
+         * `previous` is null or has different dimensions. `move_cursor` writes the cursor
+         * addressing, which depends on where the frame is on screen. Pass `reset` when
+         * the terminal is known to have the default style, so cells without a style need
+         * no SGR.
          */
         public void diff(
             Buffer? previous,

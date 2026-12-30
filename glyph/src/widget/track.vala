@@ -1,7 +1,10 @@
 /**
- * The line of a [class@Slider] or [class@Meter]. [class@Thumb]s are placed at
- * their value, [class@Fill]s between them, and other children such as a label
- * get the whole track. Children are drawn on top of each other.
+ * The line of a [class@Slider] or [class@Meter]. Children are drawn on top of each
+ * other and placed by their type:
+ *
+ *  - [class@Thumb]: at its value
+ *  - [class@Fill]: up to the value or between thumbs
+ *  - others, such as a label: over the whole track
  */
 public class Glyph.Track : Container {
     internal const string BLANK = " ";

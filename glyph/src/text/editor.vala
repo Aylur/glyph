@@ -60,9 +60,8 @@ internal class Glyph.Paragraph {
     }
 
     /**
-     * The cluster between `start` and `end` at `column` cells from `start`,
-     * with `nearest` the one starting closest to it. Returns `end` after the
-     * last one.
+     * The cluster between `start` and `end` at `column` cells from `start`, or with
+     * `nearest` the one starting closest to it. Returns `end` past the last one.
      */
     public int cluster_at_column(
         int column,
@@ -81,9 +80,9 @@ internal class Glyph.Paragraph {
     }
 
     /**
-     * Breaks the text into rows of `width` cells, -1 for a single one. Unlike
-     * in a [class@TextLayout] every cluster is part of a row, for the cursor to
-     * go to. Spaces can hang over the end of a row.
+     * Breaks the text into rows of `width` cells, -1 for a single one. Unlike in a
+     * [class@TextLayout] each cluster is part of a row, so the cursor can reach it.
+     * Spaces can hang over the end of a row.
      */
     public unowned int[] get_rows(int width, bool graphemes) {
         unowned var widths = get_widths(graphemes);
@@ -132,8 +131,8 @@ internal enum Glyph.EditKind {
 }
 
 /**
- * A change that can be undone. It is kept in bytes, since the number of
- * clusters depends on the text around it.
+ * A change that can be undone. Stored in bytes, since the number of clusters depends
+ * on the surrounding text.
  */
 internal class Glyph.Edit {
     public EditKind kind;
@@ -145,8 +144,8 @@ internal class Glyph.Edit {
     public int bound;
 
     /**
-     * Extends the edit by the one made right after it, or returns false when
-     * that is a step of its own.
+     * Extends the edit by the one made right after it. Returns false when `next` is an
+     * undo step of its own.
      */
     public bool merge(Edit next) {
         if (kind != next.kind) return false;
@@ -177,8 +176,13 @@ internal class Glyph.Edit {
 }
 
 /**
- * The text, cursor, selection and history of a widget the user edits, with the
- * key bindings, clicks and pasting that all of them have in common.
+ * The shared state and input handling of widgets with editable text:
+ *
+ *  - text, cursor and selection
+ *  - undo history
+ *  - key bindings
+ *  - clicks and dragging
+ *  - pasting
  *
  * Positions count grapheme clusters, with each line break as one.
  */
@@ -441,9 +445,8 @@ internal class Glyph.TextEditor : Object {
     }
 
     /**
-     * Handles a press at the position closest to the pointer, `nearest`, on
-     * the cluster at `under`. `x` and `y` tell whether it is in the same place
-     * as the last one.
+     * Handles a press on the cluster at `under`, with `nearest` the position closest to
+     * the pointer. `x` and `y` tell whether it is in the same place as the last press.
      */
     public void press(int nearest, int under, int x, int y, bool extend) {
         var time = GLib.get_monotonic_time();

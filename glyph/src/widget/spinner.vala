@@ -1,6 +1,6 @@
 /**
- * An animation showing that something is going on. It only runs while it is
- * drawn, and spinners with the same interval and number of frames turn in step.
+ * An animated activity indicator. It only runs while it is drawn. Spinners with the
+ * same interval and number of frames are synchronized.
  */
 public class Glyph.Spinner : Widget {
     private uint source = 0;
@@ -10,23 +10,23 @@ public class Glyph.Spinner : Widget {
     private bool stepped = false;
 
     /**
-     * The texts shown one after the other, those of [ctor@Spinner.dots] by default.
+     * The texts to cycle through, those of [ctor@Spinner.dots] by default.
      */
     public string[] frames { get; set; }
 
     /**
-     * How long each frame is shown in milliseconds.
+     * The duration of each frame in milliseconds.
      */
     public uint interval { get; set; default = 80; }
 
     public Style? style { get; set; }
 
     /**
-     * Emitted before the next frame is drawn, to change how it looks, for
-     * example its [property@Spinner:style]. `step` goes up from frame to frame
-     * without starting over with [property@Spinner:frames]: the text shown is
-     * the one at `step % frames.length`. Not emitted for the frame shown when the
-     * spinner first appears.
+     * Emitted before the next frame is drawn. Use it to change the look of the spinner,
+     * such as its [property@Spinner:style]. Not emitted for the first frame shown.
+     *
+     * `step` keeps increasing when [property@Spinner:frames] start over. The text shown
+     * is the one at `step % frames.length`.
      */
     public signal void frame(uint step);
 
@@ -63,7 +63,7 @@ public class Glyph.Spinner : Widget {
     }
 
     /**
-     * A dot growing into an asterisk and back, `·✢✳✶✻✽`.
+     * `·✢✳✶✻✽`, back and forth.
      */
     public Spinner.asterisk() {
         Object(
@@ -73,7 +73,7 @@ public class Glyph.Spinner : Widget {
     }
 
     /**
-     * Three dots, a large one moving back and forth between them, `●∙∙`.
+     * `●∙∙`, with the large dot moving back and forth.
      */
     public Spinner.points() {
         Object(frames: new string[] { "●∙∙", "∙●∙", "∙∙●", "∙●∙" }, interval: 180);

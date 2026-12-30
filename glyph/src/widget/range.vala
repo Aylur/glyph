@@ -1,6 +1,9 @@
 /**
- * Base class of widgets that show values on the [class@Track] somewhere inside
- * of their child: [class@Slider] and [class@Meter].
+ * Base class of widgets that show values on a [class@Track], which can be nested
+ * anywhere inside their child:
+ *
+ *  - [class@Slider]
+ *  - [class@Meter]
  *
  * Values grow to the right or upwards, see [property@Range:inverted].
  */
@@ -11,7 +14,7 @@ public abstract class Glyph.Range : Container {
     }
 
     /**
-     * The direction values grow in.
+     * The axis values grow along.
      */
     public Orientation orientation { get; set; }
 

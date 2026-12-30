@@ -1,5 +1,5 @@
 /**
- * Highlighted code.
+ * Shows source code with syntax highlighting.
  */
 public class GlyphCode.Code : Glyph.Widget {
     private static Theme? default_theme;
@@ -14,13 +14,13 @@ public class GlyphCode.Code : Glyph.Widget {
     public string content { get; set; default = ""; }
 
     /**
-     * The language of the code, null to not highlight it.
+     * The language of the code, null for no highlighting.
      */
     public Language? language { get; set; }
 
     /**
-     * The styles of the code, those of [ctor@Theme.ansi] when null. What a style
-     * leaves out is taken from [property@Code:style].
+     * The styles of the code, null for [ctor@Theme.ansi]. Anything a style leaves
+     * unset comes from [property@Code:style].
      */
     [CCode (notify=false)]
     public Theme? theme {
@@ -36,7 +36,7 @@ public class GlyphCode.Code : Glyph.Widget {
     }
 
     /**
-     * The style of code the theme has none for.
+     * The style of code that has none in the theme.
      */
     public Glyph.Style? style { get; set; }
 
@@ -46,7 +46,7 @@ public class GlyphCode.Code : Glyph.Widget {
     public Glyph.Justification justify { get; set; default = LEFT; }
 
     /**
-     * Whether long lines continue on the next one, see [property@Glyph.Text:wrap].
+     * Whether long lines wrap, see [property@Glyph.Text:wrap].
      */
     public bool wrap { get; set; }
 

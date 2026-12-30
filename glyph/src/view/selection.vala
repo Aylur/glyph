@@ -7,19 +7,22 @@ namespace Glyph {
 }
 
 /**
- * A list that knows which of its items are selected, for a [class@ListView].
- * [class@NoSelection], [class@SingleSelection] and [class@MultiSelection] add a
- * selection to another list and keep its sections if it is a
- * [iface@SectionModel].
+ * A list that tracks which of its items are selected, for a [class@ListView]. These
+ * add a selection to another list and keep its sections if it is a
+ * [iface@SectionModel]:
  *
- * The functions changing the selection return whether the model supports the
- * change, not whether anything is different afterwards.
+ *  - [class@NoSelection]: nothing can be selected
+ *  - [class@SingleSelection]: at most one item
+ *  - [class@MultiSelection]: any number of items
+ *
+ * The methods changing the selection return whether the model supports the change,
+ * even if the selection stays the same.
  */
 public interface Glyph.SelectionModel : Object, ListModel {
     /**
-     * Emitted when any of the `n_items` items from `position` on may have been
-     * selected or unselected. Items that are added or removed are only reported
-     * by [signal@Gio.ListModel::items-changed].
+     * Emitted when the selection of the `n_items` items from `position` on may have
+     * changed. When items are added or removed only
+     * [signal@Gio.ListModel::items-changed] is emitted.
      */
     public signal void selection_changed(uint position, uint n_items);
 
@@ -31,7 +34,7 @@ public interface Glyph.SelectionModel : Object, ListModel {
     public abstract uint[] get_selection();
 
     /**
-     * Selects an item, and with `unselect_rest` no other.
+     * Selects an item. With `unselect_rest` all others are unselected.
      */
     public virtual bool select_item(uint position, bool unselect_rest) {
         return false;
@@ -42,7 +45,8 @@ public interface Glyph.SelectionModel : Object, ListModel {
     }
 
     /**
-     * Selects `n_items` items from `position` on, and with `unselect_rest` no others.
+     * Selects `n_items` items from `position` on. With `unselect_rest` all others are
+     * unselected.
      */
     public virtual bool select_range(uint position, uint n_items, bool unselect_rest) {
         return false;
@@ -58,13 +62,13 @@ public interface Glyph.SelectionModel : Object, ListModel {
 }
 
 /**
- * A list without a selection.
+ * A list whose items cannot be selected.
  */
 public class Glyph.NoSelection : Object, ListModel, SelectionModel, SectionModel {
     private ListModel? _model;
 
     /**
-     * The list with the items.
+     * The list to wrap.
      */
     [CCode (notify=false)]
     public ListModel? model {
@@ -133,7 +137,8 @@ public class Glyph.NoSelection : Object, ListModel, SelectionModel, SectionModel
 }
 
 /**
- * A list with at most one selected item, which stays selected when it moves.
+ * A list with at most one selected item. The item stays selected when its position
+ * changes.
  */
 public class Glyph.SingleSelection : Object, ListModel, SelectionModel, SectionModel {
     private ListModel? _model;
@@ -143,7 +148,7 @@ public class Glyph.SingleSelection : Object, ListModel, SelectionModel, SectionM
     private bool position_changed = false;
 
     /**
-     * The list with the items.
+     * The list to add a selection to.
      */
     [CCode (notify=false)]
     public ListModel? model {
@@ -163,8 +168,8 @@ public class Glyph.SingleSelection : Object, ListModel, SelectionModel, SectionM
     }
 
     /**
-     * Whether an item is selected whenever there are any. When the selected one
-     * is removed the one taking its place is.
+     * Whether to keep an item selected while the list has any. When the selected item is
+     * removed, the item taking its place is selected.
      */
     public bool autoselect { get; set; default = true; }
 
@@ -314,7 +319,8 @@ public class Glyph.SingleSelection : Object, ListModel, SelectionModel, SectionM
 }
 
 /**
- * A list with any number of selected items, which stay selected when they move.
+ * A list with any number of selected items. Items stay selected when their position
+ * changes.
  */
 public class Glyph.MultiSelection : Object, ListModel, SelectionModel, SectionModel {
     private ListModel? _model;
@@ -322,7 +328,7 @@ public class Glyph.MultiSelection : Object, ListModel, SelectionModel, SectionMo
     private Object?[] picked = {};
 
     /**
-     * The list with the items.
+     * The list to add a selection to.
      */
     [CCode (notify=false)]
     public ListModel? model {

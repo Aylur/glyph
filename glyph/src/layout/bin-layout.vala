@@ -1,5 +1,5 @@
 /**
- * Gives every child the whole widget, which is as large as the largest of them.
+ * Gives each child the whole widget. The widget is as large as its largest child.
  */
 public class Glyph.BinLayout : LayoutManager {
     public override void measure(

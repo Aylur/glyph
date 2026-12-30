@@ -1,8 +1,7 @@
 /**
- * Writes its children above the frame of the [class@Inline] it is set on,
- * where they stay in the scrollback and are never drawn again. A child is
- * written once, on the frame after it is first added; removing it or adding
- * it again writes nothing.
+ * Writes its children above the frame of an [class@Inline], where they stay in the
+ * scrollback. Each child is written once, on the frame after it is first added.
+ * Removing it or adding it again writes nothing.
  */
 public class Glyph.Static : Container {
     private const string WRITTEN = "glyph-static-written";

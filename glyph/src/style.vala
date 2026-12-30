@@ -10,8 +10,8 @@ public enum Glyph.Attributes {
 }
 
 /**
- * How text is underlined. Terminals without the styled underline extension
- * draw every style as a single underline.
+ * How text is underlined. Terminals without styled underlines draw a single
+ * underline instead.
  */
 public enum Glyph.Underline {
     NONE,
@@ -24,14 +24,14 @@ public enum Glyph.Underline {
 
 public errordomain Glyph.StyleError {
     /**
-     * The text is not a style.
+     * The text is not a valid style.
      */
     PARSE,
 }
 
 /**
- * Colors and attributes of a cell. Immutable; null where a style is accepted
- * means the terminal's default colors without attributes.
+ * Colors and attributes of a cell. Immutable. Null where a style is accepted means
+ * the terminal's default colors without attributes.
  */
 public class Glyph.Style : Object {
     public Color? fg { get; construct; }
@@ -61,21 +61,34 @@ public class Glyph.Style : Object {
     }
 
     /**
-     * The style written in `text`, such as `bold underline:curly fg:blue bg:#1e1e2e`:
-     * words separated by spaces, in any order. Where two set the same thing the last
+     * Parses a style such as `bold underline:curly fg:blue bg:#1e1e2e`. Words are
+     * separated by spaces and can be in any order. When two set the same thing the last
      * one wins.
      *
-     * Attributes are `bold`, `dim`, `italic`, `blink`, `reverse` and `strikethrough`.
-     * `underline` is a single underline, and `underline:` takes the name of any
-     * [enum@Underline].
+     * Words:
      *
-     * `fg:`, `bg:` and `underline-color:` take a color, which is `#rrggbb`, `#rgb`, the
-     * name of an [enum@AnsiColor] such as `bright-black`, or an index of the terminal's
-     * palette from `0` to `255`. A [class@GradientColor] is its angle followed by its
-     * colors, such as `gradient(45, blue, #ff8800)`. A [class@MixColor] is its two
-     * colors followed by the amount from `0` to `1`, such as `mix(blue, #ff8800, 0.3)`.
-     * `bg` and `fg` are the terminal's [class@DefaultColor], so `fg:mix(blue, bg, 0.3)`
-     * is a translucent blue.
+     *  - `bold`
+     *  - `dim`
+     *  - `italic`
+     *  - `blink`
+     *  - `reverse`
+     *  - `strikethrough`
+     *  - `underline`: a single underline
+     *  - `underline:` followed by `none`, `single`, `double`, `curly`, `dotted` or `dashed`
+     *  - `underline-color:` followed by a color
+     *  - `fg:` followed by a color
+     *  - `bg:` followed by a color
+     *
+     * Colors:
+     *
+     *  - `#rrggbb` or `#rgb`
+     *  - the name of an [enum@AnsiColor], such as `bright-black`
+     *  - `0` to `255`: an index of the terminal's palette
+     *  - `fg` or `bg`: the terminal's [class@DefaultColor]
+     *  - `gradient(45, blue, #ff8800)`: a [class@GradientColor] from its angle and colors
+     *  - `mix(blue, #ff8800, 0.3)`: a [class@MixColor] from two colors and the amount, `0` to `1`
+     *
+     * Mix a color with `bg` to make it look translucent, such as `fg:mix(blue, bg, 0.3)`.
      */
     public static Style parse(string text) throws StyleError {
         Color? fg = null;
@@ -123,7 +136,7 @@ public class Glyph.Style : Object {
     }
 
     /**
-     * The style in the form [func@Style.parse] reads.
+     * The style as text that [func@Style.parse] accepts.
      */
     public string to_string() {
         var sb = new StringBuilder();

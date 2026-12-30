@@ -1,6 +1,6 @@
 public enum Glyph.Align {
     /**
-     * Take all the space given.
+     * Take all the available space.
      */
     FILL,
     START,
@@ -58,11 +58,10 @@ public class Glyph.Widget : Object, EventTarget {
     internal LayoutChild? layout_child;
 
     /**
-     * Measures and places the children, instead of the widget doing so itself. A
-     * layout manager can only be set on one widget.
+     * Measures and places the children. A layout manager can only be set on one widget.
      *
-     * Setting it on a widget that comes with one replaces its layout, so
-     * properties such as [property@Box:spacing] have no effect anymore.
+     * Replacing the layout manager a widget comes with disables the properties that
+     * configure it, such as [property@Box:spacing].
      */
     [CCode (notify=false)]
     public LayoutManager? layout_manager {
@@ -83,12 +82,12 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Minimum width of the border box, -1 if unset.
+     * Minimum width of the border box, -1 for none.
      */
     public int width_request { get; set; default = -1; }
 
     /**
-     * Minimum height of the border box, -1 if unset.
+     * Minimum height of the border box, -1 for none.
      */
     public int height_request { get; set; default = -1; }
 
@@ -108,18 +107,18 @@ public class Glyph.Widget : Object, EventTarget {
     public bool vexpand { get; set; }
 
     /**
-     * How the widget is placed horizontally when it is given more width than it needs.
+     * The horizontal placement when the widget is given more width than it needs.
      */
     public Align halign { get; set; default = FILL; }
 
     /**
-     * How the widget is placed vertically when it is given more height than it needs.
+     * The vertical placement when the widget is given more height than it needs.
      */
     public Align valign { get; set; default = FILL; }
     public bool visible { get; set; default = true; }
 
     /**
-     * Border box relative to the parent's content box.
+     * Column of the border box relative to the parent's content box.
      */
     public int x { get; private set; }
     public int y { get; private set; }
@@ -127,10 +126,12 @@ public class Glyph.Widget : Object, EventTarget {
     public int height { get; private set; }
 
     /**
-     * Meant to be set by the implementation of the parent, which stores the
-     * child itself. Setting it does not add or remove the widget from a
-     * container's children. Children of a widget that is not a [class@Container]
-     * are private to it: they are neither picked nor reached by moving the focus.
+     * The widget this one is a child of. Only set it when implementing a parent that
+     * stores its children itself: setting it does not add the widget to the children of
+     * a container or remove it from them.
+     *
+     * Children of a widget that is not a [class@Container] are private to it.
+     * [method@Widget.pick] does not find them and moving the focus skips them.
      */
     [CCode (notify=false)]
     public Widget? parent {
@@ -147,8 +148,12 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Makes this widget the focus widget of its [class@Root]. Fails when the
-     * widget is not focusable, not shown or not part of a root.
+     * Makes this widget the focus widget of its [class@Root]. Returns false when the
+     * widget is:
+     *
+     *  - not focusable
+     *  - not shown
+     *  - not part of a root
      */
     public bool grab_focus() {
         var root = get_root();
@@ -251,9 +256,9 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * The innermost event target at `x`, `y`, relative to the border box of this
-     * widget: the widget [method@Widget.pick] finds, or something inside of it
-     * such as a span of a [class@Text].
+     * The innermost event target at `x`, `y`, relative to the border box of this widget:
+     * the widget [method@Widget.pick] finds, or a target inside it such as a span of a
+     * [class@Text].
      */
     public virtual EventTarget? pick_target(int x, int y) {
         var picked = pick(x, y);
@@ -331,9 +336,10 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Assigns the margin box of this widget relative to its parent's content box.
-     * Unless [property@Widget:halign] and [property@Widget:valign] are
-     * [enum@Glyph.Align.FILL], the widget takes its natural size within it.
+     * Assigns the margin box of this widget relative to its parent's content box. The
+     * widget takes its natural size within it in the directions where
+     * [property@Widget:halign] or [property@Widget:valign] is not
+     * [enum@Glyph.Align.FILL].
      */
     public void allocate(int x, int y, int width, int height) {
         var available_width = int.max(0, width - margin.horizontal());
@@ -368,7 +374,7 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Measures the content box, excluding margin, border and padding. Not used
+     * Measures the content box, which excludes margin, border and padding. Not called
      * when there is a [property@Widget:layout-manager].
      */
     protected virtual void measure_content(
@@ -381,9 +387,9 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Lays out children inside a content box of the given size
-     * by calling [method@Widget.allocate] on each of them. Not used when there is
-     * a [property@Widget:layout-manager].
+     * Places children inside a content box of the given size by calling
+     * [method@Widget.allocate] on each of them. Not called when there is a
+     * [property@Widget:layout-manager].
      */
     protected virtual void allocate_content(int width, int height) {}
 
@@ -393,11 +399,10 @@ public class Glyph.Widget : Object, EventTarget {
     protected virtual void draw_content(Canvas canvas) {}
 
     /**
-     * Emitted to draw the content box. Handlers run before the widget draws its
-     * content, so what they draw is behind it. Those connected with
-     * `connect_after` draw on top of it.
+     * Emitted to draw the content box. Handlers run before the widget draws its content,
+     * so they draw behind it. Use `connect_after` to draw on top of it.
      *
-     * Call [method@Widget.queue_draw] when what a handler draws has changed.
+     * Call [method@Widget.queue_draw] when the output of a handler changes.
      */
     [Signal (run = "last")]
     public virtual signal void draw(Canvas canvas) {
@@ -439,10 +444,9 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * The deepest widget at `x`, `y`, relative to the border box of this widget,
-     * or null when the point is outside of it. Children are only found inside
-     * the content box, where they are drawn, and later children take precedence
-     * since they are drawn on top.
+     * The deepest widget at `x`, `y`, relative to the border box of this widget, null
+     * when the point is outside of it. Children are only found inside the content box.
+     * When children overlap, the one drawn on top is found.
      */
     public Widget? pick(int x, int y) {
         if (!contains(x, y)) return null;
@@ -481,9 +485,8 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Translates `x`, `y`, relative to the border box of this widget, to be
-     * relative to the border box of `target`. Returns false when the two are not
-     * in the same tree.
+     * Translates `x`, `y` from the border box of this widget to the border box of
+     * `target`. Returns false when the two are not in the same tree.
      */
     public bool translate_coordinates(
         Widget target,
@@ -530,7 +533,7 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * Schedules a new layout pass and redraw.
+     * Schedules a layout and redraw.
      */
     public void queue_resize() {
         get_root()?.schedule_frame(true);
@@ -544,7 +547,7 @@ public class Glyph.Widget : Object, EventTarget {
     }
 
     /**
-     * The root of the tree this widget is in, null if it is not attached to one.
+     * The root of the tree this widget is in, null for none.
      */
     public Root? get_root() {
         return get_top() as Root;

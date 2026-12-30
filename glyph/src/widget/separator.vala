@@ -2,14 +2,11 @@
  * A line between other widgets.
  */
 public class Glyph.Separator : Widget {
-    /**
-     * The direction of the line.
-     */
     public Orientation orientation { get; set; }
 
     /**
-     * The characters repeated along the line, null for `─` or `│` depending on
-     * [property@Separator:orientation].
+     * The characters repeated along the line, null for `─` when horizontal and `│` when
+     * vertical.
      */
     public string? grapheme { get; set; }
 

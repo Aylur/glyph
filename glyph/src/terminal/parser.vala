@@ -1,7 +1,7 @@
 /**
- * Turns raw terminal input into events. Bytes that could be the start of a
- * longer sequence are held back until more input arrives or [method@InputParser.flush]
- * gives up waiting, which is how a lone Escape is told apart from a sequence.
+ * Turns raw terminal input into events. Bytes that could start a longer sequence
+ * are held back until more input arrives or [method@InputParser.flush] is called,
+ * which tells a lone Escape apart from a sequence.
  */
 internal class Glyph.InputParser {
     internal class Paste : Object {
@@ -46,7 +46,7 @@ internal class Glyph.InputParser {
     private ByteArray? paste;
 
     /**
-     * Whether held back bytes should be flushed if no more input arrives.
+     * Whether to flush the held back bytes if no more input arrives.
      */
     public bool needs_flush {
         get { return buffer.len > 0 && paste == null; }

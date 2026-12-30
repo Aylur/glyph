@@ -1,6 +1,6 @@
 /**
- * A translated and clipped view into the screen buffer, handed to
- * [signal@Widget::draw]. Coordinates are relative to the widget's content box.
+ * The area a widget draws on in [signal@Widget::draw]. Coordinates are relative to
+ * the widget's content box, and anything drawn outside of the canvas is clipped.
  */
 public class Glyph.Canvas : Object {
     private Buffer buffer;
@@ -21,7 +21,7 @@ public class Glyph.Canvas : Object {
     }
 
     /**
-     * A canvas for the given sub-rectangle, clipped to this canvas.
+     * A canvas for a rectangle of this canvas, clipped to it.
      */
     public Canvas sub(int x, int y, int width, int height) {
         var canvas = new Canvas(buffer);
@@ -106,7 +106,7 @@ public class Glyph.Canvas : Object {
     }
 
     /**
-     * Draws a single line of text and returns the number of cells it advanced.
+     * Draws a single line of text and returns its width in cells.
      */
     public int print(int x, int y, string text, Style? style = null) {
         int advance = 0;
@@ -119,7 +119,7 @@ public class Glyph.Canvas : Object {
     }
 
     /**
-     * Number of cells `text` takes on this canvas.
+     * The width of `text` in cells.
      */
     public int measure(string text) {
         return text_width(text, buffer.graphemes);

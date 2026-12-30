@@ -1,6 +1,6 @@
 /**
- * A widget with children. They are measured and placed by its
- * [property@Widget:layout-manager], without which they take no space.
+ * A widget with children. Its [property@Widget:layout-manager] measures and places
+ * them, without one they take no space.
  */
 public class Glyph.Container : Widget {
     private GenericArray<Widget> children = new GenericArray<Widget>();
@@ -11,15 +11,15 @@ public class Glyph.Container : Widget {
     }
 
     /**
-     * The children in the order they are drawn, each on top of the ones before it.
+     * The children in drawing order, each on top of the ones before it.
      */
     public virtual List<Widget> get_children() {
         return to_list<Widget>(children);
     }
 
     /**
-     * Adds `child` before the child `before`, or after all others when it is
-     * null. A widget that is a child already is moved there.
+     * Inserts `child` before the child `before`, or at the end when it is null. If
+     * `child` is already in the container it is moved.
      */
     public virtual void insert_child(Widget child, Widget? before = null) {
         if (child == before) return;

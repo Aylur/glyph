@@ -1,13 +1,11 @@
 /**
  * A single line of editable text.
  *
- * Typing inserts at the cursor, which moves by grapheme cluster. Dragging the
- * mouse selects text, by word after a double click and all of it after a triple
- * click. Copying and cutting use [method@Terminal.copy]. Setting
- * [property@Input:text] clears the undo history.
+ * The cursor moves by grapheme cluster. Setting [property@Input:text] clears the
+ * undo history.
  *
- * Being a single line, line breaks in text that is set, typed or pasted turn
- * into spaces, and other control characters except tabs are left out.
+ * In text that is set, typed or pasted, line breaks turn into spaces and control
+ * characters other than tabs are removed.
  *
  * Keybindings:
  *
@@ -28,10 +26,18 @@
  *  - Ctrl+W: deletes back to a space
  *  - Ctrl+U: deletes to the start
  *  - Ctrl+K: deletes to the end
- *  - Ctrl+C: copies the selection, left to the application without one
- *  - Ctrl+X: cuts the selection, left to the application without one
+ *  - Ctrl+C: copies the selection with [method@Terminal.copy], left to the application without one
+ *  - Ctrl+X: cuts the selection with [method@Terminal.copy], left to the application without one
  *  - Ctrl+Z: undoes
  *  - Ctrl+Y, Ctrl+Shift+Z: redoes
+ *
+ * Mouse:
+ *
+ *  - Click: moves the cursor
+ *  - Shift+Click: extends the selection
+ *  - Drag: selects text
+ *  - Double click: selects a word, and by word when dragging
+ *  - Triple click: selects all
  */
 public class Glyph.Input : Widget, Editable {
     private TextEditor editor;
@@ -45,8 +51,8 @@ public class Glyph.Input : Widget, Editable {
     }
 
     /**
-     * The cursor position in grapheme clusters, from 0 before the first one to
-     * the number of clusters after the last one.
+     * The cursor position in grapheme clusters, from 0 at the start to the number of
+     * clusters at the end.
      */
     [CCode (notify=false)]
     public int cursor {
@@ -55,9 +61,9 @@ public class Glyph.Input : Widget, Editable {
     }
 
     /**
-     * The other end of the selection, which is between it and the cursor. The
-     * same as [property@Input:cursor] when nothing is selected, which is also what
-     * setting the cursor does.
+     * The other end of the selection, which reaches from here to the cursor. Equal to
+     * [property@Input:cursor] when nothing is selected. Setting the cursor resets it to
+     * the same position.
      */
     [CCode (notify=false)]
     public int selection_bound {
@@ -68,13 +74,13 @@ public class Glyph.Input : Widget, Editable {
     public Style? style { get; set; }
 
     /**
-     * The style of selected text while the widget has focus, null for
-     * [property@Input:style] with its colors reversed.
+     * The style of selected text while the widget has focus, null to reverse the colors
+     * of [property@Input:style].
      */
     public Style? selection_style { get; set; }
 
     /**
-     * Emitted when Enter is pressed.
+     * Emitted when the user presses Enter.
      */
     public signal void activate();
 

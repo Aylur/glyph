@@ -1,9 +1,9 @@
 /**
- * A row of a [class@ListView], which a [class@ListItemFactory] fills with a
- * widget. It shows different items over time as the list is scrolled.
+ * A row of a [class@ListView]. A [class@ListItemFactory] sets its widget. Rows are
+ * reused for other items while scrolling.
  *
- * For a header, [property@ListItem:item] is the first one of the section. It is
- * never selected or focused.
+ * For a header, [property@ListItem:item] is the first item of the section. A header
+ * is never selected or focused.
  */
 public class Glyph.ListItem : Object {
     private Widget? _child;
@@ -17,8 +17,8 @@ public class Glyph.ListItem : Object {
     internal int height;
 
     /**
-     * The item to show. Changes before each [signal@ListItemFactory::bind], and
-     * is still the last one while the row is not in use.
+     * The item to show. It changes before each [signal@ListItemFactory::bind], and
+     * stays set while the row is not in use.
      */
     public Object? item { get; private set; }
 
@@ -28,13 +28,14 @@ public class Glyph.ListItem : Object {
     public uint position { get; private set; default = INVALID_LIST_POSITION; }
 
     /**
-     * Whether the item is selected. Nothing shows this unless the widget does.
+     * Whether the item is selected. The view does not style selected rows, so use this
+     * to style [property@ListItem:child].
      */
     public bool selected { get; private set; }
 
     /**
-     * Whether the view has focus and its cursor is on the item. Nothing shows
-     * this unless the widget does.
+     * Whether the view has focus and its cursor is on the item. The view does not style
+     * the focused row, so use this to style [property@ListItem:child].
      */
     public bool focused { get; private set; }
 
@@ -62,12 +63,12 @@ public class Glyph.ListItem : Object {
 }
 
 /**
- * Creates the widgets of a [class@ListView]. There are only as many as fit on
- * screen, and scrolling uses them again for other items.
+ * Creates the row widgets of a [class@ListView]. It creates about as many as fit on
+ * screen and reuses them for other items while scrolling.
  */
 public class Glyph.ListItemFactory : Object {
     /**
-     * Emitted for a new row, to set [property@ListItem:child].
+     * Emitted for a new row. Set [property@ListItem:child] here.
      */
     public signal void setup(ListItem list_item);
 
@@ -77,15 +78,15 @@ public class Glyph.ListItemFactory : Object {
     public signal void bind(ListItem list_item);
 
     /**
-     * Emitted when the row stops showing [property@ListItem:item], to undo what
-     * was done for it in [signal@ListItemFactory::bind].
+     * Emitted when the row stops showing [property@ListItem:item]. Undo here what
+     * [signal@ListItemFactory::bind] did.
      */
     public signal void unbind(ListItem list_item);
 
     /**
-     * Emitted when the row is not needed anymore. Not emitted when the view is
-     * destroyed, only when its rows are dropped before that, such as by setting
-     * [property@ListView:factory] or [property@ListView:model] to null.
+     * Emitted when the view drops a row, such as after setting
+     * [property@ListView:factory] or [property@ListView:model] to null. Not emitted
+     * when the view is destroyed.
      */
     public signal void teardown(ListItem list_item);
 }

@@ -1,12 +1,15 @@
 /**
- * The filled part of a [class@Track]. It reaches from the lowest value to the
- * value of a [class@Meter] or to the only [class@Thumb]. With more thumbs, the
- * first fill is between the first two of them, the second between the next two
- * and so on.
+ * The filled part of a [class@Track]. What it covers depends on the number of
+ * thumbs:
  *
- * With the default [property@Fill:grapheme] on a track without thumbs that has
- * the default [property@Track:grapheme], it ends in a partial block such as
- * `▌`, showing eighths of a cell. Otherwise it covers whole cells.
+ *  - none: from the lowest value to the value of the [class@Meter]
+ *  - one: from the lowest value to the [class@Thumb]
+ *  - several: between neighboring thumbs, the first fill between the first two and so on
+ *
+ * It covers whole cells, unless the track has no thumbs and both
+ * [property@Fill:grapheme] and [property@Track:grapheme] have their default value.
+ * Then it ends in a partial block such as `▌`, with a precision of an eighth of a
+ * cell.
  */
 public class Glyph.Fill : Widget {
     internal const string FULL = "█";
@@ -23,21 +26,20 @@ public class Glyph.Fill : Widget {
     private int eighths = 0;
 
     /**
-     * The characters repeated along the fill, each one cell wide. They start
-     * where those of the track do, so they stay in place when the value changes.
+     * The characters repeated along the fill, each one cell wide. They are aligned to
+     * the start of the track, so they stay in place when the value changes.
      */
     public string grapheme { get; set; default = FULL; }
 
     public Style? style { get; set; }
 
     /**
-     * Asks for the style of a cell, null for [property@Fill:style]. `cell`
-     * counts from the lowest value of the track, which is `length` cells long
-     * including the part that is not filled.
+     * Return the style of a cell, or null for [property@Fill:style]. `cell` counts from
+     * the lowest value of the track. `length` is the length of the whole track in cells.
      *
      * Emitted while drawing, so handlers must not change widgets. Call
-     * [method@Widget.queue_draw] when the styles change for another reason
-     * than a property of the fill or its range.
+     * [method@Widget.queue_draw] when the styles depend on anything other than
+     * properties of the fill or its range and that changes.
      */
     public signal Style? style_cell(int cell, int length);
 

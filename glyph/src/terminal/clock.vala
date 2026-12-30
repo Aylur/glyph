@@ -1,5 +1,5 @@
 /**
- * Called once per frame while it is added, see [method@FrameClock.add_tick_callback].
+ * Called once per frame, see [method@FrameClock.add_tick_callback].
  * [property@FrameClock:frame-time] is the time of the frame. Return false to
  * remove the callback.
  */
@@ -16,12 +16,13 @@ private class Glyph.Tick {
 }
 
 /**
- * Paces the frames of a [class@Terminal]. Each frame first runs the tick
- * callbacks, where animations update widgets, and then lets every
- * [class@Root] on the terminal draw, so their changes show in the same frame.
+ * Paces the frames of a [class@Terminal]. Each frame has two steps:
  *
- * Frames come continuously while tick callbacks are added, and otherwise
- * only when requested, for example when a widget changes.
+ *  - tick callbacks run, where animations update widgets
+ *  - the [class@Root] on the terminal draws, including those updates
+ *
+ * Frames run continuously while there are tick callbacks. Otherwise they only run
+ * on request, for example when a widget changes.
  */
 public class Glyph.FrameClock : Object {
     // the frame interval while tick callbacks run, about 60 frames per second
@@ -64,8 +65,8 @@ public class Glyph.FrameClock : Object {
     }
 
     /**
-     * Schedules a frame, unless one is already scheduled or about to draw.
-     * Requested while a frame draws, another one follows it.
+     * Schedules a frame, unless one is already scheduled or about to draw. A
+     * request made while a frame is drawn schedules another one after it.
      */
     public void request_frame() {
         if (source > 0 || ticking) return;

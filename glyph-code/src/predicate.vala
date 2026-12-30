@@ -1,6 +1,6 @@
 /**
- * A condition of a highlighting rule such as `(#match? @constant "^[A-Z]+$")`,
- * which tree-sitter leaves to its users.
+ * A condition of a highlighting rule such as `(#match? @constant "^[A-Z]+$")`.
+ * Tree-sitter parses these but does not evaluate them.
  */
 internal class GlyphCode.Predicate {
     private enum Kind {
@@ -21,7 +21,7 @@ internal class GlyphCode.Predicate {
     private Regex? regex;
 
     /**
-     * Returns null for what does not affect whether the rule applies.
+     * Returns null for predicates that do not affect whether the rule applies.
      */
     public static Predicate? parse(
         TreeSitter.Query query,

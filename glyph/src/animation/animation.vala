@@ -6,8 +6,7 @@ public enum Glyph.AnimationState {
 }
 
 /**
- * A value changing over time, driven by a [class@FrameClock]. Subclasses
- * decide how long it takes and which value it has at each point in time.
+ * A value changing over time, driven by a [class@FrameClock].
  */
 public abstract class Glyph.Animation : Object {
     private uint tick_id = 0;
@@ -26,20 +25,21 @@ public abstract class Glyph.Animation : Object {
     }
 
     /**
-     * The current value. Playing and resetting the animation notify about it
-     * even when it stays the same, so that its first value is always applied.
+     * The current value. [method@Animation.play] and [method@Animation.reset] notify
+     * about it even when it stays the same, so handlers can rely on receiving the
+     * first value.
      */
     public double value {
         get { return _value; }
     }
 
     /**
-     * Emitted when the animation finished playing.
+     * Emitted when the animation reaches its end.
      */
     public signal void done();
 
     /**
-     * How long the animation takes in milliseconds.
+     * The duration of the animation in milliseconds.
      */
     protected abstract uint estimate_duration();
 
@@ -49,7 +49,7 @@ public abstract class Glyph.Animation : Object {
     protected abstract double calculate_value(uint t);
 
     /**
-     * Starts the animation, from the beginning if it already played.
+     * Starts the animation from the beginning.
      */
     public void play() {
         stop_ticking();
@@ -60,7 +60,7 @@ public abstract class Glyph.Animation : Object {
     }
 
     /**
-     * Stops a playing animation where it is, see [method@Animation.resume].
+     * Stops the animation at its current value, see [method@Animation.resume].
      */
     public void pause() {
         if (_state != PLAYING) return;
@@ -71,7 +71,7 @@ public abstract class Glyph.Animation : Object {
     }
 
     /**
-     * Continues a paused animation where it stopped.
+     * Continues a paused animation.
      */
     public void resume() {
         if (_state != PAUSED) return;

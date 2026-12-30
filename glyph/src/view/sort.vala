@@ -1,15 +1,18 @@
 /**
- * Decides the order of the items of a [class@SortListModel].
+ * Determines the order of the items in a [class@SortListModel].
  */
 public abstract class Glyph.Sorter : Object {
     /**
-     * Emit this when the order of items may be different.
+     * Emit this when the order of items may have changed.
      */
     public signal void changed();
 
     /**
-     * Returns less than 0 when `a` goes before `b`, more than 0 when it goes
-     * after it, and 0 when either can be first.
+     * Compares two items and returns:
+     *
+     *  - less than 0 when `a` goes before `b`
+     *  - 0 when they are equal
+     *  - more than 0 when `a` goes after `b`
      */
     public abstract int compare(Object a, Object b);
 }
@@ -17,7 +20,7 @@ public abstract class Glyph.Sorter : Object {
 public delegate int Glyph.CustomSortFunc(Object a, Object b);
 
 /**
- * Orders items with a function, and keeps them as they are without one.
+ * Orders items with a function. Without one they keep their order.
  */
 public class Glyph.CustomSorter : Sorter {
     private CustomSortFunc? func;
@@ -38,8 +41,8 @@ public class Glyph.CustomSorter : Sorter {
 }
 
 /**
- * The items of another list ordered by a [class@Sorter]. Items that compare
- * equal stay in the order they have in the list.
+ * The items of another list ordered by a [class@Sorter]. Items that compare equal
+ * keep their order.
  */
 public class Glyph.SortListModel : Object, ListModel, SectionModel {
     private class Entry {
@@ -59,7 +62,7 @@ public class Glyph.SortListModel : Object, ListModel, SectionModel {
     private GenericArray<Entry> sorted = new GenericArray<Entry>();
 
     /**
-     * The list with the items.
+     * The list to sort.
      */
     [CCode (notify=false)]
     public ListModel? model {
@@ -76,7 +79,7 @@ public class Glyph.SortListModel : Object, ListModel, SectionModel {
     }
 
     /**
-     * Decides the order of the items, that of the list when null.
+     * The order of the items, null to keep that of the list.
      */
     [CCode (notify=false)]
     public Sorter? sorter {
@@ -93,9 +96,8 @@ public class Glyph.SortListModel : Object, ListModel, SectionModel {
     }
 
     /**
-     * Groups the items into sections, all of them are in one when null. Items it
-     * compares equal are in the same section, ordered by
-     * [property@SortListModel:sorter]. The others are ordered by this first.
+     * Groups the items into sections, null for a single section. Items it compares equal
+     * share a section and are ordered by [property@SortListModel:sorter] within it.
      */
     [CCode (notify=false)]
     public Sorter? section_sorter {

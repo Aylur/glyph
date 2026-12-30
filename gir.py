@@ -27,6 +27,15 @@ def paragraphs_to_markdown(text: str):
     return re.sub(r"^(- .*)\n\n(?=- )", r"\1\n", text, flags=re.MULTILINE)
 
 
+# valadoc wraps long lines even in the middle of a link
+def join_links(text: str):
+    return re.sub(
+        r"\[[\w\n]+@[\w\n:.-]+\]",
+        lambda link: link.group().replace("\n", ""),
+        text,
+    )
+
+
 # Fix "Can't convert untyped array to JS value"
 # https://gitlab.gnome.org/GNOME/vala/-/issues/1212
 def fix_properties(root: ET.Element):
@@ -60,7 +69,7 @@ def fix_gir(gir: str, out: str, header: str):
     for doc in root.findall(".//doc", NAMESPACES):
         if doc.text:
             text = paragraphs_to_markdown(html.unescape(doc.text))
-            doc.text = ulink_to_markdown(text)
+            doc.text = join_links(ulink_to_markdown(text))
 
     if (include := root.find("c:include", NAMESPACES)) is not None:
         include.set("name", header)

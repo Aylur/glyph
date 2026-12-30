@@ -1,9 +1,11 @@
 /**
- * Arranges up to three children in a row or column: one at the start, one at
- * the end, and one that stays in the middle of the widget as long as the other
- * two leave enough space. The one in the middle is the last to shrink.
+ * Arranges up to three children in a row or column:
  *
- * Other children of the widget are not placed.
+ *  - [property@CenterLayout:start-widget]: at the start
+ *  - [property@CenterLayout:center-widget]: in the middle, as long as the others leave enough space
+ *  - [property@CenterLayout:end-widget]: at the end
+ *
+ * The center widget is the last to shrink. Other children are not placed.
  */
 public class Glyph.CenterLayout : LayoutManager {
     private WeakRef start = WeakRef(null);

@@ -25,9 +25,9 @@ public class Glyph.Box : Container {
     }
 
     /**
-     * Whether children all get the same size along [property@Box:orientation],
-     * sharing the whole box no matter which of them expand. Cells left over go
-     * to the first children.
+     * Whether children all get the same size along [property@Box:orientation]. They
+     * then fill the box whether or not they expand, and the first children get the
+     * leftover cells.
      */
     [CCode (notify=false)]
     public bool homogeneous {

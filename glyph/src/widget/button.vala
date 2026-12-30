@@ -1,10 +1,16 @@
 /**
- * A widget with a single child that can be clicked, with the left mouse button
- * or by pressing Enter or Space while it has the focus.
+ * A clickable widget with a single child.
  *
- * It has no look of its own; [property@Button:hovered],
- * [property@Button:pressed] and [property@Widget:has-focus] are there to style
- * its border and child by.
+ * It draws nothing itself. Style its border and child by these properties:
+ *
+ *  - [property@Button:hovered]
+ *  - [property@Button:pressed]
+ *  - [property@Widget:has-focus]
+ *
+ * Click it with:
+ *
+ *  - the left mouse button
+ *  - Enter or Space while it has focus
  */
 public class Glyph.Button : Container {
     public Widget? child {
@@ -18,8 +24,8 @@ public class Glyph.Button : Container {
     public bool hovered { get; private set; }
 
     /**
-     * Whether the button is held down with the mouse. Moving the pointer off
-     * the button before releasing it cancels the click.
+     * Whether the user holds the button down with the mouse. Moving the pointer off the
+     * button before releasing it cancels the click.
      */
     public bool pressed { get; private set; }
 

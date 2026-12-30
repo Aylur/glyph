@@ -1,14 +1,14 @@
 /**
- * Editable text of any number of lines, which scrolls when it does not fit.
+ * Multiple lines of editable text, which scroll when they do not fit.
  *
- * It is as tall as its text unless there is less space. The mouse selects text
- * and copying works as in an [class@Input].
+ * The view is as tall as its text unless there is less space.
  *
- * Tabs can be pasted, while the Tab key moves the focus. Line breaks of any kind
- * turn into `\n`, and other control characters except tabs are left out.
+ * In text that is set, typed or pasted, line breaks of any kind turn into `\n` and
+ * control characters other than tabs are removed. The Tab key moves the focus, so
+ * tabs can only be pasted or set.
  *
- * Keybindings, where a row is a line as it is shown, which is part of a longer one
- * with [property@TextView:wrap]:
+ * Keybindings, where a row is a line on screen and a line can span several rows with
+ * [property@TextView:wrap]:
  *
  *  - Escape: unfocuses the text view
  *  - Enter: starts a new line, left to the application with Ctrl or Alt
@@ -30,10 +30,19 @@
  *  - Ctrl+W: deletes back to a space
  *  - Ctrl+U: deletes to the start of the line, or at the start the line break before it
  *  - Ctrl+K: deletes to the end of the line, or at the end the line break after it
- *  - Ctrl+C: copies the selection, left to the application without one
- *  - Ctrl+X: cuts the selection, left to the application without one
+ *  - Ctrl+C: copies the selection with [method@Terminal.copy], left to the application without one
+ *  - Ctrl+X: cuts the selection with [method@Terminal.copy], left to the application without one
  *  - Ctrl+Z: undoes
  *  - Ctrl+Y, Ctrl+Shift+Z: redoes
+ *
+ * Mouse:
+ *
+ *  - Click: moves the cursor
+ *  - Shift+Click: extends the selection
+ *  - Drag: selects text
+ *  - Double click: selects a word, and by word when dragging
+ *  - Triple click: selects a line
+ *  - Wheel: scrolls
  */
 public class Glyph.TextView : Widget, Editable, Scrollable {
     private const int WHEEL_STEP = 3;
@@ -58,8 +67,8 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     }
 
     /**
-     * The cursor position in grapheme clusters from the start of the text,
-     * where a line break counts as one.
+     * The cursor position in grapheme clusters from the start of the text. A line break
+     * counts as one.
      */
     [CCode (notify=false)]
     public int cursor {
@@ -68,9 +77,9 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     }
 
     /**
-     * The other end of the selection, which is between it and the cursor. The
-     * same as [property@TextView:cursor] when nothing is selected, which is also what
-     * setting the cursor does.
+     * The other end of the selection, which reaches from here to the cursor. Equal to
+     * [property@TextView:cursor] when nothing is selected. Setting the cursor resets it
+     * to the same position.
      */
     [CCode (notify=false)]
     public int selection_bound {
@@ -79,16 +88,15 @@ public class Glyph.TextView : Widget, Editable, Scrollable {
     }
 
     /**
-     * Whether lines wider than the widget continue on the next row, see
-     * [property@Text:wrap].
+     * Whether lines wider than the widget wrap, see [property@Text:wrap].
      */
     public bool wrap { get; set; }
 
     public Style? style { get; set; }
 
     /**
-     * The style of selected text while the widget has focus, null for
-     * [property@TextView:style] with its colors reversed.
+     * The style of selected text while the widget has focus, null to reverse the colors
+     * of [property@TextView:style].
      */
     public Style? selection_style { get; set; }
 

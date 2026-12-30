@@ -1,25 +1,25 @@
 /**
- * A list whose items are grouped into sections, for a view with a header above
- * each of them such as [property@ListView:header-factory].
+ * A list with its items grouped into sections. A [class@ListView] can show a header
+ * above each of them, see [property@ListView:header-factory].
  */
 public interface Glyph.SectionModel : Object, ListModel {
     /**
-     * Emitted when the sections of the `n_items` items from `position` on may be
-     * different while the items are the same. Changes to sections around items
-     * that are added or removed are only reported by
-     * [signal@Gio.ListModel::items-changed].
+     * Emitted when the sections of the `n_items` items from `position` on may have
+     * changed while the items stayed the same. When items are added or removed only
+     * [signal@Gio.ListModel::items-changed] is emitted, even if sections around them
+     * change.
      */
     public signal void sections_changed(uint position, uint n_items);
 
     /**
-     * The section the item at `position` is in, from the position of its first
-     * item, `start`, to the one after its last item, `end`.
+     * The section of the item at `position`. `start` is the position of its first item
+     * and `end` the one after its last item.
      */
     public abstract void get_section(uint position, out uint start, out uint end);
 }
 
 /**
- * Joins the items of a list of lists. Each list with items in it is a section.
+ * Joins the items of a list of lists. Each list that is not empty is a section.
  */
 public class Glyph.FlattenListModel : Object, ListModel, SectionModel {
     private class Part {
@@ -120,7 +120,7 @@ public class Glyph.FlattenListModel : Object, ListModel, SectionModel {
     }
 
     /**
-     * The list the item at `position` comes from, null when there is no such item.
+     * The list the item at `position` comes from, null if there is no such item.
      */
     public ListModel? get_model_for_item(uint position) {
         return part_at(position)?.list;

@@ -4,15 +4,15 @@ public enum Glyph.Justification {
     RIGHT,
     FILL,
     /**
-     * Like [enum@Glyph.Justification.FILL], but also stretch the last line of each paragraph.
+     * Like [enum@Glyph.Justification.FILL], but also stretches the last line of each
+     * paragraph.
      */
     FILL_LAST_LINE,
 }
 
 /**
- * Text made of [class@Span]s, each in its own style, split into lines at line
- * breaks. Lines wider than the widget are cut off unless [property@Text:wrap]
- * or [property@Text:ellipsize] is set.
+ * Text made of [class@Span]s, each with its own style. Lines wider than the widget
+ * are cut off unless [property@Text:wrap] or [property@Text:ellipsize] is set.
  */
 public class Glyph.Text : Widget {
     private GenericArray<Span> spans = new GenericArray<Span>();
@@ -23,7 +23,7 @@ public class Glyph.Text : Widget {
     private int laid_out_width = -2;
 
     /**
-     * The style of spans that do not have one.
+     * The style of spans without their own.
      */
     public Style? style { get; set; }
 
@@ -33,16 +33,20 @@ public class Glyph.Text : Widget {
     public Justification justify { get; set; default = LEFT; }
 
     /**
-     * Whether lines wider than the widget continue on the next line. Lines break
-     * where Unicode allows it (UAX #14), such as after spaces and hyphens and
-     * between CJK characters; words that do not fit on a line of their own
-     * break between characters.
+     * Whether lines wider than the widget wrap. Lines break where Unicode allows it
+     * (UAX #14):
+     *
+     *  - after spaces
+     *  - after hyphens
+     *  - between CJK characters
+     *
+     * A word that does not fit on a line of its own breaks between characters.
      */
     public bool wrap { get; set; }
 
     /**
-     * Where to cut lines wider than the widget, replacing the cut text with an
-     * ellipsis. Also marks text cut off by [property@Text:lines].
+     * Where to cut lines wider than the widget. An ellipsis replaces the cut text, and
+     * also marks text cut off by [property@Text:lines].
      */
     public EllipsizeMode ellipsize { get; set; default = NONE; }
 
@@ -52,8 +56,8 @@ public class Glyph.Text : Widget {
     public int lines { get; set; default = -1; }
 
     /**
-     * The maximum natural width in cells, -1 for no limit. A wrapping text
-     * asks for no more than this, so it wraps there unless it is given more.
+     * The maximum natural width in cells, -1 for no limit. With [property@Text:wrap] the
+     * text wraps at this width unless it is given more.
      */
     public int max_width_chars { get; set; default = -1; }
 
@@ -80,8 +84,8 @@ public class Glyph.Text : Widget {
     }
 
     /**
-     * Inserts `span` after `after`, or first when `after` is null. A span that
-     * is part of another text is removed from it.
+     * Inserts `span` after `after`, or at the start when `after` is null. If `span` is
+     * part of another text it is removed from that one.
      */
     public void insert(Span? after, Span span) {
         if (span == after) return;
@@ -209,8 +213,8 @@ public class Glyph.Text : Widget {
     }
 
     /**
-     * The span drawn at `x`, `y`, relative to the border box of this text, or
-     * null when there is no text at that point.
+     * The span at `x`, `y`, relative to the border box of this text, null when there is
+     * no text at that point.
      */
     internal Span? get_span_at(int x, int y) {
         int content_x, content_y, content_width, content_height;

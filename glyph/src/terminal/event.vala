@@ -12,8 +12,8 @@ public enum Glyph.Modifiers {
 }
 
 /**
- * Keys without a character. Keys that produce a character are
- * [enum@Glyph.Key.CHARACTER] with the character in [property@KeyEvent:codepoint].
+ * The key of a [class@KeyEvent]. Keys that produce a character are
+ * [enum@Glyph.Key.CHARACTER], with the character in [property@KeyEvent:codepoint].
  */
 public enum Glyph.Key {
     CHARACTER,
@@ -59,14 +59,14 @@ public class Glyph.KeyEvent : Object {
 
     /**
      * The character of a [enum@Glyph.Key.CHARACTER] key, 0 otherwise. Control
-     * characters are reported as their letter with [flags@Modifiers.CTRL].
+     * characters are reported as their letter with [flags@Glyph.Modifiers.CTRL].
      */
     public uint codepoint { get; construct; }
     public Modifiers modifiers { get; construct; }
     public KeyAction action { get; construct; }
 
     /**
-     * The text the key would insert, empty when it does not insert any.
+     * The text the key inserts, empty for none.
      */
     public string text { get; construct; }
 
@@ -120,7 +120,7 @@ public enum Glyph.MouseAction {
     MOTION,
 
     /**
-     * A wheel step, the direction is in [property@MouseEvent:button].
+     * A wheel step, with the direction in [property@MouseEvent:button].
      */
     SCROLL,
 }

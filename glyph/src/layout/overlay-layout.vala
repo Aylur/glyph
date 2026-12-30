@@ -1,5 +1,5 @@
 /**
- * Places children over the first one, which decides the size, by their
+ * Places children on top of the first one, which determines the size, by their
  * [property@Widget:halign] and [property@Widget:valign].
  */
 public class Glyph.OverlayLayout : LayoutManager {
@@ -33,8 +33,8 @@ public class Glyph.OverlayLayout : LayoutManager {
 
 public class Glyph.OverlayLayoutChild : LayoutChild {
     /**
-     * Whether the widget is made large enough for this child too. The first
-     * child always is.
+     * Whether the widget is at least as large as this child. Has no effect on the first
+     * child, which is always measured.
      */
     public bool measure { get; set; }
 }

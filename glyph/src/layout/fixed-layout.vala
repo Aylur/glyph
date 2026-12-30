@@ -1,5 +1,5 @@
 /**
- * Places children at fixed positions in their natural size.
+ * Places children at fixed positions with their natural size.
  */
 public class Glyph.FixedLayout : LayoutManager {
     protected override LayoutChild? create_layout_child(Widget child) {

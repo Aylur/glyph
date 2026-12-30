@@ -1,37 +1,37 @@
 /**
- * A widget that shows part of something larger than itself. It scrolls on its
- * own, and tells others such as a scrollbar what part that is.
+ * A widget that shows part of something larger than itself. Use its properties to
+ * connect it to a scrollbar.
  */
 public interface Glyph.Scrollable : Widget {
     /**
-     * The first column shown. Limited to [property@Scrollable:max-scroll-x] when
-     * the next frame is laid out.
+     * The first column shown. The next layout limits it to
+     * [property@Scrollable:max-scroll-x].
      */
     public abstract int scroll_x { get; set; }
 
     /**
-     * The first row shown. Limited to [property@Scrollable:max-scroll-y] when the
-     * next frame is laid out.
+     * The first row shown. The next layout limits it to
+     * [property@Scrollable:max-scroll-y].
      */
     public abstract int scroll_y { get; set; }
 
     /**
-     * The number of columns that do not fit, as of the last layout.
+     * The number of columns that did not fit in the last layout.
      */
     public abstract int max_scroll_x { get; }
 
     /**
-     * The number of rows that do not fit, as of the last layout.
+     * The number of rows that did not fit in the last layout.
      */
     public abstract int max_scroll_y { get; }
 
     /**
-     * The number of columns shown at a time, as of the last layout.
+     * The number of columns shown at a time in the last layout.
      */
     public abstract int view_width { get; }
 
     /**
-     * The number of rows shown at a time, as of the last layout.
+     * The number of rows shown at a time in the last layout.
      */
     public abstract int view_height { get; }
 }

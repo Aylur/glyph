@@ -1,18 +1,17 @@
 /**
- * A root drawn below the shell prompt instead of on the alternate screen, as
- * tall as its content and at most as tall as the terminal. Children of
- * [property@Inline:static] are written above it and stay in the scrollback, and
- * the last frame stays on screen after closing.
+ * A root drawn below the shell prompt instead of on the alternate screen. It is as
+ * tall as its content, up to the height of the terminal. The last frame stays on
+ * screen after closing.
  *
- * The frame starts on the line the cursor is on, which should be empty. Mouse
- * input is not reported, since the frame does not know where on screen it is.
+ * The frame starts on the line of the cursor, which should be empty. Mouse input is
+ * not available, since the position of the frame on screen is unknown.
  */
 public class Glyph.Inline : Root {
     private InlineSurface inline_surface;
     private Static? _static;
 
     /**
-     * Writes its children above the frame, once each.
+     * Writes its children above the frame, where they stay in the scrollback.
      */
     public Static? @static {
         get { return _static; }

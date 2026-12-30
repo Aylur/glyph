@@ -6,7 +6,7 @@ public enum Glyph.EllipsizeMode {
 }
 
 /**
- * A run of styled grapheme clusters forming one line of laid out text.
+ * A line of laid out text.
  */
 internal class Glyph.TextLine {
     public string[] clusters = {};
@@ -27,8 +27,8 @@ internal class Glyph.TextLine {
 }
 
 /**
- * Splits styled text into grapheme clusters once and lays it out into lines
- * for a given width, breaking lines where UAX #14 allows it.
+ * Splits styled text into grapheme clusters once and lays it out into lines for a
+ * given width, breaking them according to UAX #14.
  */
 internal class Glyph.TextLayout {
     private const string ELLIPSIS = "…";
@@ -51,12 +51,12 @@ internal class Glyph.TextLayout {
     private bool[] line_last = {};
 
     /**
-     * Width of the longest paragraph without wrapping.
+     * Width of the longest paragraph when not wrapped.
      */
     public int natural_width { get; private set; }
 
     /**
-     * Width of the widest grapheme cluster, the narrowest width text can wrap to.
+     * Width of the widest grapheme cluster, the minimum width text can wrap to.
      */
     public int widest_cluster { get; private set; }
 
@@ -158,10 +158,9 @@ internal class Glyph.TextLayout {
     }
 
     /**
-     * Lays out the text for `width` cells, -1 for unlimited width. At most
-     * `max_lines` lines are returned when it is positive; with `ellipsize` the
-     * last of them then ends in an ellipsis, and lines wider than `width` are
-     * shortened.
+     * Lays out the text for `width` cells, -1 for no limit. Returns at most `max_lines`
+     * lines when it is positive. With `ellipsize`, lines wider than `width` are
+     * shortened, and the last line ends in an ellipsis when `max_lines` cuts off text.
      */
     public TextLine[] layout(int width, bool wrap, int max_lines, EllipsizeMode ellipsize) {
         line_starts = {};

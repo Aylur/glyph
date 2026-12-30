@@ -1,11 +1,15 @@
 /**
- * An application drawing on a [class@Terminal]. Runs while one of its roots
- * is open, see [property@Root:application], and quits on SIGINT, SIGTERM and
- * SIGHUP, restoring the terminal.
+ * An application drawing on a [class@Terminal]. It runs while at least one of its
+ * roots is open, see [property@Root:application].
  *
- * Its roots form a stack: presenting one puts it on top and closes the one on
- * screen without removing it, and closing the top one presents the one below
- * again. Actions and command line handling come from [class@Gio.Application].
+ * Roots form a stack. Presenting a root puts it on top and takes the previous one
+ * off screen. Closing the top root presents the one below it again.
+ *
+ * The application restores the terminal and quits on:
+ *
+ *  - SIGINT
+ *  - SIGTERM
+ *  - SIGHUP
  */
 public class Glyph.Application : GLib.Application {
     private Terminal _terminal;
@@ -14,8 +18,7 @@ public class Glyph.Application : GLib.Application {
     private bool quitting = false;
 
     /**
-     * The terminal roots of the application draw on, the controlling
-     * terminal unless set at construction.
+     * The terminal to draw on, by default the controlling terminal.
      */
     public Terminal terminal {
         get { return _terminal; }
@@ -35,15 +38,14 @@ public class Glyph.Application : GLib.Application {
     }
 
     /**
-     * The root on screen, or the one presented again once the terminal is
-     * free, null when none is open.
+     * The root at the top of the stack, null when none is open.
      */
     public Root? get_active_root() {
         return roots.length > 0 ? roots[roots.length - 1] : null;
     }
 
     /**
-     * The open roots, the active one last.
+     * The open roots from the bottom of the stack to the top.
      */
     public Root[] get_roots() {
         Root[] open = {};

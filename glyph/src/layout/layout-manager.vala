@@ -1,6 +1,6 @@
 /**
- * Measures and places the children of the widget it is set on through
- * [property@Widget:layout-manager]. The widget has to be a [class@Container].
+ * Measures and places the children of a [class@Container], see
+ * [property@Widget:layout-manager].
  */
 public abstract class Glyph.LayoutManager : Object {
     private unowned Widget? _widget;
@@ -30,23 +30,22 @@ public abstract class Glyph.LayoutManager : Object {
     );
 
     /**
-     * Places the children of `widget` inside of its content box of the given size
-     * by calling [method@Widget.allocate] on each of them.
+     * Places the children of `widget` inside its content box of the given size by
+     * calling [method@Widget.allocate] on each of them.
      */
     public abstract void allocate(Widget widget, int width, int height);
 
     /**
-     * Creates the object holding the settings `child` has in this layout, null
-     * for layouts without any.
+     * Creates the settings of `child` in this layout, null for layouts without any.
      */
     protected virtual LayoutChild? create_layout_child(Widget child) {
         return null;
     }
 
     /**
-     * The settings `child` has in this layout, null for layouts without any. They
-     * can be changed before `child` is added to the widget, and are lost when
-     * another layout manager is asked for the settings of the same child.
+     * The settings of `child` in this layout, null for layouts without any. You can
+     * change them before adding `child` to the widget. They are lost when you ask
+     * another layout manager for the settings of the same child.
      */
     public LayoutChild? get_layout_child(Widget child) {
         if (child.layout_child?.layout_manager != this) {
@@ -57,7 +56,7 @@ public abstract class Glyph.LayoutManager : Object {
     }
 
     /**
-     * To be called when a setting of the layout changed.
+     * Call this when a setting of the layout changes.
      */
     public void layout_changed() {
         _widget?.queue_resize();

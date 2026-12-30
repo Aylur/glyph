@@ -1,16 +1,15 @@
 /**
- * When a controller sees events while they travel through the widget tree.
- * Events go from the root down to their target and back up, see
- * [class@EventController].
+ * The point at which an [class@EventController] sees an event. Events go from the
+ * root down to their target and back up.
  */
 public enum Glyph.PropagationPhase {
     /**
-     * On the way down, before any widget below sees the event.
+     * On the way down, before the widgets below.
      */
     CAPTURE,
 
     /**
-     * Only when its widget or span is the target of the event.
+     * Only when the widget or span is the target of the event.
      */
     TARGET,
 
@@ -23,10 +22,12 @@ public enum Glyph.PropagationPhase {
 /**
  * Handles events for the [class@Widget] or [class@Span] it is added to.
  *
- * Key events target the focus widget of the [class@Root] and mouse events the
- * widget or span under the pointer. An event is first offered to `CAPTURE`
- * controllers from the root down to the target, then to `TARGET` and `BUBBLE`
- * controllers from the target back up. A handler returning true stops it.
+ * Key events target the focus widget of the [class@Root], mouse events the widget
+ * or span under the pointer. Controllers see an event in this order, until a
+ * handler returns true to stop it:
+ *
+ *  - `CAPTURE` controllers, from the root down to the target
+ *  - `TARGET` controllers of the target and `BUBBLE` controllers, from the target up to the root
  */
 public abstract class Glyph.EventController : Object {
     private unowned EventTarget? _owner;

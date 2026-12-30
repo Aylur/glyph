@@ -1,7 +1,10 @@
 public errordomain GlyphCode.CodeError {
     /**
-     * The grammar is missing, is not a grammar for the language, or was made for
-     * another version of tree-sitter.
+     * The grammar failed to load:
+     *
+     *  - the file is missing or is not a shared library
+     *  - it has no grammar for the language
+     *  - it was made for an incompatible version of tree-sitter
      */
     GRAMMAR,
     /**
@@ -15,7 +18,7 @@ public errordomain GlyphCode.CodeError {
 }
 
 /**
- * A tree-sitter grammar along with the rules to highlight it with.
+ * A tree-sitter grammar and its highlighting rules.
  */
 public class GlyphCode.Language : Object {
     internal class Capture {
@@ -36,27 +39,26 @@ public class GlyphCode.Language : Object {
     public string name { get; construct; }
 
     /**
-     * The rules to highlight the language with.
+     * The highlighting rules, in the format of `highlights.scm`.
      */
     public string highlights { get; private set; default = ""; }
 
     /**
      * Downloads the grammar in the git repository at `url` and compiles it, which
-     * takes git and a C compiler. It is kept in `glyph-code` in the user's cache
-     * directory, and taken from there the next time.
+     * requires git and a C compiler. The result is cached in `glyph-code` in the
+     * user's cache directory.
      *
-     * This runs code from the repository in the app, so it has to be trusted. Use
-     * the hash of a commit as the `revision`, since that always stands for the
-     * same code. Without a revision it is the latest one of when it was first
-     * fetched.
+     * This runs code from the repository in the app, so only use repositories you
+     * trust. Pass a commit hash as the `revision` to pin the code. Without a
+     * revision the latest one is fetched, and later calls reuse it from the cache.
      *
-     * `name` is what the grammar calls the language, by default what follows
-     * `tree-sitter-` in the `url`. It chooses the grammar in repositories that have
+     * `name` is the name of the language in the grammar, by default the part after
+     * `tree-sitter-` in the `url`. It selects the grammar in repositories that have
      * several.
      *
-     * Languages that build on another one, such as TypeScript on JavaScript, only
-     * have rules for what they add. Pass the other language as `base_language` to
-     * have its rules too.
+     * Languages that extend another one, such as TypeScript extending JavaScript,
+     * only have rules for what they add. Pass the other language as `base_language`
+     * to include its rules.
      */
     public static async Language fetch(
         string url,
@@ -89,13 +91,13 @@ public class GlyphCode.Language : Object {
     }
 
     /**
-     * Loads the grammar for `name` from the shared library at `path`, which is
-     * native code and stays loaded, so it has to be trusted.
+     * Loads the grammar for `name` from the shared library at `path`. This runs
+     * native code, so only load libraries you trust. The library stays loaded.
      *
      * `highlights` is the content of the `highlights.scm` that comes with the
-     * grammar. Some languages build on another one, such as TypeScript on
-     * JavaScript, and need the rules of both joined together, their own last.
-     * Where several rules apply to the same code the last one wins.
+     * grammar. When several rules match the same code the last one wins. For a
+     * language that extends another one, such as TypeScript extending JavaScript,
+     * join the rules of both with those of the extending language last.
      */
     public Language.load(string name, string path, string highlights) throws CodeError {
         Object(name: name);
@@ -178,7 +180,8 @@ public class GlyphCode.Language : Object {
     }
 
     /**
-     * The highlighted parts of `text` in bytes, each before those that replace it.
+     * The highlighted ranges of `text` in bytes. A range comes before the ones that
+     * override it.
      */
     internal GenericArray<Capture> highlight(string text) {
         var captures = new GenericArray<Capture>();

@@ -1,5 +1,5 @@
 /**
- * Builds grammars from their git repositories, keeping only what is needed to
+ * Builds grammars from their git repositories and keeps only the files needed to
  * load them.
  */
 namespace GlyphCode.Fetch {

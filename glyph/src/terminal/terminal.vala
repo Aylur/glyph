@@ -4,7 +4,8 @@ public errordomain Glyph.TerminalError {
 }
 
 /**
- * Owns the controlling terminal: raw mode, alternate screen, size and input.
+ * The terminal an application draws on and gets input from, by default the
+ * controlling terminal.
  */
 public class Glyph.Terminal : Object {
     private Device device;
@@ -82,18 +83,23 @@ public class Glyph.Terminal : Object {
     public bool active { get; private set; }
 
     /**
-     * Whether the terminal window has focus, for terminals that report it.
+     * Whether the terminal window has focus. True on terminals that do not report it.
      */
     public bool focused { get; private set; default = true; }
 
     /**
-     * Whether capability detection finished, either because the terminal answered
-     * or it did not within a second. Capability properties are false until then.
+     * Whether capability detection finished, either because the terminal answered or
+     * because it did not within a second. Until then these are false:
+     *
+     *  - [property@Terminal:kitty-keyboard]
+     *  - [property@Terminal:synchronized-output]
+     *  - [property@Terminal:grapheme-clusters]
+     *  - [property@Terminal:kitty-graphics]
      */
     public bool detected { get; private set; }
 
     /**
-     * Whether the terminal implements the kitty keyboard protocol.
+     * Whether the terminal supports the kitty keyboard protocol.
      */
     public bool kitty_keyboard { get; private set; }
 
@@ -103,42 +109,46 @@ public class Glyph.Terminal : Object {
     public bool synchronized_output { get; private set; }
 
     /**
-     * Whether the terminal segments grapheme clusters, either through mode 2027,
-     * which Glyph turns on when supported, or on its own. Glyph measures text the
-     * same way.
+     * Whether the terminal segments grapheme clusters, either on its own or through
+     * mode 2027, which Glyph turns on when supported. Glyph measures text the same way.
      */
     public bool grapheme_clusters { get; private set; }
 
     /**
-     * Whether the terminal shows images through Unicode placeholders of the kitty
-     * graphics protocol, which [class@Image] uses.
+     * Whether the terminal supports Unicode placeholders of the kitty graphics
+     * protocol, which [class@Image] uses to show pixels.
      */
     public bool kitty_graphics { get; private set; }
 
     /**
-     * Name and version as reported through XTVERSION, such as `kitty(0.35.2)`.
+     * The name and version the terminal reports through XTVERSION, such as
+     * `kitty(0.35.2)`.
      */
     public string? program { get; private set; }
 
     /**
-     * How many colors the terminal shows, detected from `NO_COLOR`, `COLORTERM`,
-     * `TERM` and `TERM_PROGRAM`. Set it to override the detection.
+     * The colors the terminal can show. Set it to override the detection, which uses
+     * these environment variables:
+     *
+     *  - `NO_COLOR`
+     *  - `COLORTERM`
+     *  - `TERM`
+     *  - `TERM_PROGRAM`
      */
     public ColorProfile color_profile { get; set; default = TRUE_COLOR; }
 
     /**
-     * The default background color, as reported by the terminal.
+     * The default background color, null until the terminal reports it.
      */
     public RgbColor? background_color { get; private set; }
 
     /**
-     * The default foreground color, as reported by the terminal.
+     * The default text color, null until the terminal reports it.
      */
     public RgbColor? foreground_color { get; private set; }
 
     /**
-     * Whether the background is dark, for choosing colors that suit it. Assumed
-     * true until the terminal reports its background.
+     * Whether the background is dark. True until the terminal reports its background.
      */
     public bool dark_background { get; private set; default = true; }
 
@@ -149,7 +159,7 @@ public class Glyph.Terminal : Object {
     public signal void palette_changed();
 
     /**
-     * Paces the frames drawn on this terminal and runs tick callbacks for animations.
+     * Paces the frames drawn on this terminal.
      */
     public FrameClock frame_clock {
         get { return _frame_clock; }
@@ -158,21 +168,21 @@ public class Glyph.Terminal : Object {
     public signal void resized();
 
     /**
-     * Emitted on SIGINT while the terminal is active. Without a handler the
-     * terminal is restored and the process exits through the signal's default action.
+     * Emitted on SIGINT while the terminal is active. Without a handler the terminal is
+     * restored and the signal ends the process.
      */
     public signal void interrupted();
 
     /**
-     * Emitted on SIGTERM while the terminal is active. Without a handler the
-     * terminal is restored and the process exits through the signal's default action.
+     * Emitted on SIGTERM while the terminal is active. Without a handler the terminal
+     * is restored and the signal ends the process.
      */
     public signal void terminated();
 
     /**
-     * Emitted on SIGHUP while the terminal is active, usually because it was closed.
-     * Without a handler the terminal is restored and the process exits through
-     * the signal's default action.
+     * Emitted on SIGHUP while the terminal is active, usually because its window was
+     * closed. Without a handler the terminal is restored and the signal ends the
+     * process.
      */
     public signal void hung_up();
 
@@ -182,14 +192,15 @@ public class Glyph.Terminal : Object {
     internal signal void key_pressed(KeyEvent event);
 
     /**
-     * Emitted for key releases, only on terminals implementing the kitty keyboard protocol.
+     * Emitted for key releases, only on terminals that support the kitty keyboard
+     * protocol.
      */
     internal signal void key_released(KeyEvent event);
 
     internal signal void mouse_event(MouseEvent event);
 
     /**
-     * Emitted with the pasted text when the terminal supports bracketed paste.
+     * Emitted with the pasted text, only on terminals that support bracketed paste.
      */
     internal signal void pasted(string text);
 
@@ -213,14 +224,15 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * Emitted at the start of [method@Terminal.leave], while output still reaches the terminal.
+     * Emitted at the start of [method@Terminal.leave], while the terminal still accepts
+     * output.
      */
     internal signal void leaving();
 
     /**
-     * Switches to raw mode and starts listening for input. With `fullscreen` it
-     * also switches to the alternate screen and reports the mouse, whose
-     * positions are only meaningful when the frame starts at the top left.
+     * Switches to raw mode and starts listening for input. With `fullscreen` it also
+     * switches to the alternate screen and enables mouse reporting, since mouse
+     * positions only match a frame that starts at the top left.
      */
     internal void enter(bool fullscreen) throws TerminalError {
         if (active) return;
@@ -291,14 +303,13 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * Draws `widget` once as text with escape sequences for its styles and
-     * links, for output that is not interactive or for debugging. The widget
-     * takes its natural size, at most as wide as the terminal. Lines are
-     * separated by a newline, without one at the end.
+     * Renders `widget` once as text with escape sequences for its styles and links, for
+     * debugging or output that is not interactive. The widget gets its natural size, at
+     * most as wide as the terminal. Lines are separated by a newline, without one at the
+     * end.
      *
-     * The terminal decides the colors and how wide text is, and does not need
-     * to be entered. The widget can be part of another tree, even one on
-     * screen, which is laid out again on its next frame.
+     * The terminal does not need to be active. The widget can be part of another tree,
+     * which is laid out again on its next frame.
      */
     public string print(Widget widget) {
         // widgets measure for this terminal instead of the one of their root
@@ -363,16 +374,18 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * Number of cells `text` takes on this terminal.
+     * The width of `text` on this terminal in cells.
      */
     public int display_width(string text) {
         return text_width(text, grapheme_clusters);
     }
 
     /**
-     * Puts `text` on the clipboard, also over SSH (OSC 52). Not every terminal
-     * supports or allows it, and there is no way to tell. tmux needs its
-     * `set-clipboard` option to be `on`. Does nothing while no root is presented.
+     * Copies `text` to the clipboard with OSC 52, which also works over SSH. Does
+     * nothing while no root is presented.
+     *
+     * Some terminals do not support or allow it, and Glyph cannot detect that. tmux
+     * needs its `set-clipboard` option set to `on`.
      */
     public void copy(string text) {
         if (active) write("\x1b]52;c;" + Base64.encode(text.data) + "\x1b\\");
@@ -402,7 +415,7 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * Parses `data` as input. With `complete` false, a trailing incomplete escape
+     * Parses `data` as input. Unless it is `complete`, a trailing incomplete escape
      * sequence waits for more input until the escape timeout.
      */
     internal void receive(uint8[] data, bool complete) {
@@ -515,7 +528,7 @@ public class Glyph.Terminal : Object {
     }
 
     /**
-     * One of the 16 theme colors as the terminal reported it, null when it did not.
+     * One of the 16 theme colors, null until the terminal reports it.
      */
     public RgbColor? get_palette_color(int index) {
         if (index < 0 || index >= palette.length) return null;
@@ -587,8 +600,8 @@ public class Glyph.Terminal : Object {
 }
 
 /**
- * Where a [class@Terminal] reads input from and writes output to. Kept out of
- * the class hierarchy so these hooks do not become part of the public API.
+ * The input and output of a [class@Terminal]. Separate from the class hierarchy to
+ * keep these hooks out of the public API.
  */
 internal abstract class Glyph.Device {
     protected unowned Terminal terminal;
@@ -602,8 +615,8 @@ internal abstract class Glyph.Device {
     public abstract void write(string data);
 
     /**
-     * Called while open with the sequence that restores the terminal, for a
-     * device that has to do so when the process ends without leaving.
+     * Called while open with the sequence that restores the terminal, for devices that
+     * have to write it when the process ends without leaving.
      */
     public virtual void set_restore(string sequence) {}
 }

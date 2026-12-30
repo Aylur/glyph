@@ -1,10 +1,10 @@
 /**
- * How many colors a terminal can show. Colors are converted to the nearest
- * one the profile has when drawn.
+ * The colors a terminal can show. Other colors are drawn as the nearest one in the
+ * profile.
  */
 public enum Glyph.ColorProfile {
     /**
-     * No colors, only attributes such as bold, for example when `NO_COLOR` is set.
+     * No colors, only attributes such as bold.
      */
     NO_COLOR,
 
@@ -25,7 +25,14 @@ public enum Glyph.ColorProfile {
 }
 
 /**
- * A terminal color. Immutable; null where a color is accepted means the terminal's default.
+ * A terminal color. Immutable. Null where a color is accepted means the terminal's
+ * default.
+ *
+ *  - [class@RgbColor]: a 24-bit color
+ *  - [class@PaletteColor]: a color of the terminal's palette
+ *  - [class@DefaultColor]: the terminal's default background or text color
+ *  - [class@GradientColor]: a gradient through several colors
+ *  - [class@MixColor]: a mix of two colors
  */
 public abstract class Glyph.Color : Object {
     [GIR (visible=false)]
@@ -260,7 +267,7 @@ public class Glyph.RgbColor : Color {
     }
 
     /**
-     * An RGB color from a 0xRRGGBB value.
+     * An RGB color from a `0xRRGGBB` value.
      */
     public RgbColor.hex(uint hex) {
         Object(
@@ -346,8 +353,8 @@ public class Glyph.RgbColor : Color {
 }
 
 /**
- * A slot of the terminal's 256 color palette. Unlike [class@RgbColor] the actual
- * color depends on the terminal, indices 0-15 usually follow the user's theme.
+ * A color of the terminal's 256 color palette. Indices 0 to 15 usually follow the
+ * user's theme, see [enum@AnsiColor].
  */
 public class Glyph.PaletteColor : Color {
     public uint8 index { get; construct; }
@@ -389,7 +396,7 @@ public class Glyph.PaletteColor : Color {
  * [class@MixColor] or [class@GradientColor]. Mixing it into a color makes that
  * color look translucent.
  *
- * Until the terminal reports the color, mixes show their other color unmixed.
+ * Until the terminal reports the color, a mix shows only its other color.
  */
 public class Glyph.DefaultColor : Color {
     private bool is_background;
@@ -430,10 +437,10 @@ public class Glyph.DefaultColor : Color {
 }
 
 /**
- * Colors blending into each other along a line at any angle.
+ * A linear gradient at any angle.
  *
- * The gradient spans the whole [class@Canvas] it is drawn on: the content box of
- * a widget, or its border box for a [class@Border].
+ * It spans the whole [class@Canvas] it is drawn on: the content box of a widget, or
+ * its border box for a [class@Border].
  */
 public class Glyph.GradientColor : Color {
     private const double EPSILON = 1e-6;
@@ -441,14 +448,17 @@ public class Glyph.GradientColor : Color {
     private Color[] colors = {};
 
     /**
-     * The direction in degrees, counterclockwise: 0 is from left to right, 45
-     * from the bottom left to the top right and 90 from bottom to top.
+     * The direction in degrees, counterclockwise:
+     *
+     *  - 0: left to right
+     *  - 45: bottom left to top right
+     *  - 90: bottom to top
      */
     public double angle { get; construct; }
 
     /**
-     * A gradient through `colors`, which are spaced evenly. Colors of the
-     * terminal's theme look like the terminal reported them.
+     * A gradient through evenly spaced `colors`. Palette colors use the values the
+     * terminal reported.
      */
     public GradientColor(Color[] colors, double angle = 0) {
         Object(angle: angle);
@@ -521,8 +531,8 @@ public class Glyph.GradientColor : Color {
 }
 
 /**
- * A color between two others, mixed in the OKLab color space, where even steps look
- * even. Colors of the terminal's theme look like the terminal reported them.
+ * A color between two others, mixed in the perceptually uniform OKLab color space.
+ * Palette colors use the values the terminal reported.
  */
 public class Glyph.MixColor : Color {
     private double _amount;
@@ -531,8 +541,8 @@ public class Glyph.MixColor : Color {
     public Color to { get; construct; }
 
     /**
-     * 0 is [property@MixColor:from] and 1 is [property@MixColor:to]. Clamped to
-     * that range.
+     * How far to mix, clamped to the range from 0 for [property@MixColor:from] to 1 for
+     * [property@MixColor:to].
      */
     public double amount {
         get { return _amount; }

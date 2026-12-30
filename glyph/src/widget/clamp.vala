@@ -1,8 +1,8 @@
 /**
- * Limits the size of its child in one direction with a [class@ClampLayout], such
- * as to keep lines of text short in a wide terminal. The child fills the clamp up
- * to [property@Clamp:maximum-size] and is in the middle of it beyond that. Put a
- * clamp into another one to limit both directions.
+ * Limits the size of its child in one direction with a [class@ClampLayout], for
+ * example to keep lines of text short in a wide terminal. The child fills the clamp
+ * up to [property@Clamp:maximum-size] and is centered beyond that. Nest two clamps to
+ * limit both directions.
  */
 public class Glyph.Clamp : Container {
     private ClampLayout layout = new ClampLayout();
@@ -13,7 +13,7 @@ public class Glyph.Clamp : Container {
     }
 
     /**
-     * The direction the size is limited in.
+     * The direction to limit the size in.
      */
     [CCode (notify=false)]
     public Orientation orientation {
@@ -26,8 +26,8 @@ public class Glyph.Clamp : Container {
     }
 
     /**
-     * The size in cells the child gets at most, -1 for no limit. A child with a
-     * larger minimum size gets that instead.
+     * The maximum size of the child in cells, -1 for no limit. A child with a larger
+     * minimum size gets its minimum.
      */
     [CCode (notify=false)]
     public int maximum_size {

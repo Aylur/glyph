@@ -2,8 +2,8 @@
  * Reports mouse button presses and releases. Coordinates are relative to the
  * border box of the widget, or of the [class@Text] for a span.
  *
- * A release goes to the controllers that saw the press, even when the pointer
- * moved off their widget in between.
+ * A controller that saw the press also gets the release, even when the pointer has
+ * left the widget.
  */
 public class Glyph.ClickController : EventController {
     /**
@@ -22,8 +22,8 @@ public class Glyph.ClickController : EventController {
     public signal bool released(MouseEvent event, int x, int y);
 
     /**
-     * Emitted when the pointer moves after a press the controller saw, even
-     * when it is not over the widget anymore.
+     * Emitted when the pointer moves after a press the controller saw, even outside of
+     * the widget.
      */
     internal signal void dragged(MouseEvent event, int x, int y);
 

@@ -13,14 +13,14 @@ internal abstract class Glyph.Surface {
     public virtual void enter() {}
 
     /**
-     * Appends what is needed to leave the terminal, before it is restored.
+     * Appends the output to write before the terminal is restored.
      */
     public virtual void leave(StringBuilder sb) {}
 
     public abstract void frame_size(out int width, out int height);
 
     /**
-     * Appends what is needed before drawing every cell of a frame from scratch.
+     * Appends the output to write before drawing every cell of a frame from scratch.
      */
     public abstract void clear_frame(StringBuilder sb);
 
@@ -44,8 +44,8 @@ public abstract class Glyph.Root : Container {
     private Terminal _terminal;
 
     /**
-     * The terminal to draw on. When not set it is the one of
-     * [property@Root:application], or without an application the controlling terminal.
+     * The terminal to draw on. Defaults to that of [property@Root:application], or to
+     * the controlling terminal without an application.
      */
     public Terminal terminal {
         get { return _terminal; }
@@ -53,13 +53,13 @@ public abstract class Glyph.Root : Container {
     }
 
     /**
-     * The application this root is part of, which runs while it is open.
+     * The application this root belongs to. It runs while the root is open.
      */
     public Application? application { get; construct; }
 
     /**
-     * The widget key events are sent to, the root itself when null or when the
-     * widget is not part of this root.
+     * The widget that gets key events. The root gets them when this is null or not part
+     * of the root.
      */
     [CCode (notify=false)]
     public Widget? focus_widget {
@@ -128,8 +128,8 @@ public abstract class Glyph.Root : Container {
     }
 
     /**
-     * Takes over the terminal and draws the first frame. Only one root can be
-     * presented on a terminal at a time.
+     * Takes over the terminal and draws the first frame. A terminal can only present one
+     * root at a time.
      */
     public void present() throws TerminalError {
         if (surface == null) {

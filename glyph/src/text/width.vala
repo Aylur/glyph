@@ -57,9 +57,9 @@ namespace Glyph {
     }
 
     /**
-     * Number of cells a grapheme cluster takes. Terminals that segment graphemes
-     * (mode 2027) give a cluster the width of its first character, widened or
-     * narrowed by a variation selector; other terminals advance by every character.
+     * The width of a grapheme cluster in cells. Terminals that segment graphemes (mode
+     * 2027) use the width of its first character, widened or narrowed by a variation
+     * selector. Other terminals add up the width of all characters.
      */
     internal int cluster_width(string cluster, bool graphemes) {
         if (!graphemes) {

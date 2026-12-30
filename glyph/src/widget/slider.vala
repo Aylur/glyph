@@ -1,24 +1,26 @@
 /**
- * Lets the user pick a value by moving the [class@Thumb] on its [class@Track],
- * or a range of values with several of them. With a
- * [property@Slider:page-size] it works like a scrollbar.
+ * Lets the user pick a value by moving the [class@Thumb] on its [class@Track], or a
+ * range of values with several thumbs. Set a [property@Slider:page-size] to use it
+ * as a scrollbar.
+ *
+ * With several thumbs the mouse wheel moves the one that has focus.
  */
 public class Glyph.Slider : Range {
     /**
-     * Values are multiples of it, counted from [property@Range:min-value]. 0
-     * allows any value, with keys and the wheel moving a thumb by a hundredth of
-     * the range.
+     * The distance between allowed values, counted from [property@Range:min-value]. 0
+     * allows any value, and keys and the wheel then move a thumb by a hundredth of the
+     * range.
      */
     public double step { get; set; default = 0; }
 
     /**
-     * How far Page Up and Page Down move a thumb, 0 for a tenth of the range.
+     * The distance Page Up and Page Down move a thumb, 0 for a tenth of the range.
      */
     public double page_step { get; set; default = 0; }
 
     /**
-     * How much of the content is in view when used as a scrollbar, which makes
-     * the thumb as long as that part of the track. 0 for a thumb of its own size.
+     * The amount of content in view when used as a scrollbar. It sets the length of the
+     * thumb relative to the track. 0 for a thumb of its own size.
      */
     public double page_size { get; set; default = 0; }
 
@@ -28,8 +30,11 @@ public class Glyph.Slider : Range {
     public signal void change();
 
     /**
-     * Emitted when the user is done moving a thumb: after each key and wheel
-     * step that moved it, and when it is released with the mouse.
+     * Emitted when the user finishes moving a thumb:
+     *
+     *  - after each key press that moved it
+     *  - after each wheel step that moved it
+     *  - when releasing it with the mouse
      */
     public signal void change_end();
 
@@ -43,7 +48,7 @@ public class Glyph.Slider : Range {
     }
 
     /**
-     * The visible thumbs, from the lowest value to the highest.
+     * The visible thumbs in ascending order of their values.
      */
     public Thumb[] get_thumbs() {
         var track = get_track();

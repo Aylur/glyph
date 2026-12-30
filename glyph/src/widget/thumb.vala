@@ -1,15 +1,23 @@
 /**
- * A handle on the [class@Track] of a [class@Slider], moved with the mouse or,
- * while it has the focus, with the arrow keys, Page Up, Page Down, Home and End.
+ * A handle on the [class@Track] of a [class@Slider]. The user moves it by dragging,
+ * or with these keys while it has focus:
+ *
+ *  - Left, Right, Up, Down: moves it by [property@Slider:step]
+ *  - Page Up, Page Down: moves it by [property@Slider:page-step]
+ *  - Home: moves it to the lowest value
+ *  - End: moves it to the highest value
  */
 public class Glyph.Thumb : Widget {
     private double _value = 0;
     private bool _dragging = false;
 
     /**
-     * Kept as it is set, but shown within the range, on a
-     * [property@Slider:step] and not before the previous thumb. The user can
-     * only move it to such values.
+     * The value as it was set, which can differ from the one shown. The thumb is shown,
+     * and moved by the user, only at values that are:
+     *
+     *  - within the range
+     *  - on a [property@Slider:step]
+     *  - not before the previous thumb
      *
      * Setting it does nothing while [property@Thumb:dragging].
      */
@@ -22,7 +30,7 @@ public class Glyph.Thumb : Widget {
     }
 
     /**
-     * Whether the thumb is held with the mouse.
+     * Whether the user is dragging the thumb with the mouse.
      */
     [CCode (notify=false)]
     public bool dragging {

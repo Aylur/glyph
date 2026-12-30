@@ -1,5 +1,5 @@
 /**
- * The lines a [class@Grid] has between its cells.
+ * The lines between the cells of a [class@Grid].
  */
 [Flags]
 public enum Glyph.GridLines {
@@ -29,21 +29,20 @@ public enum Glyph.GridLines {
 }
 
 /**
- * Arranges children in rows and columns with a [class@GridLayout], optionally
- * with lines around the cells.
+ * Arranges children in rows and columns with a [class@GridLayout], with optional
+ * lines around the cells.
  */
 public class Glyph.Grid : Container {
     private GridLayout layout = new GridLayout();
 
     /**
-     * Characters of the lines between and around the cells, null for none.
-     * [property@Border:sides] are the outer ones. The lines between rows are
-     * drawn like the top one and those between columns like the left one, see
-     * [property@Grid:inner-lines].
+     * The characters of the lines around the cells, null for no lines.
+     * [property@Border:sides] selects the outer lines and [property@Grid:inner-lines]
+     * the ones between cells. Lines between rows look like the top side, lines between
+     * columns like the left side.
      *
-     * Each line takes the place of the spacing between two cells. The border of
-     * a child covers the lines around its cell instead of taking room inside of
-     * it, unless there is a margin in between.
+     * A line replaces the spacing between two cells. The border of a child without a
+     * margin is drawn over the lines around its cell and takes no space inside the cell.
      */
     [CCode (notify=false)]
     public Border? lines {
@@ -56,8 +55,8 @@ public class Glyph.Grid : Container {
     }
 
     /**
-     * Which of the [property@Grid:lines] between cells are drawn, all of them
-     * by default. There is spacing in place of the others.
+     * Which of the [property@Grid:lines] between cells to draw, all of them by default.
+     * The others are left as spacing.
      */
     [CCode (notify=false)]
     public GridLines inner_lines {
@@ -120,7 +119,7 @@ public class Glyph.Grid : Container {
     }
 
     /**
-     * Adds `child` at a cell, or moves it there when it is a child already.
+     * Adds `child` at a cell. If it is already in the grid it is moved.
      */
     public void attach(Widget child, int column, int row, int column_span = 1, int row_span = 1) {
         var cell = (GridLayoutChild)layout.get_layout_child(child);

@@ -1,9 +1,9 @@
 /**
- * A terminal without a TTY for tests. Output is interpreted into an in-memory
- * screen that can be inspected, and input is fed in with [method@HeadlessTerminal.send].
+ * A terminal without a TTY for tests. It interprets output into an in-memory screen
+ * you can inspect, and takes input from [method@HeadlessTerminal.send].
  *
- * Frames are drawn from an idle callback, so iterate the main context after
- * changing widgets before inspecting the screen.
+ * Frames are drawn from an idle callback. After changing widgets, iterate the main
+ * context before inspecting the screen.
  */
 public class Glyph.HeadlessTerminal : Terminal {
     private HeadlessDevice device;
@@ -22,7 +22,7 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * Changes the size as if the terminal window was resized. The screen is cleared.
+     * Resizes the terminal and clears the screen.
      */
     public void resize(int columns, int rows) {
         device.resize(columns, rows);
@@ -30,8 +30,8 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * Feeds `input` as if it was typed. Escape sequences are expected to be
-     * complete, so a lone ESC is the Escape key right away.
+     * Sends `input` as if the user typed it. Escape sequences have to be complete: a
+     * lone ESC is the Escape key.
      */
     public void send(string input) {
         receive(input.data, true);
@@ -65,7 +65,7 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * The URL of the hyperlink (OSC 8) the cell at `x`, `y` is part of, null for none.
+     * The URL of the hyperlink at `x`, `y`, null for none.
      */
     public string? get_link(int x, int y) {
         var screen = device.screen;
@@ -83,16 +83,16 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * Makes the emulated terminal segment grapheme clusters without mode 2027,
-     * like some terminals do.
+     * Makes the terminal segment grapheme clusters without supporting mode 2027, like
+     * some terminals do.
      */
     public void cluster_graphemes() {
         device.graphemes = true;
     }
 
     /**
-     * Lines scrolled off the top of the screen, oldest first, with trailing
-     * spaces removed. The alternate screen has none.
+     * The lines scrolled off the top of the screen, oldest first, with trailing spaces
+     * removed. The alternate screen has none.
      */
     public string[] get_scrollback() {
         return device.scrollback.copy();
@@ -106,7 +106,7 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * Where the cursor is, and whether it is shown.
+     * The position of the cursor. Returns whether it is shown.
      */
     public bool get_cursor(out int x, out int y) {
         x = device.cursor_x;
@@ -115,7 +115,7 @@ public class Glyph.HeadlessTerminal : Terminal {
     }
 
     /**
-     * Everything written since the last call, for asserting on the escape sequences themselves.
+     * The output written since the last call, including escape sequences.
      */
     public string take_output() {
         var output = device.output.str;

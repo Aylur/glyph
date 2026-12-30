@@ -1,18 +1,17 @@
 /**
- * Goes from [property@TimedAnimation:value-from] to
- * [property@TimedAnimation:value-to] in [property@TimedAnimation:duration]
- * milliseconds, following [property@TimedAnimation:easing].
+ * Animates from [property@TimedAnimation:value-from] to
+ * [property@TimedAnimation:value-to].
  */
 public class Glyph.TimedAnimation : Animation {
     /**
-     * How long the animation takes in milliseconds.
+     * The duration in milliseconds.
      */
     public uint duration { get; set; default = 250; }
     public double value_from { get; set; }
     public double value_to { get; set; }
 
     /**
-     * How the value progresses over time, ease out when null.
+     * The easing curve, null for ease out.
      */
     public CubicBezier? easing { get; set; }
 

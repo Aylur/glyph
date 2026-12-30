@@ -9,11 +9,11 @@ public enum Glyph.Sides {
 }
 
 /**
- * Characters drawn around a widget's padding box, each a space unless set.
- * Null where a border is accepted means no border.
+ * Characters drawn around a widget's padding box, each a space by default. Null
+ * where a border is accepted means no border.
  *
- * Sides with more than one character repeat them, from left to right or from
- * top to bottom.
+ * A side with more than one character repeats them from left to right or from top
+ * to bottom.
  */
 public class Glyph.Border : Object {
     // these are fields because valac ignores the default of construct only property
@@ -34,7 +34,7 @@ public class Glyph.Border : Object {
     private string _cross = " ";
 
     /**
-     * The sides that are drawn. Each takes one cell and the others no space.
+     * The sides to draw. Each takes one cell, the others take no space.
      */
     public Sides sides { get; construct; default = ALL; }
 
@@ -59,8 +59,8 @@ public class Glyph.Border : Object {
     }
 
     /**
-     * Drawn when the border has both of the sides meeting in the corner. With
-     * only one of them that side takes up the corner.
+     * Drawn when the border has both sides that meet in the corner. With only one of
+     * them that side extends into the corner.
      */
     public string top_left {
         get { return _top_left; }
@@ -83,8 +83,13 @@ public class Glyph.Border : Object {
     }
 
     /**
-     * Where the lines of a [class@Grid] meet: `top_tee` is `┬`, at the top, and
-     * so on.
+     * Where the lines of a [class@Grid] meet:
+     *
+     *  - `top_tee`: at the top side, such as `┬`
+     *  - `bottom_tee`: at the bottom side, such as `┴`
+     *  - `left_tee`: at the left side, such as `├`
+     *  - `right_tee`: at the right side, such as `┤`
+     *  - `cross`: between four cells, such as `┼`
      */
     public string top_tee {
         get { return _top_tee; }
@@ -203,7 +208,8 @@ public class Glyph.Border : Object {
     }
 
     /**
-     * `+-|` only, for terminals and fonts without box drawing characters.
+     * A border of `+`, `-` and `|`, for terminals and fonts without box drawing
+     * characters.
      */
     public Border.ascii(Style? style = null, Sides sides = ALL) {
         Object(

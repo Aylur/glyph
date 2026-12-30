@@ -1,10 +1,11 @@
 /**
- * Shows a value, such as the progress of a task or a level, by how far the
- * [class@Fill] of its [class@Track] reaches.
+ * Shows a value, such as the progress of a task, as the length of the [class@Fill]
+ * in its [class@Track].
  */
 public class Glyph.Meter : Range {
     /**
-     * Shown clamped to [property@Range:min-value] and [property@Range:max-value].
+     * The value to show. It is drawn clamped to [property@Range:min-value] and
+     * [property@Range:max-value].
      */
     public double value { get; set; }
 

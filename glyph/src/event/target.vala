@@ -1,6 +1,6 @@
 /**
- * Something events are delivered to: every [class@Widget], and the
- * [class@Span]s inside a [class@Text].
+ * An object that receives events: a [class@Widget], or a [class@Span] inside a
+ * [class@Text].
  */
 public interface Glyph.EventTarget : Object {
     public abstract List<EventController> get_controllers();

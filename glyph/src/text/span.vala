@@ -1,5 +1,5 @@
 /**
- * A piece of text with its own style inside a [class@Text].
+ * A piece of a [class@Text] with its own style.
  */
 public class Glyph.Span : Object, EventTarget {
     private unowned Text? _parent;
@@ -8,13 +8,13 @@ public class Glyph.Span : Object, EventTarget {
     public string content { get; set; default = ""; }
 
     /**
-     * The style of the span, null to use the style of the [class@Text].
+     * The style of the span, null for [property@Text:style].
      */
     public Style? style { get; set; }
 
     /**
-     * A URL the span links to, which terminals supporting hyperlinks (OSC 8)
-     * open on click. Null for no link.
+     * The URL the span links to, null for no link. Terminals that support hyperlinks
+     * (OSC 8) open it on click.
      */
     public string? link { get; set; }
 
@@ -34,8 +34,8 @@ public class Glyph.Span : Object, EventTarget {
     }
 
     /**
-     * Adds a controller for mouse events over this span, which reach the span
-     * before its [class@Text].
+     * Adds a controller for mouse events over this span. While bubbling, the span sees
+     * them before its [class@Text].
      */
     public void add_controller(EventController controller) {
         EventController.attach(controllers, this, controller);
