@@ -243,3 +243,142 @@ export function createListItemFactory<T extends GObject.Object>(
     },
   })
 }
+
+type HexDigit =
+  | "0"
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+  | "6"
+  | "7"
+  | "8"
+  | "9"
+  | "a"
+  | "b"
+  | "c"
+  | "d"
+  | "e"
+  | "f"
+type AnsiName =
+  "black" | "red" | "green" | "yellow" | "blue" | "magenta" | "cyan" | "white"
+type Attribute =
+  "bold" | "dim" | "italic" | "blink" | "reverse" | "strikethrough"
+type Underline = "none" | "single" | "double" | "curly" | "dotted" | "dashed"
+type Space = " " | "\n" | "\t"
+
+type Trim<S extends string> = S extends `${Space}${infer R}`
+  ? Trim<R>
+  : S extends `${infer R}${Space}`
+    ? Trim<R>
+    : S
+
+// based on `Color.split`
+type Split<
+  S extends string,
+  Sep extends string,
+  Depth extends 0[] = [],
+  Part extends string = "",
+  Out extends string[] = [],
+> = S extends `${infer C}${infer R}`
+  ? C extends "("
+    ? Split<R, Sep, [...Depth, 0], `${Part}(`, Out>
+    : C extends ")"
+      ? Split<
+          R,
+          Sep,
+          Depth extends [0, ...infer D extends 0[]] ? D : [],
+          `${Part})`,
+          Out
+        >
+      : Depth extends []
+        ? C extends Sep
+          ? Split<R, Sep, [], "", [...Out, Trim<Part>]>
+          : Split<R, Sep, [], `${Part}${C}`, Out>
+        : Split<R, Sep, Depth, `${Part}${C}`, Out>
+  : [...Out, Trim<Part>]
+
+type HexLength<
+  S extends string,
+  N extends 0[] = [],
+> = S extends `${infer C}${infer R}`
+  ? Lowercase<C> extends HexDigit
+    ? HexLength<R, [...N, 0]>
+    : -1
+  : N["length"]
+
+type Below<
+  N extends number,
+  A extends 0[] = [],
+  Out = never,
+> = A["length"] extends N ? Out : Below<N, [...A, 0], Out | `${A["length"]}`>
+type PaletteIndex = Below<256>
+
+// never for valid text, otherwise a message that shows up in the compiler error
+type ColorError<S extends string> = S extends
+  "fg" | "bg" | AnsiName | `bright-${AnsiName}` | PaletteIndex
+  ? never
+  : S extends `#${infer H}`
+    ? HexLength<H> extends 3 | 6
+      ? never
+      : `"${S}" is not a color`
+    : S extends `gradient(${infer G})`
+      ? Split<G, ","> extends [
+          infer A extends string,
+          ...infer C extends string[],
+        ]
+        ? A extends `${number}`
+          ? ColorError<C[number]>
+          : `"${A}" is not the angle of a gradient`
+        : never
+      : S extends `mix(${infer M})`
+        ? Split<M, ","> extends [
+            infer A extends string,
+            infer B extends string,
+            infer N extends string,
+          ]
+          ? N extends "0" | "1" | `0.${number}`
+            ? ColorError<A | B>
+            : `"${N}" is not an amount from 0 to 1`
+          : `"${S}" is not a mix of two colors`
+        : `"${S}" is not a color`
+
+type WordError<W extends string> = W extends "" | Attribute | "underline"
+  ? never
+  : W extends `${"fg" | "bg" | "underline-color"}:${infer C}`
+    ? ColorError<C>
+    : W extends `underline:${infer U}`
+      ? U extends Underline
+        ? never
+        : `"${U}" is not an underline`
+      : W extends `${string}:${string}`
+        ? `"${W}" is not part of a style`
+        : `"${W}" is not an attribute`
+
+type StyleError<S extends string> = WordError<Split<S, Space>[number]>
+
+export type StyleValue =
+  string | number | null | boolean | undefined | readonly StyleValue[]
+
+export type ValidStyle<T> = [StyleValue] extends [T]
+  ? T
+  : T extends string
+    ? // true for `string` and templates such as `fg:${string}`, only known at runtime
+      {} extends Record<T, 1>
+      ? T
+      : [StyleError<T>] extends [never]
+        ? T
+        : StyleError<T>
+    : T extends readonly unknown[]
+      ? NoInfer<{ [K in keyof T]: ValidStyle<T[K]> }>
+      : T
+
+export function style<const T extends StyleValue>(
+  value: ValidStyle<T>,
+): Glyph.Style {
+  const words = ([value] as unknown[])
+    .flat(Infinity)
+    .filter((word) => typeof word === "string")
+  return Glyph.Style.parse(words.join(" "))
+}
