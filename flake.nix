@@ -35,6 +35,7 @@
           inherit version description;
           authors = "Aylur";
           license = "LGPL-2.1-or-later";
+          browse_url = "https://github.com/Aylur/glyph";
           dependencies = ["GObject-2.0"];
         };
 
