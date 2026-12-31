@@ -654,6 +654,72 @@ void add_editing_tests() {
         window.close();
     });
 
+    Test.add_func("/editing/number-format", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window);
+        input.format = new Glyph.NumberInputFormat();
+
+        terminal.send("a1-.5.e2");
+        assert_cmpstr(input.text, EQ, "1.52");
+        terminal.send("\x1b[H.-\x1b[H3-");
+        assert_cmpstr(input.text, EQ, "-1.52");
+
+        // a rejected character leaves the selection, which does not count as existing text
+        input.cursor = -1;
+        input.selection_bound = 0;
+        terminal.send("x");
+        assert_cmpstr(input.text, EQ, "-1.52");
+        terminal.send("\x1b[200~$ -1,234.50\x1b[201~");
+        assert_cmpstr(input.text, EQ, "-1234.50");
+        assert_cmpint(input.cursor, EQ, 8);
+        terminal.send("\x1a");
+        assert_cmpstr(input.text, EQ, "-1.52");
+        window.close();
+    });
+
+    Test.add_func("/editing/number-variants", () => {
+        var format = new Glyph.NumberInputFormat();
+        var input = new Glyph.Input() { format = format };
+        string[] expected = { "-1.5", "1.5", "-15", "15" };
+        Glyph.NumberInputVariant[] variants = {
+            DECIMAL,
+            UNSIGNED_DECIMAL,
+            INTEGER,
+            UNSIGNED_INTEGER,
+        };
+        for (int i = 0; i < variants.length; i++) {
+            format.variant = variants[i];
+            input.text = "-1.5";
+            assert_cmpstr(input.text, EQ, expected[i]);
+        }
+    });
+
+    Test.add_func("/editing/format-change", () => {
+        var terminal = new Glyph.HeadlessTerminal(20, 1);
+        Glyph.Window window;
+        var input = focused_input(terminal, out window);
+        var format = new Glyph.NumberInputFormat();
+
+        terminal.send("a-1.5");
+        input.format = format;
+        assert_cmpstr(input.text, EQ, "-1.5");
+        assert_cmpint(input.cursor, EQ, 4);
+
+        terminal.send("\x7f\x7f");
+        format.variant = UNSIGNED_INTEGER;
+        assert_cmpstr(input.text, EQ, "1");
+        // the decimal point does not come back
+        terminal.send("\x1a");
+        assert_cmpstr(input.text, EQ, "1");
+
+        input.format = null;
+        format.variant = INTEGER;
+        terminal.send("x");
+        assert_cmpstr(input.text, EQ, "1x");
+        window.close();
+    });
+
     Test.add_func("/editing/paste-suspended", () => {
         var terminal = new Glyph.HeadlessTerminal(10, 1);
         var application = application_with(terminal);

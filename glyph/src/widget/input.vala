@@ -5,7 +5,8 @@
  * undo history.
  *
  * In text that is set, typed or pasted, line breaks turn into spaces and control
- * characters other than tabs are removed.
+ * characters other than tabs are removed. So are the characters that
+ * [property@Input:format] does not accept.
  *
  * Keybindings:
  *
@@ -69,6 +70,21 @@ public class Glyph.Input : Widget, Editable {
     public int selection_bound {
         get { return editor.bound; }
         set { editor.select(value < 0 ? editor.length : value, editor.cursor); }
+    }
+
+    /**
+     * Determines which characters the input takes, null for any. Characters of the
+     * current text that are not accepted are removed when this is set or changes, which
+     * also clears the undo history.
+     */
+    [CCode (notify=false)]
+    public InputFormat? format {
+        get { return editor.format; }
+        set {
+            if (editor.format == value) return;
+            editor.format = value;
+            notify_property("format");
+        }
     }
 
     public Style? style { get; set; }

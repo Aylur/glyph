@@ -191,6 +191,7 @@ internal class Glyph.TextEditor : Object {
 
     private unowned Widget widget;
     private bool multiline;
+    private InputFormat? _format;
 
     private GenericArray<Edit> undo_steps = new GenericArray<Edit>();
     private GenericArray<Edit> redo_steps = new GenericArray<Edit>();
@@ -229,6 +230,18 @@ internal class Glyph.TextEditor : Object {
         get { return cursor != bound; }
     }
 
+    // only for a single line
+    public InputFormat? format {
+        get { return _format; }
+        set {
+            if (_format == value) return;
+            if (_format != null) _format.changed.disconnect(reformat);
+            _format = value;
+            if (_format != null) _format.changed.connect(reformat);
+            reformat();
+        }
+    }
+
     // the text changed, and maybe the cursor
     public signal void changed();
     // only the cursor or the selection changed
@@ -249,6 +262,7 @@ internal class Glyph.TextEditor : Object {
 
     public void set_text(string text) {
         var lines = sanitize(text);
+        if (_format != null) lines = { accepted(lines[0], "", "") };
         if (string.joinv("\n", lines) == get_text()) return;
 
         paragraphs = new GenericArray<Paragraph>();
@@ -256,10 +270,30 @@ internal class Glyph.TextEditor : Object {
         update_length();
         cursor = int.min(cursor, length);
         bound = int.min(bound, length);
+        clear_history();
+        changed();
+    }
+
+    private void clear_history() {
         undo_steps = new GenericArray<Edit>();
         redo_steps = new GenericArray<Edit>();
         step_open = false;
-        changed();
+    }
+
+    private void reformat() {
+        if (_format == null) return;
+        // undoing could bring back text that is not accepted anymore
+        clear_history();
+        set_text(get_text());
+    }
+
+    // the characters of `text` that `format` accepts between `before` and `after`
+    private string accepted(string text, string before, string after) {
+        var result = new StringBuilder(before);
+        foreach (var cluster in split_graphemes(text)) {
+            if (_format.accepts(result.str, cluster, after)) result.append(cluster);
+        }
+        return result.str.substring(before.length);
     }
 
     // with `extend` the selection reaches there, otherwise there is none afterwards
@@ -379,6 +413,14 @@ internal class Glyph.TextEditor : Object {
     // in place of the selection
     public void insert(string text, EditKind kind = OTHER) {
         var sanitized = string.joinv("\n", sanitize(text));
+        if (_format != null) {
+            var current = get_text();
+            sanitized = accepted(
+                sanitized,
+                current.substring(0, byte_of(selection_start)),
+                current.substring(byte_of(selection_end))
+            );
+        }
         if (sanitized != "") replace(selection_start, selection_end, sanitized, kind);
     }
 

@@ -84,6 +84,7 @@ sources = [config] + files(
   'src/widget/grid.vala',
   'src/widget/image.vala',
   'src/widget/inline.vala',
+  'src/widget/input-format.vala',
   'src/widget/input.vala',
   'src/widget/meter.vala',
   'src/widget/overlay.vala',
