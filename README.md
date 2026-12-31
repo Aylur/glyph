@@ -67,7 +67,7 @@ pnpm add gnim github:Aylur/glyph
 ```tsx
 import Glyph from "gi://Glyph?version=0.1"
 import { createState, render } from "gnim"
-import { GlyphRenderer } from "glyph/gnim"
+import { GlyphRenderer } from "@gnim-js/glyph"
 
 const app = new Glyph.Application()
 
@@ -96,7 +96,8 @@ function Counter() {
 }
 
 app.connect("activate", () => {
-  const dispose = render(new GlyphRenderer(), Counter)
+  const renderer = new GlyphRenderer()
+  const dispose = render(renderer, Counter)
   app.connect("shutdown", dispose)
 })
 
