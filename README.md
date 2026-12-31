@@ -1,12 +1,17 @@
 # Glyph
 
-A TUI toolkit based on Gtk.
+A TUI toolkit.
 
 > [!IMPORTANT]
 >
 > This project is not entirely, but very much vibe-coded. I did spend time
 > making sure I'm happy with its public API and I monitored Claude and made sure
 > the architecture makes sense. The test suite is very much sloppy though.
+
+## Documentation
+
+- [Glyph](https://glyph.aylur.dev/)
+- [GlyphCode](https://glyph.aylur.dev/code/): highlighted code for Glyph
 
 ## Install
 
