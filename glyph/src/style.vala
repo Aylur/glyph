@@ -136,6 +136,20 @@ public class Glyph.Style : Object {
     }
 
     /**
+     * This style with what it leaves unset taken from `below`. Attributes of both apply.
+     */
+    public Style over(Style? below) {
+        if (below == null) return this;
+        return new Style(
+            fg ?? below.fg,
+            bg ?? below.bg,
+            attributes | below.attributes,
+            underline != NONE ? underline : below.underline,
+            underline_color ?? below.underline_color
+        );
+    }
+
+    /**
      * The style as text that [func@Style.parse] accepts.
      */
     public string to_string() {

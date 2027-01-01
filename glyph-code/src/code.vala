@@ -98,17 +98,6 @@ public class GlyphCode.Code : Glyph.Widget {
         restyle();
     }
 
-    private static Glyph.Style over(Glyph.Style style, Glyph.Style? below) {
-        if (below == null) return style;
-        return new Glyph.Style(
-            style.fg ?? below.fg,
-            style.bg ?? below.bg,
-            style.attributes | below.attributes,
-            style.underline != NONE ? style.underline : below.underline,
-            style.underline_color ?? below.underline_color
-        );
-    }
-
     private void restyle() {
         var spans = text.get_spans();
         for (int i = spans.length - 1; i >= 0; i--) text.remove(spans[i]);
@@ -126,7 +115,7 @@ public class GlyphCode.Code : Glyph.Widget {
             if (!(capture.name in indices)) {
                 var style = theme.get_style(capture.name);
                 indices[capture.name] = style == null ? -1 : styles.length;
-                if (style != null) styles.add(over(style, this.style));
+                if (style != null) styles.add(style.over(this.style));
             }
             var index = indices[capture.name];
             if (index < 0) continue;
