@@ -12,11 +12,14 @@ A TUI toolkit.
 
 - [Glyph](https://glyph.aylur.dev/)
 - [GlyphCode](https://glyph.aylur.dev/code/): highlighted code for Glyph
+- [GlyphMarkdown](https://glyph.aylur.dev/markdown/): Markdown for Glyph
 
 ## Install
 
 Glyph depends on GLib and
-[libunibreak](https://github.com/adah1972/libunibreak).
+[libunibreak](https://github.com/adah1972/libunibreak). Additionally, GlyphCode
+depends [tree-sitter](https://github.com/tree-sitter/tree-sitter) and
+GlyphMarkdown depends on [md4c](https://github.com/mity/md4c).
 
 ```sh
 meson setup build

@@ -51,6 +51,7 @@
         baseURLs = ${builtins.toJSON [
           ["GLib" "https://docs.gtk.org/glib/"]
           ["GObject" "https://docs.gtk.org/gobject/"]
+          ["Glyph" "https://glyph.aylur.dev/"]
         ]}
       '';
     in {
@@ -60,7 +61,7 @@
         src = ./.;
         outputs = ["out" "dev" "doc"];
         nativeBuildInputs = nativeBuildInputs pkgs;
-        buildInputs = [pkgs.libunibreak pkgs.tree-sitter];
+        buildInputs = [pkgs.libunibreak pkgs.md4c pkgs.tree-sitter];
         propagatedBuildInputs = [pkgs.glib];
 
         postInstall = ''
@@ -75,6 +76,11 @@
             --add-include-path glyph \
             glyph-code/GlyphCode-${apiVersion}.gir
           mv GlyphCode-${apiVersion} $out/share/doc/glyph-code
+          ${docgen}/bin/gi-docgen generate \
+            --config ${docgenConfig "Markdown for Glyph"} \
+            --add-include-path glyph \
+            glyph-markdown/GlyphMarkdown-${apiVersion}.gir
+          mv GlyphMarkdown-${apiVersion} $out/share/doc/glyph-markdown
         '';
 
         meta.license = pkgs.lib.licenses.lgpl21Plus;
@@ -90,6 +96,7 @@
           ++ (with pkgs; [
             glib
             libunibreak
+            md4c
             tree-sitter
             gjs
             libglycin

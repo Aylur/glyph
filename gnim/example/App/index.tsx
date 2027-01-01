@@ -9,6 +9,7 @@ import { DrawExample } from "./DrawExample"
 import { ImageExample } from "./ImageExample"
 import { InputExample } from "./InputExample"
 import { ListViewExample } from "./ListViewExample"
+import { MarkdownExample } from "./MarkdownExample"
 import { MeterExample } from "./MeterExample"
 import { Scrollbar } from "./Scrollbar"
 import { SliderExample } from "./SliderExample"
@@ -120,6 +121,9 @@ export default function App() {
               </Row>
               <Row name="Animation">
                 <AnimationExample terminal={app.terminal} />
+              </Row>
+              <Row name="Markdown">
+                <MarkdownExample />
               </Row>
             </Glyph.Box>
           </Glyph.Viewport>

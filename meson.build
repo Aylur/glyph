@@ -29,3 +29,7 @@ subdir('glyph')
 if get_option('code')
   subdir('glyph-code')
 endif
+
+if get_option('markdown')
+  subdir('glyph-markdown')
+endif

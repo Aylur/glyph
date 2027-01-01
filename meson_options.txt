@@ -1,1 +1,2 @@
 option('code', type: 'boolean', value: true)
+option('markdown', type: 'boolean', value: true)

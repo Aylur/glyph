@@ -27,6 +27,7 @@ jobs:
         run: |
           cp -rL --no-preserve=mode result-doc/share/doc/glyph site
           cp -rL --no-preserve=mode result-doc/share/doc/glyph-code site/code
+          cp -rL --no-preserve=mode result-doc/share/doc/glyph-markdown site/markdown
 
       - uses: actions/upload-pages-artifact@v5
         with:
