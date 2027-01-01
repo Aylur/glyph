@@ -17,7 +17,7 @@ importers:
 
   gnim/example:
     dependencies:
-      glyph:
+      '@gnim-js/glyph':
         specifier: workspace:*
         version: link:../..
       gnim:

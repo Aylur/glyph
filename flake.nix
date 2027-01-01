@@ -92,6 +92,8 @@
             libunibreak
             tree-sitter
             gjs
+            libglycin
+            glycin-loaders
             (python3.withPackages (ps: [ps.pygobject3]))
           ]);
 
