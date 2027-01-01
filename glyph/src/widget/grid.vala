@@ -135,16 +135,16 @@ public class Glyph.Grid : Container {
     private bool line_above(int row, int column) {
         var cells = layout.cells;
         if (column < 0 || column >= cells.length[1]) return false;
-        if (row == 0 || row == cells.length[0]) return true;
         if (!layout.row_drawn[row]) return false;
+        if (row == 0 || row == cells.length[0]) return true;
         return cells[row, column] == null || cells[row, column] != cells[row - 1, column];
     }
 
     private bool line_left_of(int row, int column) {
         var cells = layout.cells;
         if (row < 0 || row >= cells.length[0]) return false;
-        if (column == 0 || column == cells.length[1]) return true;
         if (!layout.column_drawn[column]) return false;
+        if (column == 0 || column == cells.length[1]) return true;
         return cells[row, column] == null || cells[row, column] != cells[row, column - 1];
     }
 

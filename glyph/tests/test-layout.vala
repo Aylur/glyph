@@ -137,6 +137,21 @@ void add_layout_tests() {
         window.close();
     });
 
+    Test.add_func("/layout/grid-lines-stretched", () => {
+        var terminal = new Glyph.HeadlessTerminal(6, 5);
+        var grid = new Glyph.Grid();
+        grid.lines = new Glyph.Border.single(null, NONE);
+        for (int i = 0; i < 4; i++) grid.attach(text_of(i.to_string()), i % 2, i / 2);
+        var window = present(terminal, grid);
+        // the space after the last row and column stays empty
+        assert_screen(terminal, "0│1\n─┼─\n2│3\n\n");
+
+        grid.lines = new Glyph.Border.single(null, RIGHT | BOTTOM);
+        settle();
+        assert_screen(terminal, "0│1│\n─┼─┤\n2│3│\n─┴─┘\n");
+        window.close();
+    });
+
     Test.add_func("/layout/grid-lines-span", () => {
         var terminal = new Glyph.HeadlessTerminal(5, 5);
         var grid = new Glyph.Grid();
